@@ -1,0 +1,1520 @@
+﻿param(
+    [string]$BambuDir = "",
+    [switch]$Silent,
+    [switch]$Uninstall,
+    [switch]$ConfigOnly,
+    [ValidateSet("SegoeUI", "NotoSansArabic", "Tahoma", "Arial", "Custom")]
+    [string]$FontPreset = "SegoeUI",
+    [string]$CustomFontRegular = "",
+    [string]$CustomFontBold = "",
+    [double]$FontScale = 1.1,
+    [string]$KeywordsFile = "",
+    [string]$SetLanguageConfig = "1",
+    [string]$WebRtl = "1",
+    [string]$BidiShaping = "1",
+    [string]$HmsFallback = "1",
+    [string]$EnableLogging = "0",
+    [string]$AddonEnabled = "1"
+)
+
+$ErrorActionPreference = "Stop"
+$Root = $PSScriptRoot
+
+function Convert-ToBool {
+    param([string]$Val, [bool]$Default = $true)
+    if ([string]::IsNullOrWhiteSpace($Val)) { return $Default }
+    $v = $Val.Trim().TrimStart('$').ToLowerInvariant()
+    if ($v -in @("1", "true", "yes", "on")) { return $true }
+    if ($v -in @("0", "false", "no", "off")) { return $false }
+    return $Default
+}
+
+$bSetLanguageConfig = Convert-ToBool $SetLanguageConfig $true
+$bWebRtl            = Convert-ToBool $WebRtl $true
+$bBidiShaping       = Convert-ToBool $BidiShaping $true
+$bHmsFallback       = Convert-ToBool $HmsFallback $true
+$bEnableLogging     = Convert-ToBool $EnableLogging $false
+$bAddonEnabled      = Convert-ToBool $AddonEnabled $true
+
+function Find-BambuDir {
+    param([string]$Hint)
+    if ($Hint -and (Test-Path (Join-Path $Hint "bambu-studio.exe"))) {
+        return (Resolve-Path $Hint).Path
+    }
+    $candidates = @(
+        "C:\Program Files\Bambu Studio",
+        "C:\Program Files (x86)\Bambu Studio",
+        (Join-Path $env:LOCALAPPDATA "Programs\Bambu Studio")
+    )
+    foreach ($c in $candidates) {
+        if (Test-Path (Join-Path $c "bambu-studio.exe")) { return $c }
+    }
+    $regPaths = @(
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*",
+        "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*",
+        "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*"
+    )
+    foreach ($rp in $regPaths) {
+        $hit = Get-ItemProperty $rp -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -like "*Bambu Studio*" -and $_.InstallLocation } |
+            Select-Object -First 1
+        if ($hit -and (Test-Path (Join-Path $hit.InstallLocation "bambu-studio.exe"))) {
+            return $hit.InstallLocation
+        }
+    }
+    return ""
+}
+
+function Test-IsAdmin {
+    return ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+        [Security.Principal.WindowsBuiltInRole]::Administrator
+    )
+}
+
+function Resolve-PayloadPath {
+    param([string[]]$RelativeCandidates)
+    foreach ($rel in $RelativeCandidates) {
+        $p = Join-Path $Root $rel
+        if (Test-Path $p) { return $p }
+    }
+    return $null
+}
+
+function Read-AddonIni {
+    $iniPath = Join-Path $env:APPDATA "BambuStudio\arabic_addon.ini"
+    $res = @{
+        enabled      = $true
+        logging      = $false
+        bidi_shaping = $true
+        font_scale   = 1.10
+        font_regular = "segoeui.ttf"
+        font_bold    = "segoeuib.ttf"
+        web_rtl      = $true
+    }
+    if (Test-Path $iniPath) {
+        foreach ($line in (Get-Content -Encoding UTF8 $iniPath -ErrorAction SilentlyContinue)) {
+            $t = $line.Trim()
+            if (-not $t -or $t.StartsWith("#") -or $t.StartsWith(";")) { continue }
+            $idx = $t.IndexOf("=")
+            if ($idx -lt 1) { continue }
+            $k = $t.Substring(0, $idx).Trim()
+            $v = $t.Substring($idx + 1).Trim()
+            switch ($k) {
+                "enabled"      { $res.enabled = ($v -ne "0" -and $v -ne "false") }
+                "logging"      { $res.logging = ($v -eq "1" -or $v -eq "true") }
+                "bidi_shaping" { $res.bidi_shaping = ($v -ne "0" -and $v -ne "false") }
+                "font_scale"   {
+                    $parsed = 1.10
+                    if ([double]::TryParse($v, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsed)) {
+                        if ($parsed -ge 0.65 -and $parsed -le 1.80) { $res.font_scale = $parsed }
+                    }
+                }
+                "font_regular" { $res.font_regular = $v }
+                "font_bold"    { $res.font_bold = $v }
+                "web_rtl"      { $res.web_rtl = ($v -ne "0" -and $v -ne "false") }
+            }
+        }
+    }
+    return $res
+}
+
+function Write-AddonIniToPath {
+    param(
+        [string]$IniPath,
+        [bool]$Enabled,
+        [bool]$Logging,
+        [bool]$Bidi,
+        [double]$Scale,
+        [string]$FontReg,
+        [string]$FontBold,
+        [bool]$RtlWeb
+    )
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $IniPath) | Out-Null
+    $scaleStr = $Scale.ToString("0.00", [System.Globalization.CultureInfo]::InvariantCulture)
+    $content = @(
+        "# BambuStudio-Arabic User Preferences"
+        "enabled=$(if ($Enabled) { 1 } else { 0 })"
+        "logging=$(if ($Logging) { 1 } else { 0 })"
+        "bidi_shaping=$(if ($Bidi) { 1 } else { 0 })"
+        "font_scale=$scaleStr"
+        "font_regular=$FontReg"
+        "font_bold=$FontBold"
+        "web_rtl=$(if ($RtlWeb) { 1 } else { 0 })"
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText($IniPath, $content + "`r`n", [System.Text.UTF8Encoding]::new($false))
+}
+
+function Write-AddonIni {
+    param(
+        [bool]$Enabled,
+        [bool]$Logging,
+        [bool]$Bidi,
+        [double]$Scale,
+        [string]$FontReg,
+        [string]$FontBold,
+        [bool]$RtlWeb
+    )
+    $iniPath = Join-Path $env:APPDATA "BambuStudio\arabic_addon.ini"
+    Write-AddonIniToPath -IniPath $iniPath -Enabled $Enabled -Logging $Logging -Bidi $Bidi -Scale $Scale -FontReg $FontReg -FontBold $FontBold -RtlWeb $RtlWeb
+}
+
+function Get-FontPairForPreset {
+    param([string]$Preset, [string]$CustReg, [string]$CustBold)
+    switch ($Preset) {
+        "SegoeUI"        { return @("segoeui.ttf", "segoeuib.ttf") }
+        "NotoSansArabic" { return @("NotoSansArabic-Regular.ttf", "NotoSansArabic-Bold.ttf") }
+        "Tahoma"         { return @("tahoma.ttf", "tahomabd.ttf") }
+        "Arial"          { return @("arial.ttf", "arialbd.ttf") }
+        "Custom"         {
+            $b = if ($CustBold) { $CustBold } else { $CustReg }
+            return @($CustReg, $b)
+        }
+    }
+    return @("segoeui.ttf", "segoeuib.ttf")
+}
+
+function Set-BambuLanguageConf {
+    param([bool]$UseArabic)
+    $confPath = Join-Path $env:APPDATA "BambuStudio\BambuStudio.conf"
+    if (-not (Test-Path $confPath)) { return }
+    $bak = "$confPath.pre_arabic_bak"
+    if ($UseArabic -and -not (Test-Path $bak)) { Copy-Item $confPath $bak }
+    $raw = Get-Content -Raw -Encoding UTF8 $confPath
+    $targetLang = if ($UseArabic) { "ar" } else { "en_GB" }
+    if ($raw -match '"language"\s*:\s*"[^"]*"') {
+        $newRaw = [regex]::Replace($raw, '"language"\s*:\s*"[^"]*"', "`"language`": `"$targetLang`"", 1)
+        [System.IO.File]::WriteAllText($confPath, $newRaw, [System.Text.UTF8Encoding]::new($false))
+    }
+}
+
+function Get-DefaultKeywordsPath {
+    return (Join-Path $env:APPDATA "BambuStudio\arabic_keywords.json")
+}
+
+function Read-GlossaryData {
+    $gp = Resolve-PayloadPath @("translations\keywords_glossary.json", "keywords_glossary.json")
+    if (-not $gp) { return $null }
+    return ((Get-Content -Raw -Encoding UTF8 $gp) | ConvertFrom-Json)
+}
+
+function Read-UserKeywords {
+    param([string]$Path = "")
+    if (-not $Path) { $Path = Get-DefaultKeywordsPath }
+    $map = @{}
+    if ($Path -and (Test-Path $Path)) {
+        try {
+            $obj = (Get-Content -Raw -Encoding UTF8 $Path) | ConvertFrom-Json
+            if ($obj -and $obj.PSObject.Properties) {
+                foreach ($p in $obj.PSObject.Properties) {
+                    $optVal = if ($p.Value.option) { [string]$p.Value.option } else { "default" }
+                    $custVal = if ($p.Value.custom) { [string]$p.Value.custom } else { "" }
+                    $map[$p.Name] = @{ option = $optVal; custom = $custVal }
+                }
+            }
+        } catch {}
+    }
+    return $map
+}
+
+function Save-UserKeywords {
+    param([hashtable]$Choices, [string]$Path = "")
+    if (-not $Path) { $Path = Get-DefaultKeywordsPath }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+    $out = [ordered]@{}
+    foreach ($k in ($Choices.Keys | Sort-Object)) {
+        $c = $Choices[$k]
+        $out[$k] = [ordered]@{ option = [string]$c.option; custom = [string]$c.custom }
+    }
+    $json = $out | ConvertTo-Json -Depth 4
+    [System.IO.File]::WriteAllText($Path, $json + "`r`n", [System.Text.UTF8Encoding]::new($false))
+    return $Path
+}
+
+function Add-ArabicDefinite {
+    param([string]$Word)
+    if (-not $Word) { return "" }
+    $w = $Word.Trim()
+    if ($w -match '^[A-Za-z0-9]') { return $w }
+    if ($w -match '\s' -or $w.StartsWith([string][char]0x0627 + [char]0x0644)) { return $w }
+    return ([string][char]0x0627 + [char]0x0644 + $w)
+}
+
+function Sanitize-KeywordTerm {
+    param([string]$Word)
+    if (-not $Word) { return "" }
+    # Remove control/format/syntax chars that could corrupt printf/gettext placeholders or JSON/JS
+    $clean = ($Word -replace '[\r\n\t\0"\\{}%$<>]', '').Trim()
+    $clean = ($clean -replace '\s{2,}', ' ').Trim()
+    if ($clean.Length -gt 60) { $clean = $clean.Substring(0, 60).Trim() }
+    return $clean
+}
+
+function Parse-CustomKeywordForms {
+    param([string]$CustomText)
+    $t = if ($CustomText) { $CustomText.Trim() } else { "" }
+    if (-not $t) { return $null }
+    # Support '/', '\', or '|' as singular/plural separator
+    $parts = @($t -split '[/\\|]' | ForEach-Object { Sanitize-KeywordTerm $_ } | Where-Object { $_ })
+    if ($parts.Count -eq 0) { return $null }
+    $sg = $parts[0]
+    $pl = if ($parts.Count -ge 2) { $parts[1] } else { $sg }
+    return @{
+        sg    = $sg
+        al_sg = (Add-ArabicDefinite $sg)
+        pl    = $pl
+        al_pl = (Add-ArabicDefinite $pl)
+    }
+}
+
+function Get-CliticMapForBase {
+    param([string]$Base)
+    if (-not $Base) { return @{ bare = ""; w = ""; b = ""; l = ""; k = "" } }
+    if ($Base -match '^[A-Za-z0-9]') {
+        return @{
+            bare = $Base
+            w    = ([char]0x0648 + " " + $Base)
+            b    = ([char]0x0628 + [char]0x0640 + " " + $Base)
+            l    = ([char]0x0644 + [char]0x0640 + " " + $Base)
+            k    = ([char]0x0643 + [char]0x0640 + " " + $Base)
+        }
+    }
+    $al  = [string][char]0x0627 + [char]0x0644
+    $all = $al + [char]0x0644
+    $lForm = if ($Base.StartsWith($all)) {
+        $Base.Substring(1)
+    } elseif ($Base.StartsWith($al)) {
+        [char]0x0644 + $Base.Substring(1)
+    } else {
+        [char]0x0644 + $Base
+    }
+    return @{
+        bare = $Base
+        w    = ([char]0x0648 + $Base)
+        b    = ([char]0x0628 + $Base)
+        l    = $lForm
+        k    = ([char]0x0643 + $Base)
+    }
+}
+
+function Get-KeywordSlots {
+    param([string]$Sg, [string]$AlSg, [string]$Pl, [string]$AlPl)
+    $mSg   = Get-CliticMapForBase $Sg
+    $mAlSg = Get-CliticMapForBase $AlSg
+    $mPl   = Get-CliticMapForBase $Pl
+    $mAlPl = Get-CliticMapForBase $AlPl
+    return @{
+        sg      = $mSg.bare;   w_sg    = $mSg.w;    b_sg    = $mSg.b;    l_sg    = $mSg.l;    k_sg    = $mSg.k
+        al_sg   = $mAlSg.bare; w_al_sg = $mAlSg.w;  b_al_sg = $mAlSg.b;  l_al_sg = $mAlSg.l;  k_al_sg = $mAlSg.k
+        pl      = $mPl.bare;   w_pl    = $mPl.w;    b_pl    = $mPl.b;    l_pl    = $mPl.l
+        al_pl   = $mAlPl.bare; w_al_pl = $mAlPl.w;  b_al_pl = $mAlPl.b;  l_al_pl = $mAlPl.l
+    }
+}
+
+function Build-KeywordReplacer {
+    param([object]$Glossary, [hashtable]$Choices)
+    if (-not $Glossary -or -not $Choices -or $Choices.Count -eq 0) { return $null }
+    $findMap = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($kw in $Glossary.keywords) {
+        if (-not $Choices.ContainsKey($kw.id)) { continue }
+        $ch = $Choices[$kw.id]
+        $optId = if ($ch.option) { [string]$ch.option } else { "default" }
+        if ($optId -eq "default") { continue }
+
+        $forms = $null
+        if ($optId -eq "custom") {
+            $forms = Parse-CustomKeywordForms ([string]$ch.custom)
+        } else {
+            $matched = $kw.options | Where-Object { $_.id -eq $optId } | Select-Object -First 1
+            if ($matched) {
+                $forms = @{ sg = $matched.sg; al_sg = $matched.al_sg; pl = $matched.pl; al_pl = $matched.al_pl }
+            }
+        }
+        if (-not $forms) { continue }
+
+        $slots = Get-KeywordSlots -Sg $forms.sg -AlSg $forms.al_sg -Pl $forms.pl -AlPl $forms.al_pl
+        foreach ($r in $kw.rules) {
+            $rep = $null
+            if ($r.template) {
+                $t = [string]$r.template
+                foreach ($sk in $slots.Keys) {
+                    $t = $t.Replace("{$sk}", $slots[$sk])
+                }
+                $rep = $t
+            } elseif ($r.slot -and $slots.ContainsKey($r.slot)) {
+                $rep = $slots[$r.slot]
+            }
+            if ($rep -and $rep -ne $r.find -and -not $findMap.ContainsKey($r.find)) {
+                $findMap[$r.find] = $rep
+            }
+        }
+    }
+    if ($findMap.Count -eq 0) { return $null }
+    $ordered = @($findMap.Keys | Sort-Object { $_.Length } -Descending)
+    $escaped = ($ordered | ForEach-Object { [regex]::Escape($_) }) -join "|"
+    $pat = "(?<![\u0621-\u064A])(?:" + $escaped + ")(?![\u0621-\u064A])"
+    $rx = [regex]::new($pat, [System.Text.RegularExpressions.RegexOptions]::Compiled)
+    return @{ Regex = $rx; Map = $findMap }
+}
+
+function Invoke-KeywordReplaceText {
+    param([string]$Text, [hashtable]$Replacer, [switch]$JsonSafe)
+    if (-not $Replacer -or -not $Text) { return $Text }
+    if ($Text -notmatch "[\u0621-\u064A]") { return $Text }
+    $map = $Replacer.Map
+    $escapeJson = [bool]$JsonSafe
+    $ev = [System.Text.RegularExpressions.MatchEvaluator]({
+        param($m)
+        if ($map.ContainsKey($m.Value)) {
+            $v = $map[$m.Value]
+            if ($escapeJson) {
+                $v = $v.Replace('\', '\\').Replace('"', '\"')
+            }
+            return $v
+        }
+        return $m.Value
+    }.GetNewClosure())
+    return $Replacer.Regex.Replace($Text, $ev)
+}
+
+function Export-CustomizedMo {
+    param([string]$SrcMo, [string]$DstMo, [hashtable]$Replacer)
+    if (-not $Replacer) {
+        Copy-Item -Force $SrcMo $DstMo
+        return 0
+    }
+    $raw = [System.IO.File]::ReadAllBytes($SrcMo)
+    $magic = [BitConverter]::ToUInt32($raw, 0)
+    if ($magic -ne [uint32]2500072158) {
+        Copy-Item -Force $SrcMo $DstMo
+        return 0
+    }
+    $count = [BitConverter]::ToInt32($raw, 8)
+    $origTblOff = [BitConverter]::ToInt32($raw, 12)
+    $transTblOff = [BitConverter]::ToInt32($raw, 16)
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    $rx = $Replacer.Regex
+    $map = $Replacer.Map
+    $eval = [System.Text.RegularExpressions.MatchEvaluator]({
+        param($m)
+        if ($map.ContainsKey($m.Value)) { return $map[$m.Value] }
+        return $m.Value
+    }.GetNewClosure())
+
+    $origBlobs = [byte[][]]::new($count)
+    $transBlobs = [byte[][]]::new($count)
+    $changedEntries = 0
+
+    for ($i = 0; $i -lt $count; $i++) {
+        $oLen = [BitConverter]::ToInt32($raw, $origTblOff + $i * 8)
+        $oPtr = [BitConverter]::ToInt32($raw, $origTblOff + $i * 8 + 4)
+        $tLen = [BitConverter]::ToInt32($raw, $transTblOff + $i * 8)
+        $tPtr = [BitConverter]::ToInt32($raw, $transTblOff + $i * 8 + 4)
+
+        $ob = [byte[]]::new($oLen)
+        if ($oLen -gt 0) { [Buffer]::BlockCopy($raw, $oPtr, $ob, 0, $oLen) }
+        $origBlobs[$i] = $ob
+
+        if ($oLen -eq 0 -or $tLen -eq 0) {
+            $tb = [byte[]]::new($tLen)
+            if ($tLen -gt 0) { [Buffer]::BlockCopy($raw, $tPtr, $tb, 0, $tLen) }
+            $transBlobs[$i] = $tb
+        } else {
+            $tStr = $utf8.GetString($raw, $tPtr, $tLen)
+            if ($tStr -match "[\u0621-\u064A]") {
+                $newStr = $rx.Replace($tStr, $eval)
+                if ($newStr -ne $tStr) { $changedEntries++ }
+                $transBlobs[$i] = $utf8.GetBytes($newStr)
+            } else {
+                $tb = [byte[]]::new($tLen)
+                [Buffer]::BlockCopy($raw, $tPtr, $tb, 0, $tLen)
+                $transBlobs[$i] = $tb
+            }
+        }
+    }
+
+    $newOrigTblOff = 28
+    $newTransTblOff = 28 + $count * 8
+    $origDataStart = $newTransTblOff + $count * 8
+    $origTotalLen = 0
+    for ($i = 0; $i -lt $count; $i++) { $origTotalLen += $origBlobs[$i].Length + 1 }
+    $transDataStart = $origDataStart + $origTotalLen
+
+    $ms = [System.IO.MemoryStream]::new($transDataStart + $raw.Length)
+    $bw = [System.IO.BinaryWriter]::new($ms)
+    $bw.Write([uint32]2500072158)
+    $bw.Write([uint32]0)
+    $bw.Write([uint32]$count)
+    $bw.Write([uint32]$newOrigTblOff)
+    $bw.Write([uint32]$newTransTblOff)
+    $bw.Write([uint32]0)
+    $bw.Write([uint32]0)
+
+    $cur = $origDataStart
+    for ($i = 0; $i -lt $count; $i++) {
+        $len = $origBlobs[$i].Length
+        $bw.Write([uint32]$len)
+        $bw.Write([uint32]$cur)
+        $cur += $len + 1
+    }
+    $cur = $transDataStart
+    for ($i = 0; $i -lt $count; $i++) {
+        $len = $transBlobs[$i].Length
+        $bw.Write([uint32]$len)
+        $bw.Write([uint32]$cur)
+        $cur += $len + 1
+    }
+    for ($i = 0; $i -lt $count; $i++) {
+        $bw.Write($origBlobs[$i])
+        $bw.Write([byte]0)
+    }
+    for ($i = 0; $i -lt $count; $i++) {
+        $bw.Write($transBlobs[$i])
+        $bw.Write([byte]0)
+    }
+    $bw.Flush()
+    [System.IO.File]::WriteAllBytes($DstMo, $ms.ToArray())
+    $bw.Dispose()
+    $ms.Dispose()
+    return $changedEntries
+}
+
+function Invoke-InstallCore {
+    param(
+        [string]$TargetDir,
+        [string]$Preset,
+        [string]$CustReg,
+        [string]$CustBold,
+        [double]$Scale,
+        [bool]$UseArConf,
+        [bool]$UseWebRtl,
+        [bool]$UseBidi,
+        [bool]$UseHms,
+        [bool]$UseLog,
+        [bool]$UseEnabled,
+        [string]$KwJsonPath = ""
+    )
+
+    if (-not $TargetDir -or -not (Test-Path (Join-Path $TargetDir "bambu-studio.exe"))) {
+        throw "Bambu Studio installation was not found at '$TargetDir'."
+    }
+    if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
+        throw "Bambu Studio is currently running. Please close it before installing."
+    }
+
+    $dllSrc = Resolve-PayloadPath @("runtime_hook\build\dbgeng.dll", "dbgeng.dll")
+    $moSrc  = Resolve-PayloadPath @("translations\BambuStudio.mo", "BambuStudio.mo")
+    $fontsSrc = Resolve-PayloadPath @("assets\fonts", "fonts")
+    $webJson  = Resolve-PayloadPath @("translations\web_text_ar.json", "web_text_ar.json")
+    $devJson  = Resolve-PayloadPath @("translations\device_page_html_ar.json", "device_page_html_ar.json")
+
+    if (-not $dllSrc -or -not $moSrc) {
+        throw "Required package files (dbgeng.dll / BambuStudio.mo) were not found in '$Root'."
+    }
+
+    $glossaryData = Read-GlossaryData
+    $userKw = Read-UserKeywords -Path $KwJsonPath
+    $kwReplacer = Build-KeywordReplacer -Glossary $glossaryData -Choices $userKw
+
+    # 1. Runtime hook DLL
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "version.dll")
+    Copy-Item -Force $dllSrc (Join-Path $TargetDir "dbgeng.dll")
+
+    # 2. Arabic .mo catalog (compiled with user keyword preferences)
+    $i18nAr = Join-Path $TargetDir "resources\i18n\ar"
+    New-Item -ItemType Directory -Force -Path $i18nAr | Out-Null
+    [void](Export-CustomizedMo -SrcMo $moSrc -DstMo (Join-Path $i18nAr "BambuStudio.mo") -Replacer $kwReplacer)
+
+    # 3. Bundled Arabic fonts
+    if ($fontsSrc) {
+        $targetFonts = Join-Path $TargetDir "resources\fonts"
+        New-Item -ItemType Directory -Force -Path $targetFonts | Out-Null
+        foreach ($fn in @("NotoSansArabic-Regular.ttf", "NotoSansArabic-Bold.ttf")) {
+            $fp = Join-Path $fontsSrc $fn
+            if (Test-Path $fp) { Copy-Item -Force $fp (Join-Path $targetFonts $fn) }
+        }
+    }
+
+    # 4. Web UI & RTL injection
+    $resourcesDir = Join-Path $TargetDir "resources"
+    $markerStart = "// BEGIN_BAMBU_ARABIC"
+    $markerEnd   = "// END_BAMBU_ARABIC"
+    $rtlBoolJs   = if ($UseWebRtl) { "true" } else { "false" }
+
+    if ($webJson) {
+        $textJs = Join-Path $resourcesDir "web\data\text.js"
+        if (Test-Path $textJs) {
+            $bak = "$textJs.bak"
+            if (-not (Test-Path $bak)) { Copy-Item $textJs $bak }
+            $content = Get-Content -Raw -Encoding UTF8 $textJs
+            if ($content -match "(?s)$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))") {
+                $content = ($content -replace "(?s)\s*$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))\s*", "`n").TrimEnd()
+            }
+            $arJsonRaw = Invoke-KeywordReplaceText -Text (Get-Content -Raw -Encoding UTF8 $webJson) -Replacer $kwReplacer -JsonSafe
+            $inject = @"
+
+$markerStart
+(function() {
+  if (typeof LangText === 'undefined') return;
+  var enBase = LangText['en'] || {};
+  var arData = $arJsonRaw;
+  var merged = {};
+  for (var k in enBase) { if (Object.prototype.hasOwnProperty.call(enBase, k)) merged[k] = enBase[k]; }
+  for (var k in arData) { if (Object.prototype.hasOwnProperty.call(arData, k) && arData[k]) merged[k] = arData[k]; }
+  LangText['ar'] = merged;
+  LangText['ar_SA'] = merged;
+  LangText['ar_EG'] = merged;
+  if (typeof TranslatePage === 'function' && !TranslatePage.__bambuArWrapped) {
+    var origTranslatePage = TranslatePage;
+    TranslatePage = function() {
+      origTranslatePage.apply(this, arguments);
+      var lang = (typeof GetQueryString === 'function' ? GetQueryString('lang') : null) || localStorage.getItem('BambuStudio_Lang') || '';
+      if ($rtlBoolJs && lang && lang.toLowerCase().indexOf('ar') === 0) {
+        document.documentElement.dir = 'rtl';
+        document.documentElement.lang = 'ar';
+      } else {
+        document.documentElement.dir = 'ltr';
+      }
+    };
+    TranslatePage.__bambuArWrapped = true;
+  }
+})();
+$markerEnd
+"@
+            [System.IO.File]::WriteAllText($textJs, ($content.TrimEnd() + "`n" + $inject), [System.Text.UTF8Encoding]::new($false))
+        }
+    }
+
+    if ($devJson) {
+        $devLocales = Join-Path $resourcesDir "web\device_page_html\locales"
+        if (Test-Path $devLocales) {
+            $devRaw = Invoke-KeywordReplaceText -Text (Get-Content -Raw -Encoding UTF8 $devJson) -Replacer $kwReplacer -JsonSafe
+            foreach ($code in @("ar", "ar_SA")) {
+                $outPath = Join-Path $devLocales "$code.js"
+                $jsBody = "// Generated by BambuStudio-Arabic.`nwindow.BBL.i18n.register(`"$code`", $devRaw);`n"
+                [System.IO.File]::WriteAllText($outPath, $jsBody, [System.Text.UTF8Encoding]::new($false))
+            }
+        }
+        $devI18nJs = Join-Path $resourcesDir "web\device_page_html\js\i18n.js"
+        if (Test-Path $devI18nJs) {
+            $bak = "$devI18nJs.bak"
+            if (-not (Test-Path $bak)) { Copy-Item $devI18nJs $bak }
+            $c = Get-Content -Raw -Encoding UTF8 $devI18nJs
+            if ($c -match "(?s)$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))") {
+                $c = ($c -replace "(?s)\s*$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))\s*", "`n").TrimEnd()
+            }
+            $rtlHook = @"
+
+$markerStart
+(function() {
+  if (!window.BBL || !window.BBL.i18n) return;
+  var origInit = window.BBL.i18n.init;
+  window.BBL.i18n.init = function() {
+    return origInit().then(function() {
+      var l = window.BBL.i18n.language || '';
+      if ($rtlBoolJs && l.toLowerCase().indexOf('ar') === 0) {
+        document.documentElement.dir = 'rtl';
+        document.documentElement.lang = 'ar';
+      }
+    });
+  };
+})();
+$markerEnd
+"@
+            [System.IO.File]::WriteAllText($devI18nJs, ($c.TrimEnd() + "`n" + $rtlHook), [System.Text.UTF8Encoding]::new($false))
+        }
+    }
+
+    # 5. HMS fallback JSONs
+    $hmsDir = Join-Path $resourcesDir "hms"
+    if ($UseHms -and (Test-Path $hmsDir)) {
+        Get-ChildItem $hmsDir -Filter "hms_en_*.json" | ForEach-Object {
+            $dst = Join-Path $hmsDir ($_.Name -replace "^hms_en_", "hms_ar_")
+            if (-not (Test-Path $dst)) {
+                $raw = Get-Content -Raw -Encoding UTF8 $_.FullName
+                $patched = $raw -replace '"en"\s*:\s*\{', '"ar":{'
+                [System.IO.File]::WriteAllText($dst, $patched, [System.Text.UTF8Encoding]::new($false))
+            }
+        }
+    }
+
+    # 6. System-wide defaults in <BambuDir>\bambu_arabic.ini + per-user preferences in %APPDATA%
+    $pair = Get-FontPairForPreset -Preset $Preset -CustReg $CustReg -CustBold $CustBold
+    Write-AddonIniToPath -IniPath (Join-Path $TargetDir "bambu_arabic.ini") -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl
+    Write-AddonIni -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl
+    if ($UseArConf) {
+        Set-BambuLanguageConf -UseArabic $true
+    }
+}
+
+function Invoke-UninstallCore {
+    param([string]$TargetDir)
+    if (-not $TargetDir -or -not (Test-Path (Join-Path $TargetDir "bambu-studio.exe"))) {
+        throw "Bambu Studio not found at '$TargetDir'."
+    }
+    if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
+        throw "Bambu Studio is currently running. Please close it before uninstalling."
+    }
+
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "version.dll")
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "dbgeng.dll")
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\i18n\ar")
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\fonts\NotoSansArabic-Regular.ttf")
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\fonts\NotoSansArabic-Bold.ttf")
+
+    foreach ($rel in @("web\data\text.js", "web\device_page_html\js\i18n.js")) {
+        $p = Join-Path $TargetDir "resources\$rel"
+        $bak = "$p.bak"
+        if (Test-Path $bak) { Move-Item -Force $bak $p }
+    }
+
+    $devLocales = Join-Path $TargetDir "resources\web\device_page_html\locales"
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $devLocales "ar.js"), (Join-Path $devLocales "ar_SA.js")
+
+    $hmsDir = Join-Path $TargetDir "resources\hms"
+    if (Test-Path $hmsDir) {
+        Get-ChildItem $hmsDir -Filter "hms_ar_*.json" | Remove-Item -Force -ErrorAction SilentlyContinue
+    }
+
+    Set-BambuLanguageConf -UseArabic $false
+}
+
+function Run-ElevatedAction {
+    param([string[]]$ExtraArgs)
+    $argParts = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"") + $ExtraArgs
+    $proc = Start-Process powershell.exe -Verb RunAs -ArgumentList ($argParts -join " ") -PassThru -Wait
+    return $proc.ExitCode
+}
+
+# --- Headless / Silent / Elevated Execution Path ---
+$detectedDir = Find-BambuDir -Hint $BambuDir
+
+if ($Silent -or $Uninstall -or $ConfigOnly) {
+    if ($ConfigOnly) {
+        $pair = Get-FontPairForPreset -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold
+        Write-AddonIni -Enabled $bAddonEnabled -Logging $bEnableLogging -Bidi $bBidiShaping -Scale $FontScale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $bWebRtl
+        Set-BambuLanguageConf -UseArabic $bSetLanguageConfig
+        Write-Host "Preferences saved to $env:APPDATA\BambuStudio\arabic_addon.ini" -ForegroundColor Green
+        exit 0
+    }
+
+    if (-not $detectedDir) {
+        Write-Error "Could not locate Bambu Studio installation. Pass -BambuDir 'C:\Path\To\Bambu Studio'."
+        exit 1
+    }
+
+    $needsAdmin = $detectedDir.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase)
+    if ($needsAdmin -and -not (Test-IsAdmin)) {
+        # Persist user-level preferences in invoking user's %APPDATA% before UAC elevation
+        if ($Uninstall) {
+            Set-BambuLanguageConf -UseArabic $false
+        } else {
+            $pair = Get-FontPairForPreset -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold
+            Write-AddonIni -Enabled $bAddonEnabled -Logging $bEnableLogging -Bidi $bBidiShaping -Scale $FontScale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $bWebRtl
+            if ($bSetLanguageConfig) { Set-BambuLanguageConf -UseArabic $true }
+        }
+        $fwd = @("-BambuDir", "`"$detectedDir`"", "-Silent")
+        if ($Uninstall) {
+            $fwd += "-Uninstall"
+        } else {
+            $fwd += @(
+                "-FontPreset", $FontPreset,
+                "-FontScale", $FontScale.ToString("0.00", [System.Globalization.CultureInfo]::InvariantCulture),
+                "-SetLanguageConfig", "0",
+                "-WebRtl", $(if ($bWebRtl) { "1" } else { "0" }),
+                "-BidiShaping", $(if ($bBidiShaping) { "1" } else { "0" }),
+                "-HmsFallback", $(if ($bHmsFallback) { "1" } else { "0" }),
+                "-EnableLogging", $(if ($bEnableLogging) { "1" } else { "0" }),
+                "-AddonEnabled", $(if ($bAddonEnabled) { "1" } else { "0" })
+            )
+            if ($CustomFontRegular) { $fwd += @("-CustomFontRegular", "`"$CustomFontRegular`"") }
+            if ($CustomFontBold)    { $fwd += @("-CustomFontBold", "`"$CustomFontBold`"") }
+            $kwSrcPath = if ($KeywordsFile) { $KeywordsFile } else { Get-DefaultKeywordsPath }
+            if ($kwSrcPath -and (Test-Path $kwSrcPath)) { $fwd += @("-KeywordsFile", "`"$kwSrcPath`"") }
+        }
+        exit (Run-ElevatedAction -ExtraArgs $fwd)
+    }
+
+    if ($Uninstall) {
+        Invoke-UninstallCore -TargetDir $detectedDir
+        Write-Host "BambuStudio-Arabic uninstalled cleanly from $detectedDir" -ForegroundColor Green
+    } else {
+        Invoke-InstallCore -TargetDir $detectedDir -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold `
+            -Scale $FontScale -UseArConf $bSetLanguageConfig -UseWebRtl $bWebRtl -UseBidi $bBidiShaping `
+            -UseHms $bHmsFallback -UseLog $bEnableLogging -UseEnabled $bAddonEnabled -KwJsonPath $KeywordsFile
+        Write-Host "BambuStudio-Arabic installed successfully into $detectedDir" -ForegroundColor Green
+    }
+    exit 0
+}
+
+# --- Interactive WinForms Installer & Preferences GUI ---
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+$curIni = Read-AddonIni
+$glossaryData = Read-GlossaryData
+$curKwChoices = Read-UserKeywords
+$uiLang = "ar" # Default to Arabic with 1-click toggle to English
+
+$bgDark    = [System.Drawing.Color]::FromArgb(30, 32, 36)
+$cardBg    = [System.Drawing.Color]::FromArgb(40, 43, 48)
+$rowAltBg  = [System.Drawing.Color]::FromArgb(35, 38, 43)
+$inputRoBg = [System.Drawing.Color]::FromArgb(32, 34, 38)
+$fgText    = [System.Drawing.Color]::FromArgb(240, 242, 245)
+$fgMuted   = [System.Drawing.Color]::FromArgb(165, 172, 182)
+$accent    = [System.Drawing.Color]::FromArgb(0, 174, 66)
+$btnGray   = [System.Drawing.Color]::FromArgb(62, 66, 74)
+$btnRed    = [System.Drawing.Color]::FromArgb(176, 54, 54)
+
+$form = New-Object System.Windows.Forms.Form
+$form.Text = "BambuStudio-Arabic — Installer & Preferences"
+$form.Size = New-Object System.Drawing.Size(690, 698)
+$form.StartPosition = "CenterScreen"
+$form.FormBorderStyle = "FixedDialog"
+$form.MaximizeBox = $false
+$form.BackColor = $bgDark
+$form.ForeColor = $fgText
+$form.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+
+# Header
+$lblTitle = New-Object System.Windows.Forms.Label
+$lblTitle.Location = New-Object System.Drawing.Point(20, 12)
+$lblTitle.Size = New-Object System.Drawing.Size(525, 28)
+$lblTitle.Font = New-Object System.Drawing.Font("Segoe UI", 13, [System.Drawing.FontStyle]::Bold)
+$lblTitle.ForeColor = $accent
+$lblTitle.UseMnemonic = $false
+$form.Controls.Add($lblTitle)
+
+$lblSub = New-Object System.Windows.Forms.Label
+$lblSub.Location = New-Object System.Drawing.Point(20, 42)
+$lblSub.Size = New-Object System.Drawing.Size(525, 20)
+$lblSub.ForeColor = $fgMuted
+$lblSub.UseMnemonic = $false
+$form.Controls.Add($lblSub)
+
+$btnLangToggle = New-Object System.Windows.Forms.Button
+$btnLangToggle.Location = New-Object System.Drawing.Point(556, 16)
+$btnLangToggle.Size = New-Object System.Drawing.Size(102, 30)
+$btnLangToggle.FlatStyle = "Flat"
+$btnLangToggle.BackColor = $btnGray
+$btnLangToggle.ForeColor = $fgText
+$form.Controls.Add($btnLangToggle)
+
+# Tab Control
+$tabs = New-Object System.Windows.Forms.TabControl
+$tabs.Location = New-Object System.Drawing.Point(18, 68)
+$tabs.Size = New-Object System.Drawing.Size(640, 494)
+$tabs.Padding = New-Object System.Drawing.Point(12, 4)
+$form.Controls.Add($tabs)
+
+$tabGeneral = New-Object System.Windows.Forms.TabPage
+$tabGeneral.BackColor = $bgDark
+$tabGeneral.ForeColor = $fgText
+[void]$tabs.TabPages.Add($tabGeneral)
+
+$tabKeywords = New-Object System.Windows.Forms.TabPage
+$tabKeywords.BackColor = $bgDark
+$tabKeywords.ForeColor = $fgText
+[void]$tabs.TabPages.Add($tabKeywords)
+
+# --- TAB 1: Installation Folder & Font Preferences ---
+$grpPath = New-Object System.Windows.Forms.GroupBox
+$grpPath.Location = New-Object System.Drawing.Point(10, 8)
+$grpPath.Size = New-Object System.Drawing.Size(602, 124)
+$grpPath.ForeColor = $fgText
+$tabGeneral.Controls.Add($grpPath)
+
+$txtPath = New-Object System.Windows.Forms.TextBox
+$txtPath.Location = New-Object System.Drawing.Point(16, 24)
+$txtPath.Size = New-Object System.Drawing.Size(467, 25)
+$txtPath.BackColor = $cardBg
+$txtPath.ForeColor = $fgText
+$txtPath.Text = $detectedDir
+$grpPath.Controls.Add($txtPath)
+
+$btnBrowse = New-Object System.Windows.Forms.Button
+$btnBrowse.Location = New-Object System.Drawing.Point(492, 22)
+$btnBrowse.Size = New-Object System.Drawing.Size(94, 27)
+$btnBrowse.FlatStyle = "Flat"
+$btnBrowse.BackColor = $btnGray
+$grpPath.Controls.Add($btnBrowse)
+
+$lblStatus = New-Object System.Windows.Forms.Label
+$lblStatus.Location = New-Object System.Drawing.Point(16, 56)
+$lblStatus.Size = New-Object System.Drawing.Size(412, 58)
+$lblStatus.ForeColor = $fgMuted
+$grpPath.Controls.Add($lblStatus)
+
+$btnKillApp = New-Object System.Windows.Forms.Button
+$btnKillApp.Location = New-Object System.Drawing.Point(438, 60)
+$btnKillApp.Size = New-Object System.Drawing.Size(148, 28)
+$btnKillApp.FlatStyle = "Flat"
+$btnKillApp.BackColor = $btnRed
+$btnKillApp.Visible = $false
+$grpPath.Controls.Add($btnKillApp)
+
+$grpPrefs = New-Object System.Windows.Forms.GroupBox
+$grpPrefs.Location = New-Object System.Drawing.Point(10, 140)
+$grpPrefs.Size = New-Object System.Drawing.Size(602, 288)
+$grpPrefs.ForeColor = $fgText
+$tabGeneral.Controls.Add($grpPrefs)
+
+$lblFont = New-Object System.Windows.Forms.Label
+$lblFont.Location = New-Object System.Drawing.Point(16, 26)
+$lblFont.Size = New-Object System.Drawing.Size(210, 22)
+$grpPrefs.Controls.Add($lblFont)
+
+$cmbFont = New-Object System.Windows.Forms.ComboBox
+$cmbFont.Location = New-Object System.Drawing.Point(232, 23)
+$cmbFont.Size = New-Object System.Drawing.Size(242, 25)
+$cmbFont.DropDownStyle = "DropDownList"
+$cmbFont.BackColor = $cardBg
+$cmbFont.ForeColor = $fgText
+[void]$cmbFont.Items.AddRange(@(
+    "SegoeUI (Default / Recommended)",
+    "NotoSansArabic",
+    "Tahoma (Classic)",
+    "Arial",
+    "Custom TTF..."
+))
+$cmbFont.SelectedIndex = 0
+if ($curIni.font_regular -match "NotoSansArabic") { $cmbFont.SelectedIndex = 1 }
+elseif ($curIni.font_regular -match "tahoma") { $cmbFont.SelectedIndex = 2 }
+elseif ($curIni.font_regular -match "arial") { $cmbFont.SelectedIndex = 3 }
+elseif ($curIni.font_regular -and $curIni.font_regular -notmatch "segoe") { $cmbFont.SelectedIndex = 4 }
+$grpPrefs.Controls.Add($cmbFont)
+
+$btnPickFont = New-Object System.Windows.Forms.Button
+$btnPickFont.Location = New-Object System.Drawing.Point(482, 22)
+$btnPickFont.Size = New-Object System.Drawing.Size(94, 26)
+$btnPickFont.FlatStyle = "Flat"
+$btnPickFont.BackColor = $btnGray
+$btnPickFont.Text = "TTF..."
+$btnPickFont.Enabled = ($cmbFont.SelectedIndex -eq 4)
+$grpPrefs.Controls.Add($btnPickFont)
+
+$script:pickedCustomTtf = if ($cmbFont.SelectedIndex -eq 4) { $curIni.font_regular } else { "" }
+
+$cmbFont.Add_SelectedIndexChanged({
+    $btnPickFont.Enabled = ($cmbFont.SelectedIndex -eq 4)
+})
+
+$btnPickFont.Add_Click({
+    $ofd = New-Object System.Windows.Forms.OpenFileDialog
+    $ofd.Filter = "TrueType Fonts (*.ttf)|*.ttf"
+    $ofd.InitialDirectory = "$env:WINDIR\Fonts"
+    if ($ofd.ShowDialog() -eq "OK") {
+        $script:pickedCustomTtf = $ofd.FileName
+        $lblCustomFontPath.Text = $ofd.FileName
+    }
+})
+
+$lblCustomFontPath = New-Object System.Windows.Forms.Label
+$lblCustomFontPath.Location = New-Object System.Drawing.Point(232, 50)
+$lblCustomFontPath.Size = New-Object System.Drawing.Size(344, 16)
+$lblCustomFontPath.ForeColor = $fgMuted
+$lblCustomFontPath.Font = New-Object System.Drawing.Font("Segoe UI", 8)
+$lblCustomFontPath.Text = $script:pickedCustomTtf
+$grpPrefs.Controls.Add($lblCustomFontPath)
+
+$lblScale = New-Object System.Windows.Forms.Label
+$lblScale.Location = New-Object System.Drawing.Point(16, 73)
+$lblScale.Size = New-Object System.Drawing.Size(210, 22)
+$grpPrefs.Controls.Add($lblScale)
+
+$cmbScale = New-Object System.Windows.Forms.ComboBox
+$cmbScale.Location = New-Object System.Drawing.Point(232, 70)
+$cmbScale.Size = New-Object System.Drawing.Size(175, 25)
+$cmbScale.DropDownStyle = "DropDownList"
+$cmbScale.BackColor = $cardBg
+$cmbScale.ForeColor = $fgText
+$scaleValues = @("0.75", "0.85", "0.95", "1.00", "1.10", "1.20", "1.30", "1.40", "1.50", "1.60")
+[void]$cmbScale.Items.AddRange(@("75%", "85%", "95%", "100%", "110% (Default)", "120%", "130%", "140%", "150%", "160%"))
+$scaleIdx = [Array]::IndexOf($scaleValues, $curIni.font_scale.ToString("0.00", [System.Globalization.CultureInfo]::InvariantCulture))
+$cmbScale.SelectedIndex = if ($scaleIdx -ge 0) { $scaleIdx } else { 4 }
+$grpPrefs.Controls.Add($cmbScale)
+
+$chkSetAr = New-Object System.Windows.Forms.CheckBox
+$chkSetAr.Location = New-Object System.Drawing.Point(18, 106)
+$chkSetAr.Size = New-Object System.Drawing.Size(565, 24)
+$chkSetAr.Checked = $true
+$grpPrefs.Controls.Add($chkSetAr)
+
+$chkWebRtl = New-Object System.Windows.Forms.CheckBox
+$chkWebRtl.Location = New-Object System.Drawing.Point(18, 134)
+$chkWebRtl.Size = New-Object System.Drawing.Size(565, 24)
+$chkWebRtl.Checked = $curIni.web_rtl
+$grpPrefs.Controls.Add($chkWebRtl)
+
+$chkBidi = New-Object System.Windows.Forms.CheckBox
+$chkBidi.Location = New-Object System.Drawing.Point(18, 162)
+$chkBidi.Size = New-Object System.Drawing.Size(565, 24)
+$chkBidi.UseMnemonic = $false
+$chkBidi.Checked = $curIni.bidi_shaping
+$grpPrefs.Controls.Add($chkBidi)
+
+$chkHms = New-Object System.Windows.Forms.CheckBox
+$chkHms.Location = New-Object System.Drawing.Point(18, 190)
+$chkHms.Size = New-Object System.Drawing.Size(565, 24)
+$chkHms.Checked = $true
+$grpPrefs.Controls.Add($chkHms)
+
+$chkEnabled = New-Object System.Windows.Forms.CheckBox
+$chkEnabled.Location = New-Object System.Drawing.Point(18, 218)
+$chkEnabled.Size = New-Object System.Drawing.Size(565, 24)
+$chkEnabled.Checked = $curIni.enabled
+$grpPrefs.Controls.Add($chkEnabled)
+
+$chkLog = New-Object System.Windows.Forms.CheckBox
+$chkLog.Location = New-Object System.Drawing.Point(18, 246)
+$chkLog.Size = New-Object System.Drawing.Size(565, 24)
+$chkLog.Checked = $curIni.logging
+$grpPrefs.Controls.Add($chkLog)
+
+# --- TAB 2: 3D Printing Keywords Customizer ---
+$lblKwHint = New-Object System.Windows.Forms.Label
+$lblKwHint.Location = New-Object System.Drawing.Point(12, 6)
+$lblKwHint.Size = New-Object System.Drawing.Size(608, 22)
+$lblKwHint.ForeColor = $fgMuted
+$lblKwHint.UseMnemonic = $false
+$tabKeywords.Controls.Add($lblKwHint)
+
+$btnKwPresetPhonetic = New-Object System.Windows.Forms.Button
+$btnKwPresetPhonetic.Location = New-Object System.Drawing.Point(12, 32)
+$btnKwPresetPhonetic.Size = New-Object System.Drawing.Size(156, 28)
+$btnKwPresetPhonetic.FlatStyle = "Flat"
+$btnKwPresetPhonetic.BackColor = [System.Drawing.Color]::FromArgb(30, 96, 56)
+$btnKwPresetPhonetic.ForeColor = [System.Drawing.Color]::White
+$tabKeywords.Controls.Add($btnKwPresetPhonetic)
+
+$btnKwPresetEnglish = New-Object System.Windows.Forms.Button
+$btnKwPresetEnglish.Location = New-Object System.Drawing.Point(174, 32)
+$btnKwPresetEnglish.Size = New-Object System.Drawing.Size(120, 28)
+$btnKwPresetEnglish.FlatStyle = "Flat"
+$btnKwPresetEnglish.BackColor = $btnGray
+$btnKwPresetEnglish.ForeColor = $fgText
+$tabKeywords.Controls.Add($btnKwPresetEnglish)
+
+$btnKwReset = New-Object System.Windows.Forms.Button
+$btnKwReset.Location = New-Object System.Drawing.Point(300, 32)
+$btnKwReset.Size = New-Object System.Drawing.Size(124, 28)
+$btnKwReset.FlatStyle = "Flat"
+$btnKwReset.BackColor = $btnGray
+$btnKwReset.ForeColor = $fgText
+$tabKeywords.Controls.Add($btnKwReset)
+
+$lblKwSearch = New-Object System.Windows.Forms.Label
+$lblKwSearch.Location = New-Object System.Drawing.Point(430, 36)
+$lblKwSearch.Size = New-Object System.Drawing.Size(44, 20)
+$lblKwSearch.ForeColor = $fgMuted
+$lblKwSearch.TextAlign = "MiddleRight"
+$tabKeywords.Controls.Add($lblKwSearch)
+
+$txtKwSearch = New-Object System.Windows.Forms.TextBox
+$txtKwSearch.Location = New-Object System.Drawing.Point(478, 33)
+$txtKwSearch.Size = New-Object System.Drawing.Size(142, 25)
+$txtKwSearch.BackColor = $cardBg
+$txtKwSearch.ForeColor = $fgText
+$tabKeywords.Controls.Add($txtKwSearch)
+
+$lblKwColTerm = New-Object System.Windows.Forms.Label
+$lblKwColTerm.Location = New-Object System.Drawing.Point(14, 66)
+$lblKwColTerm.Size = New-Object System.Drawing.Size(262, 18)
+$lblKwColTerm.ForeColor = $fgMuted
+$lblKwColTerm.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+$tabKeywords.Controls.Add($lblKwColTerm)
+
+$lblKwColChoice = New-Object System.Windows.Forms.Label
+$lblKwColChoice.Location = New-Object System.Drawing.Point(284, 66)
+$lblKwColChoice.Size = New-Object System.Drawing.Size(330, 18)
+$lblKwColChoice.ForeColor = $fgMuted
+$lblKwColChoice.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+$tabKeywords.Controls.Add($lblKwColChoice)
+
+$pnlKwList = New-Object System.Windows.Forms.Panel
+$pnlKwList.Location = New-Object System.Drawing.Point(10, 86)
+$pnlKwList.Size = New-Object System.Drawing.Size(612, 374)
+$pnlKwList.BackColor = $cardBg
+$pnlKwList.BorderStyle = "FixedSingle"
+$pnlKwList.AutoScroll = $true
+$tabKeywords.Controls.Add($pnlKwList)
+
+$script:kwRowCtrls = @()
+if ($glossaryData -and $glossaryData.keywords) {
+    $yPos = 0
+    $rowIdx = 0
+    foreach ($kw in $glossaryData.keywords) {
+        $rowPanel = New-Object System.Windows.Forms.Panel
+        $rowPanel.Location = New-Object System.Drawing.Point(0, $yPos)
+        $rowPanel.Size = New-Object System.Drawing.Size(590, 62)
+        $rowPanel.BackColor = if (($rowIdx % 2) -eq 0) { $cardBg } else { $rowAltBg }
+        $pnlKwList.Controls.Add($rowPanel)
+
+        $lblTerm = New-Object System.Windows.Forms.Label
+        $lblTerm.Location = New-Object System.Drawing.Point(10, 6)
+        $lblTerm.Size = New-Object System.Drawing.Size(260, 22)
+        $lblTerm.Font = New-Object System.Drawing.Font("Segoe UI", 8.75, [System.Drawing.FontStyle]::Bold)
+        $lblTerm.ForeColor = $fgText
+        $lblTerm.UseMnemonic = $false
+        $lblTerm.Text = "$($kw.en)  —  $($kw.ar)"
+        $rowPanel.Controls.Add($lblTerm)
+
+        $lblDesc = New-Object System.Windows.Forms.Label
+        $lblDesc.Location = New-Object System.Drawing.Point(10, 31)
+        $lblDesc.Size = New-Object System.Drawing.Size(260, 26)
+        $lblDesc.Font = New-Object System.Drawing.Font("Segoe UI", 8)
+        $lblDesc.ForeColor = $fgMuted
+        $lblDesc.UseMnemonic = $false
+        $rowPanel.Controls.Add($lblDesc)
+
+        $cmbOpt = New-Object System.Windows.Forms.ComboBox
+        $cmbOpt.Location = New-Object System.Drawing.Point(276, 5)
+        $cmbOpt.Size = New-Object System.Drawing.Size(304, 25)
+        $cmbOpt.DropDownStyle = "DropDownList"
+        $cmbOpt.BackColor = $bgDark
+        $cmbOpt.ForeColor = $fgText
+        $rowPanel.Controls.Add($cmbOpt)
+
+        $txtCustom = New-Object System.Windows.Forms.TextBox
+        $txtCustom.Location = New-Object System.Drawing.Point(276, 33)
+        $txtCustom.Size = New-Object System.Drawing.Size(304, 23)
+        $txtCustom.BackColor = $inputRoBg
+        $txtCustom.ForeColor = $fgMuted
+        $txtCustom.ReadOnly = $true
+        $rowPanel.Controls.Add($txtCustom)
+
+        $savedChoice = if ($curKwChoices.ContainsKey($kw.id)) { $curKwChoices[$kw.id] } else { @{ option = "default"; custom = "" } }
+        $meta = @{
+            kw        = $kw
+            rowPanel  = $rowPanel
+            lblDesc   = $lblDesc
+            cmb       = $cmbOpt
+            txtCustom = $txtCustom
+        }
+        $cmbOpt.Tag = $meta
+
+        $cmbOpt.Add_SelectedIndexChanged({
+            param($sender, $e)
+            $m = $sender.Tag
+            $optCount = $m.kw.options.Count
+            if ($sender.SelectedIndex -ge $optCount) {
+                $m.txtCustom.ReadOnly = $false
+                $m.txtCustom.BackColor = $bgDark
+                $m.txtCustom.ForeColor = $fgText
+                if (-not $m.txtCustom.Text -or $m.txtCustom.Text.Contains(" | ")) {
+                    $m.txtCustom.Text = "$($m.kw.options[0].sg) / $($m.kw.options[0].pl)"
+                }
+            } elseif ($sender.SelectedIndex -ge 0) {
+                $opt = $m.kw.options[$sender.SelectedIndex]
+                $m.txtCustom.ReadOnly = $true
+                $m.txtCustom.BackColor = $inputRoBg
+                $m.txtCustom.ForeColor = $fgMuted
+                $m.txtCustom.Text = "$($opt.sg) / $($opt.pl)"
+            }
+        })
+
+        if ($savedChoice.option -eq "custom") {
+            $txtCustom.Text = $savedChoice.custom
+        }
+
+        $script:kwRowCtrls += @{
+            meta        = $meta
+            initOption  = $savedChoice.option
+            initCustom  = $savedChoice.custom
+        }
+
+        $yPos += 62
+        $rowIdx++
+    }
+}
+
+function Apply-KeywordPreset {
+    param([string]$TargetOptionId)
+    foreach ($entry in $script:kwRowCtrls) {
+        $kw = $entry.meta.kw
+        $idx = 0
+        for ($i = 0; $i -lt $kw.options.Count; $i++) {
+            if ($kw.options[$i].id -eq $TargetOptionId) { $idx = $i; break }
+        }
+        $entry.initOption = $kw.options[$idx].id
+        $entry.initCustom = ""
+        $entry.meta.cmb.SelectedIndex = $idx
+    }
+}
+
+function Filter-KeywordRows {
+    param([string]$Query)
+    $q = if ($Query) { $Query.Trim().ToLowerInvariant() } else { "" }
+    $pnlKwList.SuspendLayout()
+    $pnlKwList.AutoScrollPosition = New-Object System.Drawing.Point(0, 0)
+    $y = 0
+    $visIdx = 0
+    foreach ($entry in $script:kwRowCtrls) {
+        $m = $entry.meta
+        $kw = $m.kw
+        $hay = "$($kw.id) $($kw.en) $($kw.ar) $($kw.desc_en) $($kw.desc_ar)".ToLowerInvariant()
+        $show = (-not $q -or $hay.Contains($q))
+        $m.rowPanel.Visible = $show
+        if ($show) {
+            $m.rowPanel.Location = New-Object System.Drawing.Point(0, $y)
+            $m.rowPanel.BackColor = if (($visIdx % 2) -eq 0) { $cardBg } else { $rowAltBg }
+            $y += 62
+            $visIdx++
+        }
+    }
+    $pnlKwList.ResumeLayout()
+}
+
+$txtKwSearch.Add_TextChanged({
+    Filter-KeywordRows $txtKwSearch.Text
+})
+
+function Populate-KeywordDropdowns {
+    foreach ($entry in $script:kwRowCtrls) {
+        $m = $entry.meta
+        $kw = $m.kw
+        $curSelOptId = $entry.initOption
+        if ($m.cmb.Items.Count -gt 0) {
+            if ($m.cmb.SelectedIndex -ge $kw.options.Count) {
+                $curSelOptId = "custom"
+            } elseif ($m.cmb.SelectedIndex -ge 0) {
+                $curSelOptId = $kw.options[$m.cmb.SelectedIndex].id
+            }
+        }
+
+        $m.cmb.BeginUpdate()
+        $m.cmb.Items.Clear()
+        $targetIdx = 0
+        $i = 0
+        foreach ($o in $kw.options) {
+            $lbl = if ($uiLang -eq "ar") { $o.label_ar } else { $o.label_en }
+            [void]$m.cmb.Items.Add($lbl)
+            if ($o.id -eq $curSelOptId) { $targetIdx = $i }
+            $i++
+        }
+        $custLbl = if ($uiLang -eq "ar") { "مخصص (اكتب مصطلحك أدناه)..." } else { "Custom (type your own below)..." }
+        [void]$m.cmb.Items.Add($custLbl)
+        if ($curSelOptId -eq "custom") { $targetIdx = $kw.options.Count }
+        $m.cmb.SelectedIndex = $targetIdx
+        $m.cmb.EndUpdate()
+
+        $m.lblDesc.Text = if ($uiLang -eq "ar") { $kw.desc_ar } else { $kw.desc_en }
+        $m.lblDesc.RightToLeft = if ($uiLang -eq "ar") { [System.Windows.Forms.RightToLeft]::Yes } else { [System.Windows.Forms.RightToLeft]::No }
+        if ($curSelOptId -eq "custom" -and $entry.initCustom) {
+            $m.txtCustom.Text = $entry.initCustom
+            $m.txtCustom.ReadOnly = $false
+            $m.txtCustom.BackColor = $bgDark
+            $m.txtCustom.ForeColor = $fgText
+        }
+    }
+}
+
+function Get-GuiKeywordChoices {
+    $choices = @{}
+    foreach ($entry in $script:kwRowCtrls) {
+        $m = $entry.meta
+        $kw = $m.kw
+        $idx = $m.cmb.SelectedIndex
+        if ($idx -ge $kw.options.Count) {
+            $cust = $m.txtCustom.Text.Trim()
+            $choices[$kw.id] = @{ option = "custom"; custom = $cust }
+        } elseif ($idx -ge 0) {
+            $choices[$kw.id] = @{ option = $kw.options[$idx].id; custom = "" }
+        } else {
+            $choices[$kw.id] = @{ option = "default"; custom = "" }
+        }
+    }
+    return $choices
+}
+
+$btnKwPresetPhonetic.Add_Click({ Apply-KeywordPreset "phonetic" })
+$btnKwPresetEnglish.Add_Click({ Apply-KeywordPreset "english" })
+$btnKwReset.Add_Click({ Apply-KeywordPreset "default" })
+
+# Bottom Action Buttons
+$btnInstall = New-Object System.Windows.Forms.Button
+$btnInstall.Location = New-Object System.Drawing.Point(18, 574)
+$btnInstall.Size = New-Object System.Drawing.Size(188, 38)
+$btnInstall.FlatStyle = "Flat"
+$btnInstall.BackColor = $accent
+$btnInstall.ForeColor = [System.Drawing.Color]::White
+$btnInstall.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+$form.Controls.Add($btnInstall)
+
+$btnSavePrefs = New-Object System.Windows.Forms.Button
+$btnSavePrefs.Location = New-Object System.Drawing.Point(214, 574)
+$btnSavePrefs.Size = New-Object System.Drawing.Size(154, 38)
+$btnSavePrefs.FlatStyle = "Flat"
+$btnSavePrefs.BackColor = $btnGray
+$form.Controls.Add($btnSavePrefs)
+
+$btnUninstall = New-Object System.Windows.Forms.Button
+$btnUninstall.Location = New-Object System.Drawing.Point(376, 574)
+$btnUninstall.Size = New-Object System.Drawing.Size(136, 38)
+$btnUninstall.FlatStyle = "Flat"
+$btnUninstall.BackColor = $btnRed
+$form.Controls.Add($btnUninstall)
+
+$btnLaunch = New-Object System.Windows.Forms.Button
+$btnLaunch.Location = New-Object System.Drawing.Point(520, 574)
+$btnLaunch.Size = New-Object System.Drawing.Size(138, 38)
+$btnLaunch.FlatStyle = "Flat"
+$btnLaunch.BackColor = $btnGray
+$form.Controls.Add($btnLaunch)
+
+$lblFooter = New-Object System.Windows.Forms.Label
+$lblFooter.Location = New-Object System.Drawing.Point(18, 620)
+$lblFooter.Size = New-Object System.Drawing.Size(640, 32)
+$lblFooter.ForeColor = $fgMuted
+$lblFooter.Font = New-Object System.Drawing.Font("Segoe UI", 8.5)
+$form.Controls.Add($lblFooter)
+
+function Refresh-Status {
+    $d = $txtPath.Text.Trim()
+    $exeOk = ($d -and (Test-Path (Join-Path $d "bambu-studio.exe")))
+    $hookOk = ($d -and (Test-Path (Join-Path $d "dbgeng.dll")))
+    $moOk = ($d -and (Test-Path (Join-Path $d "resources\i18n\ar\BambuStudio.mo")))
+    $running = [bool](Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue)
+    $btnKillApp.Visible = $running
+
+    if ($uiLang -eq "ar") {
+        if (-not $exeOk) {
+            $lblStatus.Text = "الحالة: لم يتم العثور على bambu-studio.exe في هذا المسار."
+        } elseif ($hookOk -and $moOk) {
+            $lblStatus.Text = "الحالة: التعريب مُثبّت وجاهز. يمكنك التحديث أو تعديل التفضيلات في أي وقت."
+        } else {
+            $lblStatus.Text = "الحالة: تم العثور على Bambu Studio (التعريب غير مُثبّت بعد)."
+        }
+        if ($running) { $lblStatus.Text += "`r`nتنبيه: برنامج Bambu Studio قيد التشغيل حالياً — أغلقه قبل التثبيت." }
+    } else {
+        if (-not $exeOk) {
+            $lblStatus.Text = "Status: bambu-studio.exe not found in selected folder."
+        } elseif ($hookOk -and $moOk) {
+            $lblStatus.Text = "Status: Arabic UI is installed. You can update or customize preferences anytime."
+        } else {
+            $lblStatus.Text = "Status: Bambu Studio found (Arabic UI not installed yet)."
+        }
+        if ($running) { $lblStatus.Text += "`r`nNote: Bambu Studio is currently running — close it before installing." }
+    }
+}
+
+function Apply-UiStrings {
+    $rtlMode = if ($uiLang -eq "ar") { [System.Windows.Forms.RightToLeft]::Yes } else { [System.Windows.Forms.RightToLeft]::No }
+    foreach ($ctrl in @($lblTitle, $lblSub, $lblStatus, $lblFont, $lblScale, $lblKwHint, $lblFooter, $chkSetAr, $chkWebRtl, $chkBidi, $chkHms, $chkEnabled, $chkLog)) {
+        $ctrl.RightToLeft = $rtlMode
+    }
+    $kwCount = if ($glossaryData -and $glossaryData.keywords) { $glossaryData.keywords.Count } else { 0 }
+    if ($uiLang -eq "ar") {
+        $form.Text = "تعريب Bambu Studio — المثبّت والتفضيلات"
+        $lblTitle.Text = "تعريب برنامج Bambu Studio"
+        $lblSub.Text = "واجهة عربية كاملة مع تخصيص الخط والمصطلحات (بدون تعديل الملفات التنفيذية)"
+        $btnLangToggle.Text = "English"
+        $tabGeneral.Text = "التثبيت والخطوط"
+        $tabKeywords.Text = "مصطلحات الطباعة ($kwCount)"
+        $grpPath.Text = "مجلد تثبيت Bambu Studio"
+        $btnBrowse.Text = "استعراض..."
+        $btnKillApp.Text = "إغلاق البرنامج"
+        $grpPrefs.Text = "التخصيص وتفضيلات الخط"
+        $lblFont.Text = "الخط العربي (العرض ثلاثي الأبعاد):"
+        $lblScale.Text = "حجم الخط العربي (ثلاثي الأبعاد):"
+        $chkSetAr.Text = "تعيين العربية لغةً افتراضية عند التشغيل"
+        $chkWebRtl.Text = "تفعيل اتجاه اليمين لليسار (RTL) في الصفحة الرئيسية والنوافذ الداخلية"
+        $chkBidi.Text = "تفعيل ربط الحروف العربية واتجاه النص في واجهة العرض ثلاثي الأبعاد"
+        $chkHms.Text = "إنشاء ملفات احتياطية لرموز أخطاء الطابعة (HMS)"
+        $chkEnabled.Text = "تفعيل الإضافة العربية عند تشغيل البرنامج"
+        $chkLog.Text = "تفعيل ملف سجل التشخيص (arabic_hook.log)"
+        $lblKwHint.Text = "اختر النطق العربي (سيم/نوزل/إكسترودر)، أو مرادفاً عربياً، أو الإنجليزية، أو نصاً مخصصاً:"
+        $btnKwPresetPhonetic.Text = "نطق عربي للكل (صوتي)"
+        $btnKwPresetEnglish.Text = "الإنجليزية للكل"
+        $btnKwReset.Text = "الافتراضي للكل"
+        $lblKwSearch.Text = "بحث:"
+        $lblKwColTerm.Text = "المصطلح / المفهوم (EN — AR)"
+        $lblKwColChoice.Text = "الاختيار المفضل / نص مخصص (مفرد / جمع)"
+        $btnInstall.Text = "تثبيت / تحديث التعريب"
+        $btnSavePrefs.Text = "حفظ التفضيلات فقط"
+        $btnUninstall.Text = "إلغاء التثبيت"
+        $btnLaunch.Text = "تشغيل البرنامج"
+        $lblFooter.Text = "تُحفظ اختيارات الخط والمصطلحات تلقائياً ويُعاد تطبيقها عند أي تحديث مستقبلي لـ Bambu Studio."
+    } else {
+        $form.Text = "BambuStudio-Arabic — Installer & Preferences"
+        $lblTitle.Text = "Bambu Studio Arabic Localization"
+        $lblSub.Text = "Non-destructive Arabic UI add-on with custom font & 3D terminology controls"
+        $btnLangToggle.Text = "العربية"
+        $tabGeneral.Text = "Install & Font"
+        $tabKeywords.Text = "3D Keywords ($kwCount)"
+        $grpPath.Text = "Bambu Studio Installation Folder"
+        $btnBrowse.Text = "Browse..."
+        $btnKillApp.Text = "Close Bambu Studio"
+        $grpPrefs.Text = "Font && Display Preferences"
+        $lblFont.Text = "Arabic Font (3D Viewport / ImGui):"
+        $lblScale.Text = "Arabic Font Scale (3D):"
+        $chkSetAr.Text = "Set startup language to Arabic (ar) in BambuStudio.conf"
+        $chkWebRtl.Text = "Enable RTL layout in Home, Wizard, and Device Web pages"
+        $chkBidi.Text = "Enable Arabic letter shaping & BiDi reordering in 3D overlays"
+        $chkHms.Text = "Generate offline HMS printer error fallback files"
+        $chkEnabled.Text = "Enable Arabic runtime add-on"
+        $chkLog.Text = "Enable diagnostic hook log (arabic_hook.log)"
+        $lblKwHint.Text = "Choose Phonetic Arabic (سيم/نوزل), Arabic synonym, English, or Custom per term:"
+        $btnKwPresetPhonetic.Text = "Phonetic Arabic All"
+        $btnKwPresetEnglish.Text = "English All"
+        $btnKwReset.Text = "Reset All"
+        $lblKwSearch.Text = "Find:"
+        $lblKwColTerm.Text = "3D Printing Concept (EN — AR)"
+        $lblKwColChoice.Text = "Preferred Term / Custom Input (singular / plural)"
+        $btnInstall.Text = "Install / Update"
+        $btnSavePrefs.Text = "Save Preferences"
+        $btnUninstall.Text = "Uninstall"
+        $btnLaunch.Text = "Launch App"
+        $lblFooter.Text = "Font and keyword choices are saved to %APPDATA% and automatically re-applied on future Bambu Studio updates."
+    }
+    Populate-KeywordDropdowns
+    Refresh-Status
+}
+
+function Get-SelectedPreset {
+    switch ($cmbFont.SelectedIndex) {
+        0 { return "SegoeUI" }
+        1 { return "NotoSansArabic" }
+        2 { return "Tahoma" }
+        3 { return "Arial" }
+        4 { return "Custom" }
+    }
+    return "SegoeUI"
+}
+
+function Get-SelectedScale {
+    $idx = $cmbScale.SelectedIndex
+    if ($idx -lt 0 -or $idx -ge $scaleValues.Count) { return 1.1 }
+    return [double]::Parse($scaleValues[$idx], [System.Globalization.CultureInfo]::InvariantCulture)
+}
+
+$btnLangToggle.Add_Click({
+    $script:uiLang = if ($script:uiLang -eq "ar") { "en" } else { "ar" }
+    Apply-UiStrings
+})
+
+$btnBrowse.Add_Click({
+    $fbd = New-Object System.Windows.Forms.FolderBrowserDialog
+    $fbd.SelectedPath = $txtPath.Text
+    if ($fbd.ShowDialog() -eq "OK") {
+        $txtPath.Text = $fbd.SelectedPath
+        Refresh-Status
+    }
+})
+
+$btnKillApp.Add_Click({
+    Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+    Refresh-Status
+})
+
+$btnSavePrefs.Add_Click({
+    $preset = Get-SelectedPreset
+    $scale = Get-SelectedScale
+    if ($preset -eq "Custom" -and -not $script:pickedCustomTtf) {
+        [System.Windows.Forms.MessageBox]::Show("Please pick a custom .ttf font file first.", "BambuStudio-Arabic")
+        return
+    }
+    $pair = Get-FontPairForPreset -Preset $preset -CustReg $script:pickedCustomTtf -CustBold ""
+    Write-AddonIni -Enabled $chkEnabled.Checked -Logging $chkLog.Checked -Bidi $chkBidi.Checked `
+        -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked
+    [void](Save-UserKeywords -Choices (Get-GuiKeywordChoices))
+    Set-BambuLanguageConf -UseArabic $chkSetAr.Checked
+    $msg = if ($uiLang -eq "ar") { "تم حفظ التفضيلات والمصطلحات! لتطبيق تغيير المصطلحات في القوائم، اضغط 'تثبيت / تحديث التعريب'." } else { "Preferences and keywords saved! Click 'Install / Update' to apply keyword changes inside Bambu Studio." }
+    [System.Windows.Forms.MessageBox]::Show($msg, "BambuStudio-Arabic", "OK", "Information") | Out-Null
+})
+
+$btnInstall.Add_Click({
+    $d = $txtPath.Text.Trim()
+    if (-not $d -or -not (Test-Path (Join-Path $d "bambu-studio.exe"))) {
+        $err = if ($uiLang -eq "ar") { "يرجى اختيار مجلد Bambu Studio الصحيح." } else { "Please select a valid Bambu Studio folder." }
+        [System.Windows.Forms.MessageBox]::Show($err, "BambuStudio-Arabic", "OK", "Warning") | Out-Null
+        return
+    }
+    if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
+        $err = if ($uiLang -eq "ar") { "أغلق Bambu Studio أولاً ثم أعد المحاولة." } else { "Please close Bambu Studio first." }
+        [System.Windows.Forms.MessageBox]::Show($err, "BambuStudio-Arabic", "OK", "Warning") | Out-Null
+        Refresh-Status
+        return
+    }
+
+    $preset = Get-SelectedPreset
+    $scale = Get-SelectedScale
+    if ($preset -eq "Custom" -and -not $script:pickedCustomTtf) {
+        [System.Windows.Forms.MessageBox]::Show("Please pick a custom .ttf font file first.", "BambuStudio-Arabic")
+        return
+    }
+
+    try {
+        $pair = Get-FontPairForPreset -Preset $preset -CustReg $script:pickedCustomTtf -CustBold ""
+        Write-AddonIni -Enabled $chkEnabled.Checked -Logging $chkLog.Checked -Bidi $chkBidi.Checked `
+            -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked
+        $savedKwPath = Save-UserKeywords -Choices (Get-GuiKeywordChoices)
+        if ($chkSetAr.Checked) { Set-BambuLanguageConf -UseArabic $true }
+
+        $needsAdmin = $d.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase)
+        if ($needsAdmin -and -not (Test-IsAdmin)) {
+            $fwd = @(
+                "-BambuDir", "`"$d`"", "-Silent",
+                "-FontPreset", $preset,
+                "-FontScale", $scale.ToString("0.00", [System.Globalization.CultureInfo]::InvariantCulture),
+                "-KeywordsFile", "`"$savedKwPath`"",
+                "-SetLanguageConfig", "0",
+                "-WebRtl", $(if ($chkWebRtl.Checked) { "1" } else { "0" }),
+                "-BidiShaping", $(if ($chkBidi.Checked) { "1" } else { "0" }),
+                "-HmsFallback", $(if ($chkHms.Checked) { "1" } else { "0" }),
+                "-EnableLogging", $(if ($chkLog.Checked) { "1" } else { "0" }),
+                "-AddonEnabled", $(if ($chkEnabled.Checked) { "1" } else { "0" })
+            )
+            if ($preset -eq "Custom" -and $script:pickedCustomTtf) {
+                $fwd += @("-CustomFontRegular", "`"$($script:pickedCustomTtf)`"")
+            }
+            $rc = Run-ElevatedAction -ExtraArgs $fwd
+            if ($rc -ne 0) { throw "Installer exited with code $rc" }
+        } else {
+            Invoke-InstallCore -TargetDir $d -Preset $preset -CustReg $script:pickedCustomTtf -CustBold "" `
+                -Scale $scale -UseArConf $chkSetAr.Checked -UseWebRtl $chkWebRtl.Checked -UseBidi $chkBidi.Checked `
+                -UseHms $chkHms.Checked -UseLog $chkLog.Checked -UseEnabled $chkEnabled.Checked -KwJsonPath $savedKwPath
+        }
+        Refresh-Status
+        $okMsg = if ($uiLang -eq "ar") { "تم تثبيت التعريب وتطبيق الخط والمصطلحات بنجاح! يمكنك الآن تشغيل Bambu Studio." } else { "Arabic UI, font settings, and custom keywords installed successfully! You can now launch Bambu Studio." }
+        [System.Windows.Forms.MessageBox]::Show($okMsg, "BambuStudio-Arabic", "OK", "Information") | Out-Null
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Error", "OK", "Error") | Out-Null
+    }
+})
+
+$btnUninstall.Add_Click({
+    $d = $txtPath.Text.Trim()
+    if (-not $d -or -not (Test-Path (Join-Path $d "bambu-studio.exe"))) { return }
+    if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
+        $err = if ($uiLang -eq "ar") { "أغلق Bambu Studio أولاً." } else { "Close Bambu Studio first." }
+        [System.Windows.Forms.MessageBox]::Show($err, "BambuStudio-Arabic", "OK", "Warning") | Out-Null
+        return
+    }
+    try {
+        $needsAdmin = $d.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase)
+        if ($needsAdmin -and -not (Test-IsAdmin)) {
+            $rc = Run-ElevatedAction -ExtraArgs @("-BambuDir", "`"$d`"", "-Silent", "-Uninstall")
+            if ($rc -ne 0) { throw "Uninstaller exited with code $rc" }
+        } else {
+            Invoke-UninstallCore -TargetDir $d
+        }
+        Refresh-Status
+        $okMsg = if ($uiLang -eq "ar") { "تمت إزالة التعريب واستعادة الملفات الأصلية بنجاح." } else { "Arabic UI uninstalled and original files restored." }
+        [System.Windows.Forms.MessageBox]::Show($okMsg, "BambuStudio-Arabic", "OK", "Information") | Out-Null
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Error", "OK", "Error") | Out-Null
+    }
+})
+
+$btnLaunch.Add_Click({
+    $d = $txtPath.Text.Trim()
+    $exe = Join-Path $d "bambu-studio.exe"
+    if (Test-Path $exe) {
+        Start-Process $exe
+    }
+})
+
+Apply-UiStrings
+[void]$form.ShowDialog()

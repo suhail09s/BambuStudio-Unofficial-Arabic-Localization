@@ -1,0 +1,147 @@
+From: BambuStudio-Arabic Contributors
+Subject: [PATCH] Add Arabic (ar) UI localization, NotoSansArabic font merging, and ImGui Arabic shaping/BiDi support
+
+---
+ src/slic3r/CMakeLists.txt           |  2 ++
+ src/slic3r/GUI/GUI_App.cpp          |  5 ++++-
+ src/slic3r/GUI/GUI_App.hpp          |  3 ++-
+ src/slic3r/GUI/ImGuiWrapper.cpp     | 29 +++++++++++++++++++++++++++--
+ src/slic3r/GUI/ImGuiWrapper.hpp     |  1 +
+ src/slic3r/GUI/Preferences.cpp      |  3 +++
+ 6 files changed, 39 insertions(+), 4 deletions(-)
+
+diff --git a/src/slic3r/CMakeLists.txt b/src/slic3r/CMakeLists.txt
+index 0000000..1111111 100644
+--- a/src/slic3r/CMakeLists.txt
++++ b/src/slic3r/CMakeLists.txt
+@@ -1,6 +1,8 @@
+       GUI/PlateMoveDialog.cpp
+       GUI/PlateMoveDialog.hpp
+       GUI/ImGuiWrapper.hpp
+       GUI/ImGuiWrapper.cpp
++      GUI/arabic_shaper.hpp
++      GUI/arabic_shaper.cpp
+       GUI/ImageMessageDialog.hpp
+       GUI/ImageMessageDialog.cpp
+diff --git a/src/slic3r/GUI/GUI_App.hpp b/src/slic3r/GUI/GUI_App.hpp
+index 0000000..1111111 100644
+--- a/src/slic3r/GUI/GUI_App.hpp
++++ b/src/slic3r/CMakeLists.txt
+@@ -995,7 +995,8 @@ static std::vector<wxLanguage> s_supported_languages = {
+     wxLANGUAGE_ROMANIAN,
+     wxLANGUAGE_GREEK,
+     wxLANGUAGE_INDONESIAN,
+-    wxLANGUAGE_VIETNAMESE
++    wxLANGUAGE_VIETNAMESE,
++    wxLANGUAGE_ARABIC
+ };
+ } // namespace GUI
+ } // Slic3r
+diff --git a/src/slic3r/GUI/GUI_App.cpp b/src/slic3r/GUI/GUI_App.cpp
+index 0000000..1111111 100644
+--- a/src/slic3r/GUI/GUI_App.cpp
++++ b/src/slic3r/GUI/GUI_App.cpp
+@@ -7710,7 +7710,9 @@ bool GUI_App::load_language(wxString language, bool initial)
+     	BOOST_LOG_TRIVIAL(error) << boost::format("Language code \"%1%\" is not supported") % language.ToUTF8().data();
+ 	}
+ 
+-	if (language_info != nullptr && language_info->LayoutDirection == wxLayout_RightToLeft) {
++	// Keep LTR frame geometry while rendering Arabic strings natively in wxWidgets and shaped in ImGui.
++	if (language_info != nullptr && language_info->LayoutDirection == wxLayout_RightToLeft &&
++	    language_info->CanonicalName.BeforeFirst('_') != "ar") {
+     	BOOST_LOG_TRIVIAL(info) << boost::format("The following language code requires right to left layout, which is not supported by BambuStudio: %1%") % language_info->CanonicalName.ToUTF8().data();
+ 		language_info = nullptr;
+ 	}
+@@ -8913,6 +8915,7 @@ wxString GUI_App::current_language_code_safe() const
+         { "el",     "el_GR", },
+         { "id",     "id_ID", },
+         { "vi",     "vi_VN", },
++        { "ar",     "ar_SA", },
+ 	};
+ 	wxString language_code = this->current_language_code().BeforeFirst('_');
+diff --git a/src/slic3r/GUI/Preferences.cpp b/src/slic3r/GUI/Preferences.cpp
+index 0000000..1111111 100644
+--- a/src/slic3r/GUI/Preferences.cpp
++++ b/src/slic3r/GUI/Preferences.cpp
+@@ -414,6 +414,9 @@ wxBoxSizer *PreferencesDialog::create_item_language_combobox(
+         else if (vlist[i] == wxLocale::GetLanguageInfo(wxLANGUAGE_VIETNAMESE)) {
+             language_name = wxString::FromUTF8("Ti\xE1\xBA\xBFng Vi\xE1\xBB\x87t"); // Tiếng Việt
+         }
++        else if (vlist[i] == wxLocale::GetLanguageInfo(wxLANGUAGE_ARABIC)) {
++            language_name = wxString::FromUTF8("\xD8\xA7\xD9\x84\xD8\xB9\xD8\xB1\xD8\xA8\xD9\x8A\xD8\xA9 (Arabic)");
++        }
+ 
+         if (language == vlist[i]->CanonicalName) {
+diff --git a/src/slic3r/GUI/ImGuiWrapper.hpp b/src/slic3r/GUI/ImGuiWrapper.hpp
+index 0000000..1111111 100644
+--- a/src/slic3r/GUI/ImGuiWrapper.hpp
++++ b/src/slic3r/GUI/ImGuiWrapper.hpp
+@@ -53,6 +53,7 @@ class ImGuiWrapper
+     bool m_is_korean{ false };
+     // Thai glyphs are absent from every bundled font, so a Thai-only font is merged on top.
+     bool m_is_thai{ false };
++    bool m_is_arabic{ false };
+     float m_font_size{ 18.0 };
+diff --git a/src/slic3r/GUI/ImGuiWrapper.cpp b/src/slic3r/GUI/ImGuiWrapper.cpp
+index 0000000..1111111 100644
+--- a/src/slic3r/GUI/ImGuiWrapper.cpp
++++ b/src/slic3r/GUI/ImGuiWrapper.cpp
+@@ -398,10 +398,21 @@ void ImGuiWrapper::set_language(const std::string &language)
+         0xFF00, 0xFFEF, // Half-width characters
+         0,
+     };
++    static const ImWchar ranges_arabic[] =
++    {
++        0x0020, 0x00FF,
++        0x0600, 0x06FF,
++        0x0750, 0x077F,
++        0x08A0, 0x08FF,
++        0x200C, 0x200F,
++        0xFB50, 0xFDFF,
++        0xFE70, 0xFEFF,
++        0,
++    };
+     m_font_cjk = false;
+     m_is_korean = false;
+     m_is_thai = false;
++    m_is_arabic = false;
+     if (lang == "cs" || lang == "pl") {
+         ranges = ranges_latin2;
+     } else if (lang == "ru" || lang == "uk") {
+@@ -430,6 +441,9 @@ void ImGuiWrapper::set_language(const std::string &language)
+         m_is_thai = true;
+     } else if (lang == "el") {
+         ranges = ranges_greek;
++    } else if (lang == "ar") {
++        ranges = ranges_arabic;
++        m_is_arabic = true;
+     }
+     else if (lang == "en") {
+         ranges = ImGui::GetIO().Fonts->GetGlyphRangesEnglish(); // Basic Latin
+@@ -2742,6 +2756,14 @@ void ImGuiWrapper::init_font(bool compress)
+         thai_cfg.MergeMode = true;
+         io.Fonts->AddFontFromFileTTF((Slic3r::resources_dir() + "/fonts/" + file_name).c_str(), m_font_size, &thai_cfg, ranges.Data);
+     };
++    auto merge_arabic_font = [&](const char *file_name) {
++        if (!m_is_arabic)
++            return;
++        ImFontConfig ar_cfg = cfg;
++        ar_cfg.MergeMode = true;
++        io.Fonts->AddFontFromFileTTF((Slic3r::resources_dir() + "/fonts/" + file_name).c_str(), m_font_size, &ar_cfg, ranges.Data);
++    };
+ 
+     if (m_is_korean)
+         default_font = io.Fonts->AddFontFromFileTTF((Slic3r::resources_dir() + "/fonts/" + "NanumGothic-Regular.ttf").c_str(), m_font_size, &cfg, ranges.Data);
+@@ -2756,6 +2778,7 @@ void ImGuiWrapper::init_font(bool compress)
+     }
+     merge_thai_font("NotoSansThai-Regular.ttf");
++    merge_arabic_font("NotoSansArabic-Regular.ttf");
+ 
+     if (m_is_korean)
+         bold_font = io.Fonts->AddFontFromFileTTF((Slic3r::resources_dir() + "/fonts/" + "NanumGothic-Bold.ttf").c_str(), m_font_size, &cfg, ranges.Data);
+@@ -2766,6 +2789,7 @@ void ImGuiWrapper::init_font(bool compress)
+     }
+     merge_thai_font("NotoSansThai-Bold.ttf");
++    merge_arabic_font("NotoSansArabic-Bold.ttf");
+ 
+ #ifdef _WIN32

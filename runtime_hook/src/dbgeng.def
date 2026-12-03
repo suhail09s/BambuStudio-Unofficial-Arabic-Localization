@@ -1,0 +1,6 @@
+LIBRARY dbgeng
+EXPORTS
+    DebugConnect=Proxy_DebugConnect
+    DebugConnectWide=Proxy_DebugConnectWide
+    DebugCreate=Proxy_DebugCreate
+    DebugCreateEx=Proxy_DebugCreateEx

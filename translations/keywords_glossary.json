@@ -1,0 +1,888 @@
+{
+  "version": 2,
+  "keywords": [
+    {
+      "id": "seam",
+      "en": "Seam / Seams",
+      "ar": "الدرز / الدروز",
+      "desc_en": "Layer start/end joint line on outer walls",
+      "desc_ar": "نقطة أو خط التقاء بداية ونهاية الطبقة على الجدار",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: درز / دروز", "label_ar": "الافتراضي: درز / دروز", "sg": "درز", "al_sg": "الدرز", "pl": "دروز", "al_pl": "الدروز" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: سيم / السيم", "label_ar": "نطق عربي (صوتي): سيم / السيم", "sg": "سيم", "al_sg": "السيم", "pl": "سيمز", "al_pl": "السيمز" },
+        { "id": "gharza", "label_en": "غرزة / غرز (Community Arabic)", "label_ar": "غرزة / غرز (مقترح)", "sg": "غرزة", "al_sg": "الغرزة", "pl": "غرز", "al_pl": "الغرز" },
+        { "id": "wasla", "label_en": "وصلة / وصلات", "label_ar": "وصلة / وصلات", "sg": "وصلة", "al_sg": "الوصلة", "pl": "وصلات", "al_pl": "الوصلات" },
+        { "id": "laham", "label_en": "خط اللحام / خطوط اللحام", "label_ar": "خط اللحام / خطوط اللحام", "sg": "خط لحام", "al_sg": "خط اللحام", "pl": "خطوط لحام", "al_pl": "خطوط اللحام" },
+        { "id": "english", "label_en": "Keep English: Seam", "label_ar": "إبقاء الإنجليزية: Seam", "sg": "Seam", "al_sg": "Seam", "pl": "Seams", "al_pl": "Seams" }
+      ],
+      "rules": [
+        { "find": "والدروز", "slot": "w_al_pl" },
+        { "find": "والدرز", "slot": "w_al_sg" },
+        { "find": "بالدروز", "slot": "b_al_pl" },
+        { "find": "بالدرز", "slot": "b_al_sg" },
+        { "find": "للدروز", "slot": "l_al_pl" },
+        { "find": "للدرز", "slot": "l_al_sg" },
+        { "find": "الدروز", "slot": "al_pl" },
+        { "find": "الدرز", "slot": "al_sg" },
+        { "find": "ودروز", "slot": "w_pl" },
+        { "find": "ودرز", "slot": "w_sg" },
+        { "find": "بدروز", "slot": "b_pl" },
+        { "find": "بدرز", "slot": "b_sg" },
+        { "find": "لدروز", "slot": "l_pl" },
+        { "find": "لدرز", "slot": "l_sg" },
+        { "find": "دروز", "slot": "pl" },
+        { "find": "درز", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "extruder",
+      "en": "Extruder",
+      "ar": "الباثق / باثق",
+      "desc_en": "Drive mechanism that pushes filament to the hotend",
+      "desc_ar": "آلية دفع وسحب خيط الطباعة نحو رأس التسخين",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: باثق / الباثق", "label_ar": "الافتراضي: باثق / الباثق", "sg": "باثق", "al_sg": "الباثق", "pl": "بواثق", "al_pl": "البواثق" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: إكسترودر / الإكسترودر", "label_ar": "نطق عربي (صوتي): إكسترودر / الإكسترودر", "sg": "إكسترودر", "al_sg": "الإكسترودر", "pl": "إكسترودرات", "al_pl": "الإكسترودرات" },
+        { "id": "dafi", "label_en": "دافع الخيط", "label_ar": "دافع الخيط", "sg": "دافع خيط", "al_sg": "دافع الخيط", "pl": "دوافع خيط", "al_pl": "دوافع الخيط" },
+        { "id": "english", "label_en": "Keep English: Extruder", "label_ar": "إبقاء الإنجليزية: Extruder", "sg": "Extruder", "al_sg": "Extruder", "pl": "Extruders", "al_pl": "Extruders" }
+      ],
+      "rules": [
+        { "find": "والباثق", "slot": "w_al_sg" },
+        { "find": "بالباثق", "slot": "b_al_sg" },
+        { "find": "للباثق", "slot": "l_al_sg" },
+        { "find": "الباثق", "slot": "al_sg" },
+        { "find": "وباثق", "slot": "w_sg" },
+        { "find": "بباثق", "slot": "b_sg" },
+        { "find": "لباثق", "slot": "l_sg" },
+        { "find": "باثق", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "infill",
+      "en": "Infill",
+      "ar": "التعبئة / تعبئة",
+      "desc_en": "Internal fill pattern inside the 3D print",
+      "desc_ar": "نمط ونسبة الملء الداخلي للمجسم",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تعبئة / التعبئة", "label_ar": "الافتراضي: تعبئة / التعبئة", "sg": "تعبئة", "al_sg": "التعبئة", "pl": "تعبئة", "al_pl": "التعبئة" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: إنفيل / الإنفيل", "label_ar": "نطق عربي (صوتي): إنفيل / الإنفيل", "sg": "إنفيل", "al_sg": "الإنفيل", "pl": "إنفيل", "al_pl": "الإنفيل" },
+        { "id": "hashw", "label_en": "حشو / الحشو", "label_ar": "حشو / الحشو", "sg": "حشو", "al_sg": "الحشو", "pl": "حشو", "al_pl": "الحشو" },
+        { "id": "mal", "label_en": "ملء / الملء", "label_ar": "ملء / الملء", "sg": "ملء", "al_sg": "الملء", "pl": "ملء", "al_pl": "الملء" },
+        { "id": "english", "label_en": "Keep English: Infill", "label_ar": "إبقاء الإنجليزية: Infill", "sg": "Infill", "al_sg": "Infill", "pl": "Infill", "al_pl": "Infill" }
+      ],
+      "rules": [
+        { "find": "والتعبئة", "slot": "w_al_sg" },
+        { "find": "بالتعبئة", "slot": "b_al_sg" },
+        { "find": "للتعبئة", "slot": "l_al_sg" },
+        { "find": "التعبئة", "slot": "al_sg" },
+        { "find": "وتعبئة", "slot": "w_sg" },
+        { "find": "بتعبئة", "slot": "b_sg" },
+        { "find": "لتعبئة", "slot": "l_sg" },
+        { "find": "تعبئة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "support",
+      "en": "Support / Supports",
+      "ar": "الدعامة / الدعامات",
+      "desc_en": "Removable structures holding overhangs",
+      "desc_ar": "الهياكل القابلة للإزالة لإسناد الأجزاء المعلقة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: دعامة / دعامات", "label_ar": "الافتراضي: دعامة / دعامات", "sg": "دعامة", "al_sg": "الدعامة", "pl": "دعامات", "al_pl": "الدعامات" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: سبورت / السبورت", "label_ar": "نطق عربي (صوتي): سبورت / السبورت", "sg": "سبورت", "al_sg": "السبورت", "pl": "سبورت", "al_pl": "السبورت" },
+        { "id": "dam", "label_en": "دعم / مساند", "label_ar": "دعم / مساند", "sg": "دعم", "al_sg": "الدعم", "pl": "مساند", "al_pl": "المساند" },
+        { "id": "hawamil", "label_en": "حامل / حوامل", "label_ar": "حامل / حوامل", "sg": "حامل", "al_sg": "الحامل", "pl": "حوامل", "al_pl": "الحوامل" },
+        { "id": "english", "label_en": "Keep English: Support", "label_ar": "إبقاء الإنجليزية: Support", "sg": "Support", "al_sg": "Support", "pl": "Supports", "al_pl": "Supports" }
+      ],
+      "rules": [
+        { "find": "والدعامات", "slot": "w_al_pl" },
+        { "find": "بالدعامات", "slot": "b_al_pl" },
+        { "find": "للدعامات", "slot": "l_al_pl" },
+        { "find": "الدعامات", "slot": "al_pl" },
+        { "find": "والدعامة", "slot": "w_al_sg" },
+        { "find": "بالدعامة", "slot": "b_al_sg" },
+        { "find": "للدعامة", "slot": "l_al_sg" },
+        { "find": "الدعامة", "slot": "al_sg" },
+        { "find": "ودعامات", "slot": "w_pl" },
+        { "find": "بدعامات", "slot": "b_pl" },
+        { "find": "لدعامات", "slot": "l_pl" },
+        { "find": "دعامات", "slot": "pl" },
+        { "find": "ودعامة", "slot": "w_sg" },
+        { "find": "بدعامة", "slot": "b_sg" },
+        { "find": "لدعامة", "slot": "l_sg" },
+        { "find": "دعامة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "tree_support",
+      "en": "Tree Support",
+      "ar": "الدعامات الشجرية",
+      "desc_en": "Branching organic/tree-shaped supports",
+      "desc_ar": "الدعامات المتفرعة على شكل أغصان الشجر",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: الدعامات الشجرية", "label_ar": "الافتراضي: الدعامات الشجرية", "sg": "دعامات شجرية", "al_sg": "الدعامات الشجرية", "pl": "دعامات شجرية", "al_pl": "الدعامات الشجرية" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: تري سبورت / التري سبورت", "label_ar": "نطق عربي (صوتي): تري سبورت / التري سبورت", "sg": "تري سبورت", "al_sg": "التري سبورت", "pl": "تري سبورت", "al_pl": "التري سبورت" },
+        { "id": "dam_shajari", "label_en": "الدعم الشجري", "label_ar": "الدعم الشجري", "sg": "دعم شجري", "al_sg": "الدعم الشجري", "pl": "دعم شجري", "al_pl": "الدعم الشجري" },
+        { "id": "english", "label_en": "Keep English: Tree Support", "label_ar": "إبقاء الإنجليزية: Tree Support", "sg": "Tree Support", "al_sg": "Tree Support", "pl": "Tree Support", "al_pl": "Tree Support" }
+      ],
+      "rules": [
+        { "find": "للدعامات الشجرية", "slot": "l_al_sg" },
+        { "find": "الدعامات الشجرية", "slot": "al_sg" },
+        { "find": "دعامات شجرية", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "filament",
+      "en": "Filament",
+      "ar": "خيط الطباعة / خيوط الطباعة",
+      "desc_en": "Thermoplastic spool material fed into the printer",
+      "desc_ar": "مادة بكرة الطباعة المغذية للطابعة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: خيط الطباعة / خيوط الطباعة", "label_ar": "الافتراضي: خيط الطباعة / خيوط الطباعة", "sg": "خيط الطباعة", "al_sg": "خيط الطباعة", "pl": "خيوط الطباعة", "al_pl": "خيوط الطباعة" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: فيلامنت / الفيلامنت", "label_ar": "نطق عربي (صوتي): فيلامنت / الفيلامنت", "sg": "فيلامنت", "al_sg": "الفيلامنت", "pl": "فيلامنت", "al_pl": "الفيلامنت" },
+        { "id": "silk", "label_en": "سلك الطباعة / أسلاك الطباعة", "label_ar": "سلك الطباعة / أسلاك الطباعة", "sg": "سلك الطباعة", "al_sg": "سلك الطباعة", "pl": "أسلاك الطباعة", "al_pl": "أسلاك الطباعة" },
+        { "id": "english", "label_en": "Keep English: Filament", "label_ar": "إبقاء الإنجليزية: Filament", "sg": "Filament", "al_sg": "Filament", "pl": "Filaments", "al_pl": "Filaments" }
+      ],
+      "rules": [
+        { "find": "وخيوط الطباعة", "slot": "w_pl" },
+        { "find": "بخيوط الطباعة", "slot": "b_pl" },
+        { "find": "لخيوط الطباعة", "slot": "l_pl" },
+        { "find": "خيوط الطباعة", "slot": "pl" },
+        { "find": "وخيط الطباعة", "slot": "w_sg" },
+        { "find": "بخيط الطباعة", "slot": "b_sg" },
+        { "find": "لخيط الطباعة", "slot": "l_sg" },
+        { "find": "خيط الطباعة", "slot": "sg" },
+        { "find": "والخيوط", "slot": "w_al_pl" },
+        { "find": "بالخيوط", "slot": "b_al_pl" },
+        { "find": "للخيوط", "slot": "l_al_pl" },
+        { "find": "الخيوط", "slot": "al_pl" },
+        { "find": "والخيط", "slot": "w_al_sg" },
+        { "find": "بالخيط", "slot": "b_al_sg" },
+        { "find": "للخيط", "slot": "l_al_sg" },
+        { "find": "الخيط", "slot": "al_sg" }
+      ]
+    },
+    {
+      "id": "nozzle",
+      "en": "Nozzle",
+      "ar": "الفوهة / فوهة",
+      "desc_en": "Heated tip that extrudes melted material",
+      "desc_ar": "الرأس المعدني الدقيق الذي يبثق المادة المنصهرة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: فوهة / الفوهة", "label_ar": "الافتراضي: فوهة / الفوهة", "sg": "فوهة", "al_sg": "الفوهة", "pl": "فوهات", "al_pl": "الفوهات" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: نوزل / النوزل", "label_ar": "نطق عربي (صوتي): نوزل / النوزل", "sg": "نوزل", "al_sg": "النوزل", "pl": "نوزلات", "al_pl": "النوزلات" },
+        { "id": "ibra", "label_en": "رأس الفوهة / إبرة", "label_ar": "رأس الفوهة / إبرة", "sg": "رأس فوهة", "al_sg": "رأس الفوهة", "pl": "رؤوس فوهات", "al_pl": "رؤوس الفوهات" },
+        { "id": "english", "label_en": "Keep English: Nozzle", "label_ar": "إبقاء الإنجليزية: Nozzle", "sg": "Nozzle", "al_sg": "Nozzle", "pl": "Nozzles", "al_pl": "Nozzles" }
+      ],
+      "rules": [
+        { "find": "والفوهات", "slot": "w_al_pl" },
+        { "find": "بالفوهات", "slot": "b_al_pl" },
+        { "find": "للفوهات", "slot": "l_al_pl" },
+        { "find": "الفوهات", "slot": "al_pl" },
+        { "find": "والفوهة", "slot": "w_al_sg" },
+        { "find": "بالفوهة", "slot": "b_al_sg" },
+        { "find": "للفوهة", "slot": "l_al_sg" },
+        { "find": "الفوهة", "slot": "al_sg" },
+        { "find": "وفوهات", "slot": "w_pl" },
+        { "find": "بفوهات", "slot": "b_pl" },
+        { "find": "لفوهات", "slot": "l_pl" },
+        { "find": "فوهات", "slot": "pl" },
+        { "find": "وفوهة", "slot": "w_sg" },
+        { "find": "بفوهة", "slot": "b_sg" },
+        { "find": "لفوهة", "slot": "l_sg" },
+        { "find": "فوهة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "hotend",
+      "en": "Hotend",
+      "ar": "الطرف الساخن",
+      "desc_en": "Heater block, throat, and nozzle assembly",
+      "desc_ar": "وحدة التسخين والانصهار المتصلة بالفوهة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: الطرف الساخن", "label_ar": "الافتراضي: الطرف الساخن", "sg": "طرف ساخن", "al_sg": "الطرف الساخن", "pl": "أطراف ساخنة", "al_pl": "الأطراف الساخنة" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: هوت إند / الهوت إند", "label_ar": "نطق عربي (صوتي): هوت إند / الهوت إند", "sg": "هوت إند", "al_sg": "الهوت إند", "pl": "هوت إند", "al_pl": "الهوت إند" },
+        { "id": "ras_taskhin", "label_en": "رأس التسخين", "label_ar": "رأس التسخين", "sg": "رأس تسخين", "al_sg": "رأس التسخين", "pl": "رؤوس تسخين", "al_pl": "رؤوس التسخين" },
+        { "id": "english", "label_en": "Keep English: Hotend", "label_ar": "إبقاء الإنجليزية: Hotend", "sg": "Hotend", "al_sg": "Hotend", "pl": "Hotends", "al_pl": "Hotends" }
+      ],
+      "rules": [
+        { "find": "بالطرف الساخن", "slot": "b_al_sg" },
+        { "find": "للطرف الساخن", "slot": "l_al_sg" },
+        { "find": "والطرف الساخن", "slot": "w_al_sg" },
+        { "find": "الطرف الساخن", "slot": "al_sg" },
+        { "find": "بطرف ساخن", "slot": "b_sg" },
+        { "find": "لطرف ساخن", "slot": "l_sg" },
+        { "find": "طرف ساخن", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "bed_plate",
+      "en": "Heatbed / Build Plate",
+      "ar": "سطح الطباعة / اللوح",
+      "desc_en": "Printing bed surface where objects adhere",
+      "desc_ar": "المنصة التي يُطبع عليها المجسم",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: سطح الطباعة", "label_ar": "الافتراضي: سطح الطباعة", "sg": "سطح طباعة", "al_sg": "سطح الطباعة", "pl": "أسطح الطباعة", "al_pl": "أسطح الطباعة" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: بيد الطباعة / البيلد بليت", "label_ar": "نطق عربي (صوتي): بيد الطباعة / البيد", "sg": "بيد طباعة", "al_sg": "بيد الطباعة", "pl": "بيلد بليت", "al_pl": "البيلد بليت" },
+        { "id": "sarir", "label_en": "سرير الطباعة", "label_ar": "سرير الطباعة", "sg": "سرير طباعة", "al_sg": "سرير الطباعة", "pl": "أسرة الطباعة", "al_pl": "أسرة الطباعة" },
+        { "id": "lawh", "label_en": "لوح الطباعة", "label_ar": "لوح الطباعة", "sg": "لوح طباعة", "al_sg": "لوح الطباعة", "pl": "ألواح الطباعة", "al_pl": "ألواح الطباعة" },
+        { "id": "minassa", "label_en": "منصة الطباعة", "label_ar": "منصة الطباعة", "sg": "منصة طباعة", "al_sg": "منصة الطباعة", "pl": "منصات الطباعة", "al_pl": "منصات الطباعة" },
+        { "id": "english", "label_en": "Keep English: Build Plate", "label_ar": "إبقاء الإنجليزية: Build Plate", "sg": "Build Plate", "al_sg": "Build Plate", "pl": "Build Plates", "al_pl": "Build Plates" }
+      ],
+      "rules": [
+        { "find": "وسطح الطباعة", "slot": "w_al_sg" },
+        { "find": "بسطح الطباعة", "slot": "b_al_sg" },
+        { "find": "لسطح الطباعة", "slot": "l_al_sg" },
+        { "find": "سطح الطباعة", "slot": "al_sg" }
+      ]
+    },
+    {
+      "id": "layer",
+      "en": "Layer / Layers",
+      "ar": "الطبقة / الطبقات",
+      "desc_en": "Horizontal slices stacked to form the 3D print",
+      "desc_ar": "الشرائح الأفقية المتراكمة لتشكيل المجسم",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: طبقة / طبقات", "label_ar": "الافتراضي: طبقة / طبقات", "sg": "طبقة", "al_sg": "الطبقة", "pl": "طبقات", "al_pl": "الطبقات" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: لاير / اللايرز", "label_ar": "نطق عربي (صوتي): لاير / اللايرز", "sg": "لاير", "al_sg": "اللاير", "pl": "لايرز", "al_pl": "اللايرز" },
+        { "id": "shariha", "label_en": "شريحة / شرائح", "label_ar": "شريحة / شرائح", "sg": "شريحة", "al_sg": "الشريحة", "pl": "شرائح", "al_pl": "الشرائح" },
+        { "id": "english", "label_en": "Keep English: Layer", "label_ar": "إبقاء الإنجليزية: Layer", "sg": "Layer", "al_sg": "Layer", "pl": "Layers", "al_pl": "Layers" }
+      ],
+      "rules": [
+        { "find": "والطبقات", "slot": "w_al_pl" },
+        { "find": "بالطبقات", "slot": "b_al_pl" },
+        { "find": "للطبقات", "slot": "l_al_pl" },
+        { "find": "الطبقات", "slot": "al_pl" },
+        { "find": "والطبقة", "slot": "w_al_sg" },
+        { "find": "بالطبقة", "slot": "b_al_sg" },
+        { "find": "للطبقة", "slot": "l_al_sg" },
+        { "find": "الطبقة", "slot": "al_sg" },
+        { "find": "وطبقات", "slot": "w_pl" },
+        { "find": "بطبقات", "slot": "b_pl" },
+        { "find": "لطبقات", "slot": "l_pl" },
+        { "find": "طبقات", "slot": "pl" },
+        { "find": "وطبقة", "slot": "w_sg" },
+        { "find": "بطبقة", "slot": "b_sg" },
+        { "find": "لطبقة", "slot": "l_sg" },
+        { "find": "طبقة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "wall",
+      "en": "Wall / Walls",
+      "ar": "الجدار / الجدران",
+      "desc_en": "Outer and inner vertical perimeter loops",
+      "desc_ar": "المحيط الخارجي والداخلي لجوانب المجسم",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: جدار / جدران", "label_ar": "الافتراضي: جدار / جدران", "sg": "جدار", "al_sg": "الجدار", "pl": "جدران", "al_pl": "الجدران" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: وول / الوولز", "label_ar": "نطق عربي (صوتي): وول / الوولز", "sg": "وول", "al_sg": "الوول", "pl": "وولز", "al_pl": "الوولز" },
+        { "id": "hait", "label_en": "حائط / حوائط", "label_ar": "حائط / حوائط", "sg": "حائط", "al_sg": "الحائط", "pl": "حوائط", "al_pl": "الحوائط" },
+        { "id": "ghilaf", "label_en": "غلاف / أغلفة", "label_ar": "غلاف / أغلفة", "sg": "غلاف", "al_sg": "الغلاف", "pl": "أغلفة", "al_pl": "الأغلفة" },
+        { "id": "english", "label_en": "Keep English: Wall", "label_ar": "إبقاء الإنجليزية: Wall", "sg": "Wall", "al_sg": "Wall", "pl": "Walls", "al_pl": "Walls" }
+      ],
+      "rules": [
+        { "find": "والجدران", "slot": "w_al_pl" },
+        { "find": "بالجدران", "slot": "b_al_pl" },
+        { "find": "للجدران", "slot": "l_al_pl" },
+        { "find": "الجدران", "slot": "al_pl" },
+        { "find": "والجدار", "slot": "w_al_sg" },
+        { "find": "بالجدار", "slot": "b_al_sg" },
+        { "find": "للجدار", "slot": "l_al_sg" },
+        { "find": "الجدار", "slot": "al_sg" },
+        { "find": "وجدران", "slot": "w_pl" },
+        { "find": "بجدران", "slot": "b_pl" },
+        { "find": "لجدران", "slot": "l_pl" },
+        { "find": "جدران", "slot": "pl" },
+        { "find": "وجدار", "slot": "w_sg" },
+        { "find": "بجدار", "slot": "b_sg" },
+        { "find": "لجدار", "slot": "l_sg" },
+        { "find": "جدار", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "brim",
+      "en": "Brim",
+      "ar": "الحافة (Brim)",
+      "desc_en": "Flat adhesion outline attached around the model base",
+      "desc_ar": "إطار مسطح يلتصق بقاعدة المجسم لمنع الالتواء",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: حافة (Brim)", "label_ar": "الافتراضي: حافة (Brim)", "sg": "حافة (Brim)", "al_sg": "الحافة (Brim)", "pl": "حافة (Brim)", "al_pl": "الحافة (Brim)" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: بريم / البريم", "label_ar": "نطق عربي (صوتي): بريم / البريم", "sg": "بريم", "al_sg": "البريم", "pl": "بريم", "al_pl": "البريم" },
+        { "id": "tathbit", "label_en": "حافة التثبيت (Brim)", "label_ar": "حافة التثبيت (Brim)", "sg": "حافة تثبيت", "al_sg": "حافة التثبيت", "pl": "حافة تثبيت", "al_pl": "حافة التثبيت" },
+        { "id": "itar", "label_en": "إطار التثبيت", "label_ar": "إطار التثبيت", "sg": "إطار تثبيت", "al_sg": "إطار التثبيت", "pl": "إطار تثبيت", "al_pl": "إطار التثبيت" },
+        { "id": "english", "label_en": "Keep English: Brim", "label_ar": "إبقاء الإنجليزية: Brim", "sg": "Brim", "al_sg": "Brim", "pl": "Brim", "al_pl": "Brim" }
+      ],
+      "rules": [
+        { "find": "والحافة (Brim)", "slot": "w_al_sg" },
+        { "find": "بالحافة (Brim)", "slot": "b_al_sg" },
+        { "find": "للحافة (Brim)", "slot": "l_al_sg" },
+        { "find": "الحافة (Brim)", "slot": "al_sg" },
+        { "find": "وحافة (Brim)", "slot": "w_sg" },
+        { "find": "بحافة (Brim)", "slot": "b_sg" },
+        { "find": "لحافة (Brim)", "slot": "l_sg" },
+        { "find": "حافة (Brim)", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "skirt",
+      "en": "Skirt",
+      "ar": "المحيط (Skirt)",
+      "desc_en": "Detached purge loop printed around the object",
+      "desc_ar": "حلقة تمهيدية منفصلة حول المجسم لتهيئة الفوهة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: محيط (Skirt)", "label_ar": "الافتراضي: محيط (Skirt)", "sg": "محيط (Skirt)", "al_sg": "المحيط (Skirt)", "pl": "محيط (Skirt)", "al_pl": "المحيط (Skirt)" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: سكيرت / السكيرت", "label_ar": "نطق عربي (صوتي): سكيرت / السكيرت", "sg": "سكيرت", "al_sg": "السكيرت", "pl": "سكيرت", "al_pl": "السكيرت" },
+        { "id": "khat_tamhid", "label_en": "خط التمهيد", "label_ar": "خط التمهيد", "sg": "خط تمهيد", "al_sg": "خط التمهيد", "pl": "خط تمهيد", "al_pl": "خط التمهيد" },
+        { "id": "english", "label_en": "Keep English: Skirt", "label_ar": "إبقاء الإنجليزية: Skirt", "sg": "Skirt", "al_sg": "Skirt", "pl": "Skirt", "al_pl": "Skirt" }
+      ],
+      "rules": [
+        { "find": "والمحيط (Skirt)", "slot": "w_al_sg" },
+        { "find": "بالمحيط (Skirt)", "slot": "b_al_sg" },
+        { "find": "للمحيط (Skirt)", "slot": "l_al_sg" },
+        { "find": "المحيط (Skirt)", "slot": "al_sg" },
+        { "find": "ومحيط (Skirt)", "slot": "w_sg" },
+        { "find": "بمحيط (Skirt)", "slot": "b_sg" },
+        { "find": "لمحيط (Skirt)", "slot": "l_sg" },
+        { "find": "محيط (Skirt)", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "raft",
+      "en": "Raft",
+      "ar": "القاعدة (Raft)",
+      "desc_en": "Thick sacrificial grid printed underneath the object",
+      "desc_ar": "طبقة أساسية سميكة تُطبع تحت المجسم بالكامل",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: قاعدة (Raft)", "label_ar": "الافتراضي: قاعدة (Raft)", "sg": "قاعدة (Raft)", "al_sg": "القاعدة (Raft)", "pl": "قاعدة (Raft)", "al_pl": "القاعدة (Raft)" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: رافت / الرافت", "label_ar": "نطق عربي (صوتي): رافت / الرافت", "sg": "رافت", "al_sg": "الرافت", "pl": "رافت", "al_pl": "الرافت" },
+        { "id": "tawf", "label_en": "طوف (Raft)", "label_ar": "طوف (Raft)", "sg": "طوف", "al_sg": "الطوف", "pl": "طوف", "al_pl": "الطوف" },
+        { "id": "english", "label_en": "Keep English: Raft", "label_ar": "إبقاء الإنجليزية: Raft", "sg": "Raft", "al_sg": "Raft", "pl": "Raft", "al_pl": "Raft" }
+      ],
+      "rules": [
+        { "find": "والقاعدة (Raft)", "slot": "w_al_sg" },
+        { "find": "بالقاعدة (Raft)", "slot": "b_al_sg" },
+        { "find": "للقاعدة (Raft)", "slot": "l_al_sg" },
+        { "find": "القاعدة (Raft)", "slot": "al_sg" },
+        { "find": "وقاعدة (Raft)", "slot": "w_sg" },
+        { "find": "بقاعدة (Raft)", "slot": "b_sg" },
+        { "find": "لقاعدة (Raft)", "slot": "l_sg" },
+        { "find": "قاعدة (Raft)", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "overhang",
+      "en": "Overhang / Overhangs",
+      "ar": "البروز / البروزات",
+      "desc_en": "Angled slopes extending outward without direct support below",
+      "desc_ar": "الأسطح المائلة الممتدة للخارج دون قاعدة مباشرة أسفلها",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: بروز / بروزات", "label_ar": "الافتراضي: بروز / بروزات", "sg": "بروز", "al_sg": "البروز", "pl": "بروزات", "al_pl": "البروزات" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: أوفرهانج / الأوفرهانج", "label_ar": "نطق عربي (صوتي): أوفرهانج / الأوفرهانج", "sg": "أوفرهانج", "al_sg": "الأوفرهانج", "pl": "أوفرهانج", "al_pl": "الأوفرهانج" },
+        { "id": "nutu", "label_en": "نتوء / نتوءات", "label_ar": "نتوء / نتوءات", "sg": "نتوء", "al_sg": "النتوء", "pl": "نتوءات", "al_pl": "النتوءات" },
+        { "id": "muallaq", "label_en": "زائدة معلقة / زوائد معلقة", "label_ar": "زائدة معلقة / زوائد معلقة", "sg": "زائدة معلقة", "al_sg": "الزائدة المعلقة", "pl": "زوائد معلقة", "al_pl": "الزوائد المعلقة" },
+        { "id": "english", "label_en": "Keep English: Overhang", "label_ar": "إبقاء الإنجليزية: Overhang", "sg": "Overhang", "al_sg": "Overhang", "pl": "Overhangs", "al_pl": "Overhangs" }
+      ],
+      "rules": [
+        { "find": "والبروزات", "slot": "w_al_pl" },
+        { "find": "بالبروزات", "slot": "b_al_pl" },
+        { "find": "للبروزات", "slot": "l_al_pl" },
+        { "find": "البروزات", "slot": "al_pl" },
+        { "find": "والبروز", "slot": "w_al_sg" },
+        { "find": "بالبروز", "slot": "b_al_sg" },
+        { "find": "للبروز", "slot": "l_al_sg" },
+        { "find": "البروز", "slot": "al_sg" },
+        { "find": "بروزات", "slot": "pl" },
+        { "find": "بروز", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "bridge",
+      "en": "Bridge / Bridges",
+      "ar": "الجسر / الجسور",
+      "desc_en": "Horizontal spans printed in mid-air between two supports",
+      "desc_ar": "الخطوط الأفقية المطبوعة في الهواء بين نقطتي ارتكاز",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: جسر / جسور", "label_ar": "الافتراضي: جسر / جسور", "sg": "جسر", "al_sg": "الجسر", "pl": "جسور", "al_pl": "الجسور" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: بريدج / البريدج", "label_ar": "نطق عربي (صوتي): بريدج / البريدج", "sg": "بريدج", "al_sg": "البريدج", "pl": "بريدج", "al_pl": "البريدج" },
+        { "id": "qantara", "label_en": "قنطرة / قناطر", "label_ar": "قنطرة / قناطر", "sg": "قنطرة", "al_sg": "القنطرة", "pl": "قناطر", "al_pl": "القناطر" },
+        { "id": "tawsil", "label_en": "وصلة معلقة / وصلات معلقة", "label_ar": "وصلة معلقة / وصلات معلقة", "sg": "وصلة معلقة", "al_sg": "الوصلة المعلقة", "pl": "وصلات معلقة", "al_pl": "الوصلات المعلقة" },
+        { "id": "english", "label_en": "Keep English: Bridge", "label_ar": "إبقاء الإنجليزية: Bridge", "sg": "Bridge", "al_sg": "Bridge", "pl": "Bridges", "al_pl": "Bridges" }
+      ],
+      "rules": [
+        { "find": "والجسور", "slot": "w_al_pl" },
+        { "find": "بالجسور", "slot": "b_al_pl" },
+        { "find": "للجسور", "slot": "l_al_pl" },
+        { "find": "الجسور", "slot": "al_pl" },
+        { "find": "والجسر", "slot": "w_al_sg" },
+        { "find": "بالجسر", "slot": "b_al_sg" },
+        { "find": "للجسر", "slot": "l_al_sg" },
+        { "find": "الجسر", "slot": "al_sg" },
+        { "find": "وجسور", "slot": "w_pl" },
+        { "find": "جسور", "slot": "pl" },
+        { "find": "وجسر", "slot": "w_sg" },
+        { "find": "جسر", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "ironing",
+      "en": "Ironing",
+      "ar": "التمليس / تمليس",
+      "desc_en": "Smooth hot-nozzle pass over flat top surfaces",
+      "desc_ar": "تمرير الفوهة الساخنة لتنعيم الأسطح العلوية المسطحة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تمليس / التمليس", "label_ar": "الافتراضي: تمليس / التمليس", "sg": "تمليس", "al_sg": "التمليس", "pl": "تمليس", "al_pl": "التمليس" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: أيرونينج / الأيرونينج", "label_ar": "نطق عربي (صوتي): أيرونينج / الأيرونينج", "sg": "أيرونينج", "al_sg": "الأيرونينج", "pl": "أيرونينج", "al_pl": "الأيرونينج" },
+        { "id": "kay", "label_en": "كيّ السطح / الكيّ", "label_ar": "كيّ السطح / الكيّ", "sg": "كيّ السطح", "al_sg": "الكيّ", "pl": "كيّ", "al_pl": "الكيّ" },
+        { "id": "saql", "label_en": "صقل السطح / الصقل", "label_ar": "صقل السطح / الصقل", "sg": "صقل", "al_sg": "الصقل", "pl": "صقل", "al_pl": "الصقل" },
+        { "id": "english", "label_en": "Keep English: Ironing", "label_ar": "إبقاء الإنجليزية: Ironing", "sg": "Ironing", "al_sg": "Ironing", "pl": "Ironing", "al_pl": "Ironing" }
+      ],
+      "rules": [
+        { "find": "والتمليس", "slot": "w_al_sg" },
+        { "find": "بالتمليس", "slot": "b_al_sg" },
+        { "find": "للتمليس", "slot": "l_al_sg" },
+        { "find": "التمليس", "slot": "al_sg" },
+        { "find": "وتمليس", "slot": "w_sg" },
+        { "find": "بتمليس", "slot": "b_sg" },
+        { "find": "لتمليس", "slot": "l_sg" },
+        { "find": "تمليس", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "retraction",
+      "en": "Retraction",
+      "ar": "السحب (تراجع الخيط)",
+      "desc_en": "Pulling filament backward during travel to stop stringing",
+      "desc_ar": "سحب الخيط للخلف عند الانتقال لمنع تكون الشعيرات",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: السحب", "label_ar": "الافتراضي: السحب", "sg": "سحب", "al_sg": "السحب", "pl": "سحب", "al_pl": "السحب" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: ريتراكشن / الريتراكشن", "label_ar": "نطق عربي (صوتي): ريتراكشن / الريتراكشن", "sg": "ريتراكشن", "al_sg": "الريتراكشن", "pl": "ريتراكشن", "al_pl": "الريتراكشن" },
+        { "id": "irtidad", "label_en": "ارتداد الخيط / الارتداد", "label_ar": "ارتداد الخيط / الارتداد", "sg": "ارتداد الخيط", "al_sg": "الارتداد", "pl": "ارتداد", "al_pl": "الارتداد" },
+        { "id": "irjaa", "label_en": "إرجاع الخيط", "label_ar": "إرجاع الخيط", "sg": "إرجاع الخيط", "al_sg": "إرجاع الخيط", "pl": "إرجاع الخيط", "al_pl": "إرجاع الخيط" },
+        { "id": "english", "label_en": "Keep English: Retraction", "label_ar": "إبقاء الإنجليزية: Retraction", "sg": "Retraction", "al_sg": "Retraction", "pl": "Retraction", "al_pl": "Retraction" }
+      ],
+      "rules": [
+        { "find": "السحب السريع", "template": "{al_sg} السريع" },
+        { "find": "طول السحب", "template": "طول {al_sg}" },
+        { "find": "سرعة السحب", "template": "سرعة {al_sg}" },
+        { "find": "مسافة السحب", "template": "مسافة {al_sg}" },
+        { "find": "مقدار السحب", "template": "مقدار {al_sg}" },
+        { "find": "تقليل السحب", "template": "تقليل {al_sg}" },
+        { "find": "تفعيل السحب", "template": "تفعيل {al_sg}" },
+        { "find": "فرض السحب", "template": "فرض {al_sg}" },
+        { "find": "إلغاء السحب", "template": "إلغاء {al_sg}" },
+        { "find": "تخطي السحب", "template": "تخطي {al_sg}" },
+        { "find": "عند السحب", "template": "عند {al_sg}" },
+        { "find": "أثناء السحب", "template": "أثناء {al_sg}" },
+        { "find": "بعد السحب", "template": "بعد {al_sg}" },
+        { "find": "السحب عند", "template": "{al_sg} عند" },
+        { "find": "في السحب", "template": "في {al_sg}" }
+      ]
+    },
+    {
+      "id": "flow",
+      "en": "Flow / Flow Ratio",
+      "ar": "التدفق / تدفق",
+      "desc_en": "Extrusion flow multiplier & rate",
+      "desc_ar": "معدل ونسبة ضخ المادة المنصهرة من الفوهة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تدفق / التدفق", "label_ar": "الافتراضي: تدفق / التدفق", "sg": "تدفق", "al_sg": "التدفق", "pl": "تدفق", "al_pl": "التدفق" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: فلو / الفلو", "label_ar": "نطق عربي (صوتي): فلو / الفلو", "sg": "فلو", "al_sg": "الفلو", "pl": "فلو", "al_pl": "الفلو" },
+        { "id": "insiyab", "label_en": "انسياب / الانسياب", "label_ar": "انسياب / الانسياب", "sg": "انسياب", "al_sg": "الانسياب", "pl": "انسياب", "al_pl": "الانسياب" },
+        { "id": "dakh", "label_en": "ضخ / الضخ", "label_ar": "ضخ / الضخ", "sg": "ضخ", "al_sg": "الضخ", "pl": "ضخ", "al_pl": "الضخ" },
+        { "id": "english", "label_en": "Keep English: Flow", "label_ar": "إبقاء الإنجليزية: Flow", "sg": "Flow", "al_sg": "Flow", "pl": "Flow", "al_pl": "Flow" }
+      ],
+      "rules": [
+        { "find": "والتدفق", "slot": "w_al_sg" },
+        { "find": "للتدفق", "slot": "l_al_sg" },
+        { "find": "بالتدفق", "slot": "b_al_sg" },
+        { "find": "التدفق", "slot": "al_sg" },
+        { "find": "وتدفق", "slot": "w_sg" },
+        { "find": "لتدفق", "slot": "l_sg" },
+        { "find": "تدفق", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "pressure_advance",
+      "en": "Pressure Advance",
+      "ar": "تقدم الضغط",
+      "desc_en": "Nozzle pressure compensation on corners (K-factor / PA)",
+      "desc_ar": "معادلة ضغط الفوهة عند الزوايا وتغيّر السرعة (PA)",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تقدم الضغط", "label_ar": "الافتراضي: تقدم الضغط", "sg": "تقدم ضغط", "al_sg": "تقدم الضغط", "pl": "تقدم الضغط", "al_pl": "تقدم الضغط" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: بريشر أدفانس", "label_ar": "نطق عربي (صوتي): بريشر أدفانس", "sg": "بريشر أدفانس", "al_sg": "البريشر أدفانس", "pl": "بريشر أدفانس", "al_pl": "البريشر أدفانس" },
+        { "id": "pa_muadala", "label_en": "معادلة الضغط (PA)", "label_ar": "معادلة الضغط (PA)", "sg": "معادلة ضغط", "al_sg": "معادلة الضغط (PA)", "pl": "معادلة الضغط", "al_pl": "معادلة الضغط" },
+        { "id": "english", "label_en": "Keep English: Pressure Advance", "label_ar": "إبقاء الإنجليزية: Pressure Advance", "sg": "Pressure Advance", "al_sg": "Pressure Advance", "pl": "Pressure Advance", "al_pl": "Pressure Advance" }
+      ],
+      "rules": [
+        { "find": "لتقدم الضغط", "slot": "l_al_sg" },
+        { "find": "تقدم الضغط", "slot": "al_sg" }
+      ]
+    },
+    {
+      "id": "purge",
+      "en": "Purge",
+      "ar": "التطهير / تطهير",
+      "desc_en": "Expelling old filament material on color/spool change",
+      "desc_ar": "طرد المادة المتبقية من الفوهة عند تبديل الخيط",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تطهير / التطهير", "label_ar": "الافتراضي: تطهير / التطهير", "sg": "تطهير", "al_sg": "التطهير", "pl": "تطهير", "al_pl": "التطهير" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: بيرج / البيرج", "label_ar": "نطق عربي (صوتي): بيرج / البيرج", "sg": "بيرج", "al_sg": "البيرج", "pl": "بيرج", "al_pl": "البيرج" },
+        { "id": "tandhif", "label_en": "تنظيف اللون / التنظيف", "label_ar": "تنظيف اللون / التنظيف", "sg": "تنظيف", "al_sg": "التنظيف", "pl": "تنظيف", "al_pl": "التنظيف" },
+        { "id": "english", "label_en": "Keep English: Purge", "label_ar": "إبقاء الإنجليزية: Purge", "sg": "Purge", "al_sg": "Purge", "pl": "Purge", "al_pl": "Purge" }
+      ],
+      "rules": [
+        { "find": "والتطهير", "slot": "w_al_sg" },
+        { "find": "للتطهير", "slot": "l_al_sg" },
+        { "find": "بالتطهير", "slot": "b_al_sg" },
+        { "find": "التطهير", "slot": "al_sg" },
+        { "find": "لتطهير", "slot": "l_sg" },
+        { "find": "تطهير", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "flush",
+      "en": "Flush",
+      "ar": "التفريغ / تفريغ",
+      "desc_en": "Flushing filament transition waste (AMS)",
+      "desc_ar": "إخراج بقايا اللون السابق أثناء التبديل المتعدد",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تفريغ / التفريغ", "label_ar": "الافتراضي: تفريغ / التفريغ", "sg": "تفريغ", "al_sg": "التفريغ", "pl": "تفريغ", "al_pl": "التفريغ" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: فلش / الفلش", "label_ar": "نطق عربي (صوتي): فلش / الفلش", "sg": "فلش", "al_sg": "الفلش", "pl": "فلش", "al_pl": "الفلش" },
+        { "id": "shatf", "label_en": "شطف / طرد البقايا", "label_ar": "شطف / طرد البقايا", "sg": "شطف", "al_sg": "الشطف", "pl": "شطف", "al_pl": "الشطف" },
+        { "id": "english", "label_en": "Keep English: Flush", "label_ar": "إبقاء الإنجليزية: Flush", "sg": "Flush", "al_sg": "Flush", "pl": "Flush", "al_pl": "Flush" }
+      ],
+      "rules": [
+        { "find": "والتفريغ", "slot": "w_al_sg" },
+        { "find": "للتفريغ", "slot": "l_al_sg" },
+        { "find": "بالتفريغ", "slot": "b_al_sg" },
+        { "find": "التفريغ", "slot": "al_sg" },
+        { "find": "وتفريغ", "slot": "w_sg" },
+        { "find": "تفريغ", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "wipe",
+      "en": "Wipe / Wiping",
+      "ar": "المسح / مسح",
+      "desc_en": "Nozzle wiping pass on tower or wall before retract",
+      "desc_ar": "مسح رأس الفوهة لتنظيف البقايا أثناء الطباعة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: مسح / المسح", "label_ar": "الافتراضي: مسح / المسح", "sg": "مسح", "al_sg": "المسح", "pl": "مسح", "al_pl": "المسح" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: وايب / الوايب", "label_ar": "نطق عربي (صوتي): وايب / الوايب", "sg": "وايب", "al_sg": "الوايب", "pl": "وايب", "al_pl": "الوايب" },
+        { "id": "tandhif_masah", "label_en": "تنظيف الفوهة / التنظيف", "label_ar": "تنظيف الفوهة / التنظيف", "sg": "تنظيف", "al_sg": "التنظيف", "pl": "تنظيف", "al_pl": "التنظيف" },
+        { "id": "english", "label_en": "Keep English: Wipe", "label_ar": "إبقاء الإنجليزية: Wipe", "sg": "Wipe", "al_sg": "Wipe", "pl": "Wipe", "al_pl": "Wipe" }
+      ],
+      "rules": [
+        { "find": "برج المسح", "template": "برج {al_sg}" },
+        { "find": "للمسح", "slot": "l_al_sg" },
+        { "find": "بالمسح", "slot": "b_al_sg" },
+        { "find": "المسح", "slot": "al_sg" },
+        { "find": "مسح", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "prime_tower",
+      "en": "Prime Tower",
+      "ar": "برج التمهيد",
+      "desc_en": "Auxiliary tower printed to stabilize nozzle pressure & colors",
+      "desc_ar": "البرج الجانبي لمعادلة الضغط وتنظيف الفوهة أثناء تبديل الألوان",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: برج التمهيد", "label_ar": "الافتراضي: برج التمهيد", "sg": "برج تمهيد", "al_sg": "برج التمهيد", "pl": "برج التمهيد", "al_pl": "برج التمهيد" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: برايم تاور / البرايم تاور", "label_ar": "نطق عربي (صوتي): برايم تاور / البرايم تاور", "sg": "برايم تاور", "al_sg": "البرايم تاور", "pl": "برايم تاور", "al_pl": "البرايم تاور" },
+        { "id": "tathir", "label_en": "برج التنظيف والتطهير", "label_ar": "برج التنظيف والتطهير", "sg": "برج تنظيف", "al_sg": "برج التنظيف", "pl": "برج التنظيف", "al_pl": "برج التنظيف" },
+        { "id": "muayara", "label_en": "برج المعايرة", "label_ar": "برج المعايرة", "sg": "برج معايرة", "al_sg": "برج المعايرة", "pl": "برج المعايرة", "al_pl": "برج المعايرة" },
+        { "id": "english", "label_en": "Keep English: Prime Tower", "label_ar": "إبقاء الإنجليزية: Prime Tower", "sg": "Prime Tower", "al_sg": "Prime Tower", "pl": "Prime Tower", "al_pl": "Prime Tower" }
+      ],
+      "rules": [
+        { "find": "وبرج التمهيد", "slot": "w_al_sg" },
+        { "find": "ببرج التمهيد", "slot": "b_al_sg" },
+        { "find": "لبرج التمهيد", "slot": "l_al_sg" },
+        { "find": "برج التمهيد", "slot": "al_sg" }
+      ]
+    },
+    {
+      "id": "fuzzy_skin",
+      "en": "Fuzzy Skin",
+      "ar": "الملمس الخشن",
+      "desc_en": "Textured jittered outer wall finish",
+      "desc_ar": "تشطيب خارجي محبب أو خشن الملمس للجدران",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: الملمس الخشن", "label_ar": "الافتراضي: الملمس الخشن", "sg": "ملمس خشن", "al_sg": "الملمس الخشن", "pl": "ملمس خشن", "al_pl": "الملمس الخشن" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: فازي سكين / الفازي سكين", "label_ar": "نطق عربي (صوتي): فازي سكين / الفازي سكين", "sg": "فازي سكين", "al_sg": "الفازي سكين", "pl": "فازي سكين", "al_pl": "الفازي سكين" },
+        { "id": "muhabbab", "label_en": "سطح محبب / السطح المحبب", "label_ar": "سطح محبب / السطح المحبب", "sg": "سطح محبب", "al_sg": "السطح المحبب", "pl": "سطح محبب", "al_pl": "السطح المحبب" },
+        { "id": "ashwai", "label_en": "ملمس عشوائي", "label_ar": "ملمس عشوائي", "sg": "ملمس عشوائي", "al_sg": "الملمس العشوائي", "pl": "ملمس عشوائي", "al_pl": "الملمس العشوائي" },
+        { "id": "english", "label_en": "Keep English: Fuzzy Skin", "label_ar": "إبقاء الإنجليزية: Fuzzy Skin", "sg": "Fuzzy Skin", "al_sg": "Fuzzy Skin", "pl": "Fuzzy Skin", "al_pl": "Fuzzy Skin" }
+      ],
+      "rules": [
+        { "find": "والملمس الخشن", "slot": "w_al_sg" },
+        { "find": "للملمس الخشن", "slot": "l_al_sg" },
+        { "find": "بالملمس الخشن", "slot": "b_al_sg" },
+        { "find": "الملمس الخشن", "slot": "al_sg" },
+        { "find": "ملمس خشن", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "slicing",
+      "en": "Slice / Slicing",
+      "ar": "التقطيع / تقطيع",
+      "desc_en": "Converting 3D models into printable G-code layers",
+      "desc_ar": "تحويل المجسم ثلاثي الأبعاد إلى طبقات وأوامر طباعة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تقطيع / التقطيع", "label_ar": "الافتراضي: تقطيع / التقطيع", "sg": "تقطيع", "al_sg": "التقطيع", "pl": "تقطيع", "al_pl": "التقطيع" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: سلايس / السلايس", "label_ar": "نطق عربي (صوتي): سلايس / السلايس", "sg": "سلايس", "al_sg": "السلايس", "pl": "سلايس", "al_pl": "السلايس" },
+        { "id": "tashrih", "label_en": "تشريح / التشريح", "label_ar": "تشريح / التشريح", "sg": "تشريح", "al_sg": "التشريح", "pl": "تشريح", "al_pl": "التشريح" },
+        { "id": "english", "label_en": "Keep English: Slicing", "label_ar": "إبقاء الإنجليزية: Slicing", "sg": "Slice", "al_sg": "Slicing", "pl": "Slice", "al_pl": "Slicing" }
+      ],
+      "rules": [
+        { "find": "والتقطيع", "slot": "w_al_sg" },
+        { "find": "بالتقطيع", "slot": "b_al_sg" },
+        { "find": "للتقطيع", "slot": "l_al_sg" },
+        { "find": "التقطيع", "slot": "al_sg" },
+        { "find": "وتقطيع", "slot": "w_sg" },
+        { "find": "بتقطيع", "slot": "b_sg" },
+        { "find": "لتقطيع", "slot": "l_sg" },
+        { "find": "تقطيع", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "speed",
+      "en": "Speed",
+      "ar": "السرعة / سرعة",
+      "desc_en": "Print head movement speed (mm/s)",
+      "desc_ar": "سرعة حركة رأس الطباعة (مم/ث)",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: سرعة / السرعة", "label_ar": "الافتراضي: سرعة / السرعة", "sg": "سرعة", "al_sg": "السرعة", "pl": "سرعات", "al_pl": "السرعات" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: سبيد / السبيد", "label_ar": "نطق عربي (صوتي): سبيد / السبيد", "sg": "سبيد", "al_sg": "السبيد", "pl": "سبيد", "al_pl": "السبيد" },
+        { "id": "english", "label_en": "Keep English: Speed", "label_ar": "إبقاء الإنجليزية: Speed", "sg": "Speed", "al_sg": "Speed", "pl": "Speeds", "al_pl": "Speeds" }
+      ],
+      "rules": [
+        { "find": "والسرعة", "slot": "w_al_sg" },
+        { "find": "بالسرعة", "slot": "b_al_sg" },
+        { "find": "للسرعة", "slot": "l_al_sg" },
+        { "find": "السرعة", "slot": "al_sg" },
+        { "find": "السرعات", "slot": "al_pl" },
+        { "find": "وسرعة", "slot": "w_sg" },
+        { "find": "بسرعة", "slot": "b_sg" },
+        { "find": "لسرعة", "slot": "l_sg" },
+        { "find": "سرعة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "acceleration",
+      "en": "Acceleration",
+      "ar": "التسارع / تسارع",
+      "desc_en": "Rate at which the toolhead speeds up/slows down",
+      "desc_ar": "معدل تزايد أو تباطؤ حركة المحاور (mm/s²)",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تسارع / التسارع", "label_ar": "الافتراضي: تسارع / التسارع", "sg": "تسارع", "al_sg": "التسارع", "pl": "تسارع", "al_pl": "التسارع" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: أكسيليريشن", "label_ar": "نطق عربي (صوتي): أكسيليريشن", "sg": "أكسيليريشن", "al_sg": "الأكسيليريشن", "pl": "أكسيليريشن", "al_pl": "الأكسيليريشن" },
+        { "id": "english", "label_en": "Keep English: Acceleration", "label_ar": "إبقاء الإنجليزية: Acceleration", "sg": "Acceleration", "al_sg": "Acceleration", "pl": "Acceleration", "al_pl": "Acceleration" }
+      ],
+      "rules": [
+        { "find": "والتسارع", "slot": "w_al_sg" },
+        { "find": "بالتسارع", "slot": "b_al_sg" },
+        { "find": "للتسارع", "slot": "l_al_sg" },
+        { "find": "التسارع", "slot": "al_sg" },
+        { "find": "وتسارع", "slot": "w_sg" },
+        { "find": "بتسارع", "slot": "b_sg" },
+        { "find": "تسارع", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "jerk",
+      "en": "Jerk",
+      "ar": "الارتجاج / ارتجاج",
+      "desc_en": "Instantaneous corner velocity threshold",
+      "desc_ar": "حد التغير اللحظي في السرعة عند المنعطفات",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: ارتجاج / الارتجاج", "label_ar": "الافتراضي: ارتجاج / الارتجاج", "sg": "ارتجاج", "al_sg": "الارتجاج", "pl": "ارتجاج", "al_pl": "الارتجاج" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: جيرك / الجيرك", "label_ar": "نطق عربي (صوتي): جيرك / الجيرك", "sg": "جيرك", "al_sg": "الجيرك", "pl": "جيرك", "al_pl": "الجيرك" },
+        { "id": "nata", "label_en": "نتعة الحركة / قفزة السرعة", "label_ar": "نتعة الحركة / قفزة السرعة", "sg": "نتعة", "al_sg": "النتعة", "pl": "نتعة", "al_pl": "النتعة" },
+        { "id": "english", "label_en": "Keep English: Jerk", "label_ar": "إبقاء الإنجليزية: Jerk", "sg": "Jerk", "al_sg": "Jerk", "pl": "Jerk", "al_pl": "Jerk" }
+      ],
+      "rules": [
+        { "find": "للارتجاج", "slot": "l_al_sg" },
+        { "find": "الارتجاج", "slot": "al_sg" },
+        { "find": "ارتجاج", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "calibration",
+      "en": "Calibration",
+      "ar": "المعايرة / معايرة",
+      "desc_en": "Flow dynamics, vibration, and bed calibration",
+      "desc_ar": "ضبط واختبار تدفق الخيط والاهتزازات والسطح",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: معايرة / المعايرة", "label_ar": "الافتراضي: معايرة / المعايرة", "sg": "معايرة", "al_sg": "المعايرة", "pl": "معايرة", "al_pl": "المعايرة" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: كاليبريشن / الكاليبريشن", "label_ar": "نطق عربي (صوتي): كاليبريشن / الكاليبريشن", "sg": "كاليبريشن", "al_sg": "الكاليبريشن", "pl": "كاليبريشن", "al_pl": "الكاليبريشن" },
+        { "id": "dabt", "label_en": "ضبط / الضبط", "label_ar": "ضبط / الضبط", "sg": "ضبط", "al_sg": "الضبط", "pl": "ضبط", "al_pl": "الضبط" },
+        { "id": "english", "label_en": "Keep English: Calibration", "label_ar": "إبقاء الإنجليزية: Calibration", "sg": "Calibration", "al_sg": "Calibration", "pl": "Calibration", "al_pl": "Calibration" }
+      ],
+      "rules": [
+        { "find": "بالمعايرة", "slot": "b_al_sg" },
+        { "find": "للمعايرة", "slot": "l_al_sg" },
+        { "find": "والمعايرة", "slot": "w_al_sg" },
+        { "find": "المعايرة", "slot": "al_sg" },
+        { "find": "بمعايرة", "slot": "b_sg" },
+        { "find": "لمعايرة", "slot": "l_sg" },
+        { "find": "معايرة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "cooling",
+      "en": "Cooling",
+      "ar": "التبريد / تبريد",
+      "desc_en": "Airflow cooling applied to freshly extruded plastic",
+      "desc_ar": "تبريد البلاستيك المنصهر فور خروجه من الفوهة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: تبريد / التبريد", "label_ar": "الافتراضي: تبريد / التبريد", "sg": "تبريد", "al_sg": "التبريد", "pl": "تبريد", "al_pl": "التبريد" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: كولينج / الكولينج", "label_ar": "نطق عربي (صوتي): كولينج / الكولينج", "sg": "كولينج", "al_sg": "الكولينج", "pl": "كولينج", "al_pl": "الكولينج" },
+        { "id": "english", "label_en": "Keep English: Cooling", "label_ar": "إبقاء الإنجليزية: Cooling", "sg": "Cooling", "al_sg": "Cooling", "pl": "Cooling", "al_pl": "Cooling" }
+      ],
+      "rules": [
+        { "find": "والتبريد", "slot": "w_al_sg" },
+        { "find": "للتبريد", "slot": "l_al_sg" },
+        { "find": "بالتبريد", "slot": "b_al_sg" },
+        { "find": "التبريد", "slot": "al_sg" },
+        { "find": "لتبريد", "slot": "l_sg" },
+        { "find": "تبريد", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "fan",
+      "en": "Fan / Fans",
+      "ar": "المروحة / مروحة",
+      "desc_en": "Part, auxiliary, and chamber cooling fans",
+      "desc_ar": "مراوح تبريد القطعة والهواء المساعد والحجرة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: مروحة / المروحة", "label_ar": "الافتراضي: مروحة / المروحة", "sg": "مروحة", "al_sg": "المروحة", "pl": "مراوح", "al_pl": "المراوح" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: فان / الفان", "label_ar": "نطق عربي (صوتي): فان / الفان", "sg": "فان", "al_sg": "الفان", "pl": "فانز", "al_pl": "الفانز" },
+        { "id": "english", "label_en": "Keep English: Fan", "label_ar": "إبقاء الإنجليزية: Fan", "sg": "Fan", "al_sg": "Fan", "pl": "Fans", "al_pl": "Fans" }
+      ],
+      "rules": [
+        { "find": "والمراوح", "slot": "w_al_pl" },
+        { "find": "المراوح", "slot": "al_pl" },
+        { "find": "والمروحة", "slot": "w_al_sg" },
+        { "find": "بالمروحة", "slot": "b_al_sg" },
+        { "find": "للمروحة", "slot": "l_al_sg" },
+        { "find": "المروحة", "slot": "al_sg" },
+        { "find": "بمروحة", "slot": "b_sg" },
+        { "find": "لمروحة", "slot": "l_sg" },
+        { "find": "مروحة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "chamber",
+      "en": "Chamber",
+      "ar": "الحجرة / حجرة",
+      "desc_en": "Enclosed heated/regulated printer cabinet",
+      "desc_ar": "حجرة الطابعة المغلقة والتحكم بدرجة حرارتها",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: حجرة / الحجرة", "label_ar": "الافتراضي: حجرة / الحجرة", "sg": "حجرة", "al_sg": "الحجرة", "pl": "حجرات", "al_pl": "الحجرات" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: تشامبر / التشامبر", "label_ar": "نطق عربي (صوتي): تشامبر / التشامبر", "sg": "تشامبر", "al_sg": "التشامبر", "pl": "تشامبر", "al_pl": "التشامبر" },
+        { "id": "ghurfa", "label_en": "غرفة الطباعة / الغرفة", "label_ar": "غرفة الطباعة / الغرفة", "sg": "غرفة", "al_sg": "الغرفة", "pl": "غرف", "al_pl": "الغرف" },
+        { "id": "kabina", "label_en": "كابينة الطباعة", "label_ar": "كابينة الطباعة", "sg": "كابينة", "al_sg": "الكابينة", "pl": "كابينات", "al_pl": "الكابينات" },
+        { "id": "english", "label_en": "Keep English: Chamber", "label_ar": "إبقاء الإنجليزية: Chamber", "sg": "Chamber", "al_sg": "Chamber", "pl": "Chambers", "al_pl": "Chambers" }
+      ],
+      "rules": [
+        { "find": "للحجرة", "slot": "l_al_sg" },
+        { "find": "بالحجرة", "slot": "b_al_sg" },
+        { "find": "الحجرة", "slot": "al_sg" },
+        { "find": "حجرة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "spool",
+      "en": "Spool",
+      "ar": "البكرة / بكرة",
+      "desc_en": "Filament reel loaded on holder or inside AMS",
+      "desc_ar": "بكرة الخيط المركّبة على الحامل أو داخل AMS",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: بكرة / البكرة", "label_ar": "الافتراضي: بكرة / البكرة", "sg": "بكرة", "al_sg": "البكرة", "pl": "بكرات", "al_pl": "البكرات" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: سبول / السبول", "label_ar": "نطق عربي (صوتي): سبول / السبول", "sg": "سبول", "al_sg": "السبول", "pl": "سبولات", "al_pl": "السبولات" },
+        { "id": "laffa", "label_en": "لفة الخيط / اللفة", "label_ar": "لفة الخيط / اللفة", "sg": "لفة", "al_sg": "اللفة", "pl": "لفات", "al_pl": "اللفات" },
+        { "id": "english", "label_en": "Keep English: Spool", "label_ar": "إبقاء الإنجليزية: Spool", "sg": "Spool", "al_sg": "Spool", "pl": "Spools", "al_pl": "Spools" }
+      ],
+      "rules": [
+        { "find": "للبكرات", "slot": "l_al_pl" },
+        { "find": "البكرات", "slot": "al_pl" },
+        { "find": "للبكرة", "slot": "l_al_sg" },
+        { "find": "بالبكرة", "slot": "b_al_sg" },
+        { "find": "البكرة", "slot": "al_sg" },
+        { "find": "كبكرة", "slot": "k_sg" },
+        { "find": "بكرات", "slot": "pl" },
+        { "find": "بكرة", "slot": "sg" }
+      ]
+    },
+    {
+      "id": "timelapse",
+      "en": "Timelapse",
+      "ar": "التصوير الفاصل الزمني",
+      "desc_en": "Automated layer-by-layer print recording",
+      "desc_ar": "تصوير مسرّع تلقائي للطباعة طبقة بطبقة",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: التصوير الفاصل الزمني", "label_ar": "الافتراضي: التصوير الفاصل الزمني", "sg": "تصوير فاصل زمني", "al_sg": "التصوير الفاصل الزمني", "pl": "التصوير الفاصل الزمني", "al_pl": "التصوير الفاصل الزمني" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: تايم لابس / التايم لابس", "label_ar": "نطق عربي (صوتي): تايم لابس / التايم لابس", "sg": "تايم لابس", "al_sg": "التايم لابس", "pl": "تايم لابس", "al_pl": "التايم لابس" },
+        { "id": "musarra", "label_en": "التصوير المسرّع", "label_ar": "التصوير المسرّع", "sg": "تصوير مسرّع", "al_sg": "التصوير المسرّع", "pl": "التصوير المسرّع", "al_pl": "التصوير المسرّع" },
+        { "id": "english", "label_en": "Keep English: Timelapse", "label_ar": "إبقاء الإنجليزية: Timelapse", "sg": "Timelapse", "al_sg": "Timelapse", "pl": "Timelapse", "al_pl": "Timelapse" }
+      ],
+      "rules": [
+        { "find": "والتصوير الفاصل الزمني", "slot": "w_al_sg" },
+        { "find": "للتصوير الفاصل الزمني", "slot": "l_al_sg" },
+        { "find": "التصوير الفاصل الزمني", "slot": "al_sg" }
+      ]
+    },
+    {
+      "id": "spiral_vase",
+      "en": "Spiral Vase Mode",
+      "ar": "الوضع الحلزوني",
+      "desc_en": "Continuous seamless single-wall spiral printing",
+      "desc_ar": "طباعة جدار واحد حلزوني متواصل بدون نقاط توقف",
+      "allow_custom": true,
+      "options": [
+        { "id": "default", "label_en": "Default: الوضع الحلزوني", "label_ar": "الافتراضي: الوضع الحلزوني", "sg": "وضع حلزوني", "al_sg": "الوضع الحلزوني", "pl": "الوضع الحلزوني", "al_pl": "الوضع الحلزوني" },
+        { "id": "phonetic", "label_en": "Phonetic Arabic: سبايرال فاز (فاز مود)", "label_ar": "نطق عربي (صوتي): سبايرال فاز / الفاز مود", "sg": "فاز مود", "al_sg": "الفاز مود (سبايرال فاز)", "pl": "فاز مود", "al_pl": "الفاز مود" },
+        { "id": "mizhariya", "label_en": "وضع المزهرية الحلزوني", "label_ar": "وضع المزهرية الحلزوني", "sg": "وضع مزهرية", "al_sg": "وضع المزهرية الحلزوني", "pl": "وضع المزهرية الحلزوني", "al_pl": "وضع المزهرية الحلزوني" },
+        { "id": "english", "label_en": "Keep English: Spiral Vase", "label_ar": "إبقاء الإنجليزية: Spiral Vase", "sg": "Spiral Vase", "al_sg": "Spiral Vase", "pl": "Spiral Vase", "al_pl": "Spiral Vase" }
+      ],
+      "rules": [
+        { "find": "الوضع الحلزوني", "slot": "al_sg" }
+      ]
+    }
+  ]
+}

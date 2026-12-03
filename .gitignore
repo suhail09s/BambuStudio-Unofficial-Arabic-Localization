@@ -1,0 +1,20 @@
+# Upstream reference clone (do not commit)
+upstream_BambuStudio/
+
+# Build outputs
+runtime_hook/build/
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+
+# Packaged releases (built locally or by GitHub Actions)
+dist/
+
+# Scratch / temporary files
+scratch/
+__pycache__/
+*.pyc
+*.bak
+*.latest

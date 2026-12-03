@@ -1,0 +1,15 @@
+GNU AFFERO GENERAL PUBLIC LICENSE
+Version 3, 19 November 2007
+
+This project (BambuStudio-Arabic) provides Arabic localization catalogs,
+installer scripts, and a runtime localization hook for Bambu Studio, which is
+licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+
+Original scripts, runtime hook source (runtime_hook/src/*), and translation
+files in this repository are distributed under AGPL-3.0 (see
+https://www.gnu.org/licenses/agpl-3.0.txt) to remain compatible with
+Bambu Studio and upstream contributions.
+
+Third-party components retain their original licenses (see THIRD_PARTY_LICENSES.md):
+- MinHook: BSD-2-Clause License
+- Noto Sans Arabic: SIL Open Font License 1.1 (OFL-1.1)
