@@ -335,9 +335,17 @@ void* __fastcall Hook_AddFontFromFileTTF(void* atlas, const char* filename, floa
     void* font = g_orig_AddFontFromFileTTF(atlas, filename, size_pixels, cfg, ranges);
     if (!font || !filename) return font;
 
-    // Merge Arabic glyphs right after the primary UI base fonts (Regular or Bold)
-    bool is_primary = std::strstr(filename, "HarmonyOS_Sans_SC_") != nullptr ||
-                      std::strstr(filename, "NanumGothic-") != nullptr;
+    thread_local bool in_arabic_merge = false;
+    if (in_arabic_merge) return font;
+    if (cfg && cfg->MergeMode) return font;
+
+    // Merge Arabic glyphs onto any primary UI font (supports older/newer Bambu Studio font names)
+    bool is_primary = std::strstr(filename, "HarmonyOS_Sans") != nullptr ||
+                      std::strstr(filename, "NanumGothic") != nullptr ||
+                      std::strstr(filename, "SourceHanSans") != nullptr ||
+                      std::strstr(filename, "NotoSans-Regular") != nullptr ||
+                      std::strstr(filename, "NotoSans-Bold") != nullptr ||
+                      std::strstr(filename, "Roboto-") != nullptr;
     if (!is_primary) return font;
 
     std::string ar_font = find_arabic_font_for(filename);
@@ -376,8 +384,10 @@ void* __fastcall Hook_AddFontFromFileTTF(void* atlas, const char* filename, floa
     ar_cfg.DstFont = nullptr;
 
     float scaled_size = size_pixels * g_cfg.font_scale;
+    in_arabic_merge = true;
     void* merged = g_orig_AddFontFromFileTTF(atlas, ar_font.c_str(), scaled_size, &ar_cfg, kArabicRanges);
-    log_msg("Merged Arabic font %s (size=%.1f) -> %p", ar_font.c_str(), scaled_size, merged);
+    in_arabic_merge = false;
+    log_msg("Merged Arabic font %s (base=%s size=%.1f -> %.1f) -> %p", ar_font.c_str(), filename, size_pixels, scaled_size, merged);
     return font;
 }
 
@@ -599,7 +609,83 @@ bool setup_language_support(const ModuleLayout& m) {
     return !matching_vecs.empty();
 }
 
+uint32_t find_add_font_rva(const ModuleLayout& m, uint32_t hint_near_rva) {
+    auto is_valid_text_rva = [&](uint32_t rva) -> bool {
+        return rva >= m.text.va && rva + 8 < m.text.va + m.text.vsize;
+    };
+
+    auto collect_calls_after_string = [&](const char* str) -> std::vector<uint32_t> {
+        std::vector<uint32_t> targets;
+        uint32_t srva = find_string_rva(m, str);
+        auto xrefs = find_lea_xrefs(m, srva);
+        for (uint32_t xr : xrefs) {
+            for (uint32_t r = xr; r < xr + 0x160 && r + 5 <= m.text.va + m.text.vsize; ++r) {
+                if (m.base[r] == 0xE8) {
+                    int32_t disp = 0;
+                    std::memcpy(&disp, m.base + r + 1, 4);
+                    uint32_t t = r + 5 + disp;
+                    if (is_valid_text_rva(t)) targets.push_back(t);
+                }
+            }
+        }
+        return targets;
+    };
+
+    // Strategy 1: Scan forward from font string XREFs for xmm2 float argument + call rel32 (movaps or movss)
+    for (const char* fname : {"HarmonyOS_Sans_SC_Regular.ttf", "HarmonyOS_Sans_SC_Bold.ttf", "NanumGothic-Regular.ttf"}) {
+        uint32_t harm_rva = find_string_rva(m, fname);
+        auto harm_xrefs = find_lea_xrefs(m, harm_rva);
+        for (uint32_t xr : harm_xrefs) {
+            for (uint32_t r = xr; r < xr + 0x160 && r + 12 < m.text.va + m.text.vsize; ++r) {
+                bool is_xmm2_movaps = (m.base[r] == 0x0F && m.base[r + 1] == 0x28 && (m.base[r + 2] & 0xF8) == 0xD0);
+                // F3 0F 10 modrm (movss xmm2, ...) or F3 4? 0F 10 modrm where reg field == 2 ((modrm & 0x38) == 0x10)
+                bool is_xmm2_movss = (m.base[r] == 0xF3 && m.base[r + 1] == 0x0F && m.base[r + 2] == 0x10 && ((m.base[r + 3] & 0x38) == 0x10)) ||
+                                     (m.base[r] == 0xF3 && (m.base[r + 1] & 0xF0) == 0x40 && m.base[r + 2] == 0x0F && m.base[r + 3] == 0x10 && ((m.base[r + 4] & 0x38) == 0x10));
+                if (is_xmm2_movaps || is_xmm2_movss) {
+                    for (uint32_t k = r + 3; k < r + 24 && k + 5 <= m.text.va + m.text.vsize; ++k) {
+                        if (m.base[k] == 0xE8) {
+                            int32_t disp = 0;
+                            std::memcpy(&disp, m.base + k + 1, 4);
+                            uint32_t t = k + 5 + disp;
+                            if (is_valid_text_rva(t) && lookup_rf(m, t) != nullptr) {
+                                return t;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Strategy 2 (Opcode-agnostic fallback): intersection of call targets after Regular + Bold + NanumGothic
+    auto reg_calls = collect_calls_after_string("HarmonyOS_Sans_SC_Regular.ttf");
+    auto bold_calls = collect_calls_after_string("HarmonyOS_Sans_SC_Bold.ttf");
+    auto nan_calls = collect_calls_after_string("NanumGothic-Regular.ttf");
+    uint32_t best = 0;
+    uint32_t best_dist = UINT32_MAX;
+    for (uint32_t t : reg_calls) {
+        const auto* rf = lookup_rf(m, t);
+        if (!rf || (rf->EndAddress - rf->BeginAddress) < 0x45) continue;
+        bool in_bold = std::find(bold_calls.begin(), bold_calls.end(), t) != bold_calls.end();
+        bool in_nan = std::find(nan_calls.begin(), nan_calls.end(), t) != nan_calls.end();
+        if (in_bold && in_nan) {
+            if (hint_near_rva) {
+                uint32_t dist = (t > hint_near_rva) ? (t - hint_near_rva) : (hint_near_rva - t);
+                if (dist < best_dist) {
+                    best_dist = dist;
+                    best = t;
+                }
+            } else {
+                best = t;
+            }
+        }
+    }
+    return best;
+}
+
 bool setup_imgui_hooks(const ModuleLayout& m) {
+    bool any_hooked = false;
+
     // 1. Find ImFont::CalcWordWrapPositionA via unique 64-bit wordwrap mask 0x8800500600000000
     static const uint8_t kWrapMask[8] = {0x00, 0x00, 0x00, 0x00, 0x06, 0x50, 0x00, 0x88};
     uint32_t mask_rva = 0;
@@ -610,85 +696,71 @@ bool setup_imgui_hooks(const ModuleLayout& m) {
             break;
         }
     }
-    if (!mask_rva) {
-        log_msg("Failed to find CalcWordWrapPositionA mask");
-        return false;
-    }
-    const auto* wrap_fn = get_top_function(m, mask_rva);
-    if (!wrap_fn) return false;
-    log_msg("ImFont::CalcWordWrapPositionA: 0x%x", wrap_fn->BeginAddress);
-
-    auto callers = find_call_xrefs(m, wrap_fn->BeginAddress);
-    if (callers.size() != 2) {
-        log_msg("Expected 2 callers of CalcWordWrapPositionA, found %zu", callers.size());
-        return false;
-    }
-    const auto* fn0 = get_top_function(m, callers[0]);
-    const auto* fn1 = get_top_function(m, callers[1]);
-    if (!fn0 || !fn1) return false;
-
-    // Distinguish CalcTextSizeA vs RenderText:
-    // RenderText checks `> 10000` (`cmp eax, 0x2710` -> 3d 10 27 00 00) within its body, whereas CalcTextSizeA does not.
+    uint32_t wrap_rva = 0;
     uint32_t calc_rva = 0;
     uint32_t render_rva = 0;
-    auto has_10000 = [&](uint32_t b) {
-        for (uint32_t r = b; r + 5 < b + 0x800 && r + 5 < m.text.va + m.text.vsize; ++r) {
-            if (m.base[r] == 0x3D && m.base[r + 1] == 0x10 && m.base[r + 2] == 0x27 &&
-                m.base[r + 3] == 0x00 && m.base[r + 4] == 0x00) {
-                return true;
+    if (mask_rva) {
+        const auto* wrap_fn = get_top_function(m, mask_rva);
+        if (wrap_fn) {
+            wrap_rva = wrap_fn->BeginAddress;
+            log_msg("ImFont::CalcWordWrapPositionA: 0x%x", wrap_rva);
+            auto callers = find_call_xrefs(m, wrap_rva);
+            std::vector<uint32_t> unique_fns;
+            for (uint32_t crva : callers) {
+                const auto* cfn = get_top_function(m, crva);
+                if (!cfn) continue;
+                if (std::find(unique_fns.begin(), unique_fns.end(), cfn->BeginAddress) == unique_fns.end()) {
+                    unique_fns.push_back(cfn->BeginAddress);
+                }
             }
-        }
-        return false;
-    };
-    if (has_10000(fn0->BeginAddress) && !has_10000(fn1->BeginAddress)) {
-        render_rva = fn0->BeginAddress;
-        calc_rva = fn1->BeginAddress;
-    } else if (has_10000(fn1->BeginAddress) && !has_10000(fn0->BeginAddress)) {
-        render_rva = fn1->BeginAddress;
-        calc_rva = fn0->BeginAddress;
-    } else {
-        // Fallback: smaller BeginAddress is CalcTextSizeA if compiled in source order
-        calc_rva = fn0->BeginAddress < fn1->BeginAddress ? fn0->BeginAddress : fn1->BeginAddress;
-        render_rva = fn0->BeginAddress < fn1->BeginAddress ? fn1->BeginAddress : fn0->BeginAddress;
-    }
-    log_msg("ImFont::CalcTextSizeA: 0x%x, ImFont::RenderText: 0x%x", calc_rva, render_rva);
-
-    // 2. Find ImFontAtlas::AddFontFromFileTTF via "HarmonyOS_Sans_SC_Regular.ttf" XREF inside init_font
-    uint32_t harm_rva = find_string_rva(m, "HarmonyOS_Sans_SC_Regular.ttf");
-    auto harm_xrefs = find_lea_xrefs(m, harm_rva);
-    uint32_t add_font_rva = 0;
-    for (uint32_t xr : harm_xrefs) {
-        // Look ahead up to 0x120 bytes for `movaps xmm2, ...` (0f 28 d?) followed within 16 bytes by `call rel32`
-        for (uint32_t r = xr; r < xr + 0x120 && r + 8 < m.text.va + m.text.vsize; ++r) {
-            if (m.base[r] == 0x0F && m.base[r + 1] == 0x28 && (m.base[r + 2] & 0xF8) == 0xD0) {
-                for (uint32_t k = r + 3; k < r + 16 && k + 5 <= m.text.va + m.text.vsize; ++k) {
-                    if (m.base[k] == 0xE8) {
-                        int32_t disp = 0;
-                        std::memcpy(&disp, m.base + k + 1, 4);
-                        add_font_rva = k + 5 + disp;
-                        break;
+            auto has_10000 = [&](uint32_t b) {
+                for (uint32_t r = b; r + 5 < b + 0x800 && r + 5 < m.text.va + m.text.vsize; ++r) {
+                    if (m.base[r] == 0x3D && m.base[r + 1] == 0x10 && m.base[r + 2] == 0x27 &&
+                        m.base[r + 3] == 0x00 && m.base[r + 4] == 0x00) {
+                        return true;
                     }
                 }
-                if (add_font_rva) break;
+                return false;
+            };
+            for (uint32_t b : unique_fns) {
+                if (has_10000(b)) {
+                    if (!render_rva) render_rva = b;
+                } else {
+                    if (!calc_rva) calc_rva = b;
+                }
             }
+            log_msg("CalcWordWrap callers=%zu unique=%zu -> CalcTextSizeA=0x%x RenderText=0x%x",
+                    callers.size(), unique_fns.size(), calc_rva, render_rva);
         }
-        if (add_font_rva) break;
+    } else {
+        log_msg("Warning: CalcWordWrapPositionA mask not found");
     }
+
+    // 2. Independently locate ImFontAtlas::AddFontFromFileTTF so font merging always hooks
+    uint32_t add_font_rva = find_add_font_rva(m, wrap_rva);
     log_msg("ImFontAtlas::AddFontFromFileTTF: 0x%x", add_font_rva);
 
-    if (!add_font_rva || !calc_rva || !render_rva) return false;
-
-    void* pAddFont = const_cast<uint8_t*>(m.base + add_font_rva);
-    void* pCalc = const_cast<uint8_t*>(m.base + calc_rva);
-    void* pRender = const_cast<uint8_t*>(m.base + render_rva);
-
-    if (MH_CreateHook(pAddFont, reinterpret_cast<void*>(&Hook_AddFontFromFileTTF), reinterpret_cast<void**>(&g_orig_AddFontFromFileTTF)) != MH_OK ||
-        MH_CreateHook(pCalc, reinterpret_cast<void*>(&Hook_CalcTextSizeA), reinterpret_cast<void**>(&g_orig_CalcTextSizeA)) != MH_OK ||
-        MH_CreateHook(pRender, reinterpret_cast<void*>(&Hook_RenderText), reinterpret_cast<void**>(&g_orig_RenderText)) != MH_OK) {
-        log_msg("MH_CreateHook failed for ImGui hooks");
-        return false;
+    if (add_font_rva) {
+        void* pAddFont = const_cast<uint8_t*>(m.base + add_font_rva);
+        if (MH_CreateHook(pAddFont, reinterpret_cast<void*>(&Hook_AddFontFromFileTTF), reinterpret_cast<void**>(&g_orig_AddFontFromFileTTF)) == MH_OK) {
+            any_hooked = true;
+        } else {
+            log_msg("MH_CreateHook failed for AddFontFromFileTTF");
+        }
     }
-    return true;
+    if (calc_rva) {
+        void* pCalc = const_cast<uint8_t*>(m.base + calc_rva);
+        if (MH_CreateHook(pCalc, reinterpret_cast<void*>(&Hook_CalcTextSizeA), reinterpret_cast<void**>(&g_orig_CalcTextSizeA)) != MH_OK) {
+            log_msg("MH_CreateHook failed for CalcTextSizeA");
+        }
+    }
+    if (render_rva) {
+        void* pRender = const_cast<uint8_t*>(m.base + render_rva);
+        if (MH_CreateHook(pRender, reinterpret_cast<void*>(&Hook_RenderText), reinterpret_cast<void**>(&g_orig_RenderText)) != MH_OK) {
+            log_msg("MH_CreateHook failed for RenderText");
+        }
+    }
+    return any_hooked;
 }
 
 void setup_language_code_hooks(const ModuleLayout& m) {
