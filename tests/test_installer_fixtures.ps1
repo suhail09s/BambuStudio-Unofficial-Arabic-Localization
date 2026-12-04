@@ -144,6 +144,39 @@ try {
     }
     Write-Host "PASS [fixture] standalone_uninstaller_without_sibling" -ForegroundColor Green
 
+    # --- TEST 5: Full -> Safe -> Full mode transitions ---
+    $dir5 = Join-Path $tmpRoot "case5_bambu"
+    $app5 = Join-Path $tmpRoot "case5_appdata"
+    New-MockBambuInstall -Dir $dir5 -TextJsBody "var MODE_TEST=1;" -I18nBody "var MT=1;" -TrMoBody "ORIG-TR-MO" -TrDevBody "ORIG-TR-DEV"
+
+    Run-WithSandboxAppData -AppDataRoot $app5 -Action {
+        $conf = Join-Path $app5 "BambuStudio\BambuStudio.conf"
+        [System.IO.File]::WriteAllText($conf, '{"app":{"language":"es_ES"}}', [System.Text.UTF8Encoding]::new($false))
+
+        # Install Full Mode
+        & $installer -BambuDir $dir5 -Silent -SafeModeNoDll 0 -SetLanguageConfig 1 | Out-Null
+        if (-not (Test-Path (Join-Path $dir5 "dbgeng.dll"))) { throw "FAIL [case5]: dbgeng.dll missing after Full install" }
+        if ((Get-Content -Raw -Encoding UTF8 $conf) -notmatch '"language"\s*:\s*"ar"') { throw "FAIL [case5]: language not set to ar" }
+
+        # Switch to Safe Mode (must remove own dbgeng.dll, create hms_tr_01.json, backup/patch tr, set tr_TR)
+        & $installer -BambuDir $dir5 -Silent -SafeModeNoDll 1 -SetLanguageConfig 1 | Out-Null
+        if (Test-Path (Join-Path $dir5 "dbgeng.dll")) { throw "FAIL [case5]: own dbgeng.dll not removed switching Full -> Safe" }
+        if (-not (Test-Path (Join-Path $dir5 "resources\hms\hms_tr_01.json"))) { throw "FAIL [case5]: hms_tr_01.json missing in Safe Mode" }
+        if ((Get-Content -Raw -Encoding UTF8 $conf) -notmatch '"language"\s*:\s*"tr_TR"') { throw "FAIL [case5]: language not set to tr_TR" }
+
+        # Switch back to Full Mode (must restore original Turkish files, remove own hms_tr_01.json, restore dbgeng.dll, set ar)
+        & $installer -BambuDir $dir5 -Silent -SafeModeNoDll 0 -SetLanguageConfig 1 | Out-Null
+        if (-not (Test-Path (Join-Path $dir5 "dbgeng.dll"))) { throw "FAIL [case5]: dbgeng.dll missing switching Safe -> Full" }
+        if (Test-Path (Join-Path $dir5 "resources\hms\hms_tr_01.json")) { throw "FAIL [case5]: own hms_tr_01.json left behind after Safe -> Full" }
+        if ((Get-Content -Raw -Encoding UTF8 (Join-Path $dir5 "resources\i18n\tr\BambuStudio.mo")) -ne "ORIG-TR-MO") { throw "FAIL [case5]: Turkish .mo not restored on Safe -> Full" }
+        if ((Get-Content -Raw -Encoding UTF8 $conf) -notmatch '"language"\s*:\s*"ar"') { throw "FAIL [case5]: language not set back to ar" }
+
+        # Uninstall restores original es_ES
+        & $installer -BambuDir $dir5 -Silent -Uninstall | Out-Null
+        if ((Get-Content -Raw -Encoding UTF8 $conf) -notmatch '"language"\s*:\s*"es_ES"') { throw "FAIL [case5]: original es_ES not restored after uninstall" }
+    }
+    Write-Host "PASS [fixture] mode_transition_full_to_safe_and_back" -ForegroundColor Green
+
     Write-Host "All installer & recovery fixture tests passed!" -ForegroundColor Green
 } finally {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmpRoot

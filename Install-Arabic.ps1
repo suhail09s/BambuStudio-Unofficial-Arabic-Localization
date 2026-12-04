@@ -691,7 +691,7 @@ function Read-InstallManifest {
     $mPath = Get-ManifestPath $TargetDir
     $m = @{
         schema_version = 1
-        addon_version  = "1.3.0"
+        addon_version  = "1.3.1"
         bambu_version  = ""
         mode           = ""
         created_files  = @{}
@@ -1488,6 +1488,43 @@ $chkSafeNoDll.ForeColor = [System.Drawing.Color]::FromArgb(255, 214, 102)
 $chkSafeNoDll.Checked = $curIni.safe_mode_nodll
 $grpPrefs.Controls.Add($chkSafeNoDll)
 
+$toolTip = New-Object System.Windows.Forms.ToolTip
+$toolTip.AutoPopDelay = 12000
+$toolTip.InitialDelay = 350
+$toolTip.ReshowDelay = 200
+
+function Sync-SafeModeControlStates {
+    $isFull = -not $chkSafeNoDll.Checked
+    $cmbFont.Enabled = $isFull
+    $btnPickFont.Enabled = ($isFull -and ($cmbFont.SelectedIndex -eq 4))
+    $cmbScale.Enabled = $isFull
+    $chkBidi.Enabled = $isFull
+    $chkEnabled.Enabled = $isFull
+}
+
+$script:TestedBambuVersions = @("02.09.01.70", "02.09.02.62", "02.09.02.63")
+
+$chkSafeNoDll.Add_Click({
+    Sync-SafeModeControlStates
+    if ($chkSafeNoDll.Checked) {
+        $info = if ($uiLang -eq "ar") {
+            "الوضع الآمن (بدون مكتبة dbgeng.dll):`n`n" +
+            "• لا يضيف أي ملف DLL — يعمل مع تفعيل Smart App Control دون خطأ 0xc0e90002 ودون تعديل حماية ويندوز.`n" +
+            "• يستخدم خانة اللغة التركية (Türkçe) مع حفظ نسخة احتياطية تلقائية لملفاتها الأصلية.`n" +
+            "• ستظهر القوائم والتفضيلات والصفحة الرئيسية والأجهزة بالعربية، بينما تبقى نصوص العرض ثلاثي الأبعاد (3D) بالإنجليزية.`n" +
+            "• ملاحظة: إعدادات خط وحجم العرض ثلاثي الأبعاد تنطبق فقط على التثبيت الكامل (وجود dbgeng.dll)."
+        } else {
+            "Safe Mode (No dbgeng.dll):`n`n" +
+            "• Adds zero DLL files — runs cleanly with Windows 11 Smart App Control ON (no 0xc0e90002).`n" +
+            "• Uses the Türkçe language slot (with automatic backups of original Turkish files).`n" +
+            "• Menus, dialogs, Home, and Device pages appear in Arabic; 3D viewport overlays stay in English.`n" +
+            "• Note: 3D font, scale, and BiDi options only apply in Full Mode (with dbgeng.dll)."
+        }
+        [System.Windows.Forms.MessageBox]::Show($info, "Safe Mode (No DLL)", "OK", "Information") | Out-Null
+    }
+    Refresh-Status
+})
+
 # --- TAB 2: 3D Printing Keywords Customizer ---
 $lblKwHint = New-Object System.Windows.Forms.Label
 $lblKwHint.Location = New-Object System.Drawing.Point(12, 6)
@@ -1791,40 +1828,48 @@ function Refresh-Status {
     $exeOk = ($d -and (Test-Path (Join-Path $d "bambu-studio.exe")))
     $hookOk = ($d -and (Test-Path (Join-Path $d "dbgeng.dll")))
     $moOk = ($d -and (Test-Path (Join-Path $d "resources\i18n\ar\BambuStudio.mo")))
-    $safeOk = ($d -and (-not $hookOk) -and (Test-Path (Join-Path $d "resources\i18n\tr\BambuStudio.mo.pre_arabic_bak")))
-    $running = [bool](Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue)
+    $safeOk = ($d -and (-not $hookOk) -and ((Test-Path (Join-Path $d "resources\i18n\tr\BambuStudio.mo.pre_arabic_bak")) -or ((Test-Path (Join-Path $d "arabic_manifest.json")) -and ((Read-InstallManifest $d).mode -eq "safe_nodll"))))
+    $running = [bool](Test-BambuRunningInDir $d)
     $btnKillApp.Visible = $running
     $sac = Get-SmartAppControlState
+    $ver = if ($exeOk) { Get-BambuAppVersion $d } else { "" }
+    $verTag = if ($ver -and $ver -ne "unknown") { " (v$ver)" } else { "" }
+    $untested = ($exeOk -and $ver -and $ver -ne "unknown" -and ($script:TestedBambuVersions -notcontains $ver))
 
     if ($uiLang -eq "ar") {
         if (-not $exeOk) {
             $lblStatus.Text = "الحالة: لم يتم العثور على bambu-studio.exe في هذا المسار."
         } elseif ($hookOk -and $moOk) {
-            $lblStatus.Text = "الحالة: التعريب الكامل مُثبّت وجاهز."
+            $lblStatus.Text = "الحالة: التعريب الكامل مُثبّت وجاهز$verTag."
         } elseif ($safeOk) {
-            $lblStatus.Text = "الحالة: التعريب مُثبّت بالوضع الآمن (بدون مكتبة dbgeng.dll)."
+            $lblStatus.Text = "الحالة: التعريب مُثبّت بالوضع الآمن بدون DLL$verTag (عبر خانة Türkçe)."
         } else {
-            $lblStatus.Text = "الحالة: تم العثور على Bambu Studio (التعريب غير مُثبّت بعد)."
+            $lblStatus.Text = "الحالة: تم العثور على Bambu Studio$verTag — التعريب غير مُثبّت بعد."
         }
-        if ($sac -eq 1) {
-            $lblStatus.Text += "`r`nتنبيه: Smart App Control مُفعّل على هذا الجهاز — الوضع الآمن يحُل خطأ 0xc0e90002."
+        if ($untested) {
+            $lblStatus.Text += "`r`nتنبيه: الإصدار $ver أحدث من آخر نسخة مختبرة (سيُعطّل الربط تلقائياً بأمان إذا تغيرت البنية)."
+        } elseif ($sac -eq 1) {
+            $lblStatus.Text += "`r`nتنبيه: Smart App Control مُفعّل — يُنصح بتفعيل الوضع الآمن لتجنّب 0xc0e90002."
         }
-        if ($running) { $lblStatus.Text += "`r`nتنبيه: برنامج Bambu Studio قيد التشغيل حالياً — أغلقه قبل التثبيت." }
+        if ($running) { $lblStatus.Text += "`r`nتنبيه: البرنامج يعمل حالياً من هذا المجلد — أغلقه قبل التثبيت." }
     } else {
         if (-not $exeOk) {
             $lblStatus.Text = "Status: bambu-studio.exe not found in selected folder."
         } elseif ($hookOk -and $moOk) {
-            $lblStatus.Text = "Status: Full Arabic UI is installed and ready."
+            $lblStatus.Text = "Status: Full Arabic UI installed and ready$verTag."
         } elseif ($safeOk) {
-            $lblStatus.Text = "Status: Arabic UI installed in Safe Mode (No DLL)."
+            $lblStatus.Text = "Status: Arabic UI installed in Safe Mode (No DLL)$verTag (via Türkçe slot)."
         } else {
-            $lblStatus.Text = "Status: Bambu Studio found (Arabic UI not installed yet)."
+            $lblStatus.Text = "Status: Bambu Studio found$verTag — Arabic UI not installed yet."
         }
-        if ($sac -eq 1) {
+        if ($untested) {
+            $lblStatus.Text += "`r`nNotice: Version $ver is newer than tested builds (runtime hooks decline safely if incompatible)."
+        } elseif ($sac -eq 1) {
             $lblStatus.Text += "`r`nNotice: Smart App Control is ON — Safe Mode (No DLL) prevents 0xc0e90002."
         }
-        if ($running) { $lblStatus.Text += "`r`nNote: Bambu Studio is currently running — close it before installing." }
+        if ($running) { $lblStatus.Text += "`r`nNote: Bambu Studio is running from this folder — close it before installing." }
     }
+    Sync-SafeModeControlStates
 }
 
 function Apply-UiStrings {
@@ -1864,7 +1909,14 @@ function Apply-UiStrings {
         $btnSavePrefs.Text = "حفظ التفضيلات فقط"
         $btnUninstall.Text = "إلغاء التثبيت"
         $btnLaunch.Text = "تشغيل البرنامج"
-        $lblFooter.Text = "تُحفظ اختيارات الخط والمصطلحات تلقائياً ويُعاد تطبيقها عند أي تحديث مستقبلي لـ Bambu Studio."
+        $lblFooter.Text = "تُحفظ اختيارات الخط والمصطلحات تلقائياً في %APPDATA% وتُنشأ نسخ احتياطية آمنة عبر arabic_manifest.json."
+        $toolTip.SetToolTip($cmbFont, "يحدد خط النوافذ العائمة والتلميحات ثلاثية الأبعاد (يعمل مع التثبيت الكامل بوجود dbgeng.dll)")
+        $toolTip.SetToolTip($cmbScale, "تكبير/تصغير خط النوافذ والتلميحات داخل مساحة العمل 3D")
+        $toolTip.SetToolTip($chkSetAr, "يضبط لغة البدء في BambuStudio.conf تلقائياً (العربية في الكامل، أو Türkçe في الوضع الآمن) ويستعيد لغتك السابقة عند الإزالة")
+        $toolTip.SetToolTip($chkSafeNoDll, "يتفادى خطأ 0xc0e90002 مع Smart App Control دون لمس حماية ويندوز؛ القوائم والويب بالعربية و3D بالإنجليزية")
+        $toolTip.SetToolTip($btnInstall, "يثبّت أو يحدّث ملفات التعريب مع حفظ نسخ احتياطية وإثبات الملكية")
+        $toolTip.SetToolTip($btnSavePrefs, "يحفظ الخط والمصطلحات في %APPDATA%؛ إذا كان خيار لغة البدء غير محدد فلن يغيّر لغة البرنامج")
+        $toolTip.SetToolTip($btnUninstall, "يزيل فقط الملفات التي أنشأتها الإضافة ويستعيد النسخ الاحتياطية ولغتك الأصلية")
     } else {
         $form.Text = "BambuStudio-Arabic — Installer & Preferences"
         $lblTitle.Text = "Bambu Studio Arabic Localization"
@@ -1896,7 +1948,14 @@ function Apply-UiStrings {
         $btnSavePrefs.Text = "Save Preferences"
         $btnUninstall.Text = "Uninstall"
         $btnLaunch.Text = "Launch App"
-        $lblFooter.Text = "Font and keyword choices are saved to %APPDATA% and automatically re-applied on future Bambu Studio updates."
+        $lblFooter.Text = "Settings save to %APPDATA% and backups are tracked safely in arabic_manifest.json."
+        $toolTip.SetToolTip($cmbFont, "Selects font for 3D ImGui tooltips and popups (Full Mode with dbgeng.dll only)")
+        $toolTip.SetToolTip($cmbScale, "Scales 3D ImGui text size (75% - 160%)")
+        $toolTip.SetToolTip($chkSetAr, "Updates startup language in BambuStudio.conf ('ar' or Safe Mode 'tr_TR') and restores your prior language on uninstall")
+        $toolTip.SetToolTip($chkSafeNoDll, "Avoids 0xc0e90002 with Smart App Control ON without changing Windows security settings; uses Türkçe slot cleanly")
+        $toolTip.SetToolTip($btnInstall, "Installs or updates Arabic UI with version-aware backups in arabic_manifest.json")
+        $toolTip.SetToolTip($btnSavePrefs, "Saves font & keyword choices; leaves BambuStudio.conf language untouched when startup box is unchecked")
+        $toolTip.SetToolTip($btnUninstall, "Removes only add-on owned files and restores verified backups and original language")
     }
     Populate-KeywordDropdowns
     Refresh-Status
@@ -1965,11 +2024,11 @@ $btnInstall.Add_Click({
         [System.Windows.Forms.MessageBox]::Show($err, "BambuStudio-Arabic", "OK", "Warning") | Out-Null
         return
     }
-    if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
+    if ((Test-BambuRunningInDir $d)) {
         $qRun = if ($uiLang -eq "ar") {
-            "برنامج Bambu Studio قيد التشغيل حالياً.`nهل تريد إغلاقه الآن وإكمال التثبيت تلقائياً؟"
+            "برنامج Bambu Studio قيد التشغيل حالياً.`nاحفظ أي مشروع مفتوح أولاً.`n`nهل تريد إغلاق البرنامج الآن ومتابعة التثبيت؟"
         } else {
-            "Bambu Studio is currently running.`nClose it now and continue installing?"
+            "Bambu Studio is currently running.`nSave any open project first.`n`nClose Bambu Studio now and continue installing?"
         }
         $closeAns = [System.Windows.Forms.MessageBox]::Show($qRun, "BambuStudio-Arabic", "YesNo", "Question")
         if ($closeAns -ne "Yes") {
@@ -1981,15 +2040,49 @@ $btnInstall.Add_Click({
         Refresh-Status
     }
 
+    $bambuVer = Get-BambuAppVersion $d
+    if ($bambuVer -and $bambuVer -ne "unknown" -and ($script:TestedBambuVersions -notcontains $bambuVer)) {
+        $vMsg = if ($uiLang -eq "ar") {
+            "تم رصد إصدار جديد أو غير مختبر من Bambu Studio ($bambuVer).`nتم التحقق سابقاً من: $($script:TestedBambuVersions -join ', ').`n`nملاحظة أمان: في حال تغيرت البنية الداخلية، تتوقف الإضافة عن الربط تلقائياً دون تعارض أو تعديل على الملفات الأصلية.`nهل تريد متابعة التثبيت؟"
+        } else {
+            "Detected Bambu Studio version $bambuVer, which is newer than tested builds ($($script:TestedBambuVersions -join ', ')).`n`nNote: Runtime hooks validate pointers strictly and decline cleanly if internal structures changed.`nContinue installation?"
+        }
+        if ([System.Windows.Forms.MessageBox]::Show($vMsg, "BambuStudio-Arabic", "YesNo", "Warning") -ne "Yes") {
+            return
+        }
+    }
+
     if ((Get-SmartAppControlState) -eq 1 -and -not $chkSafeNoDll.Checked) {
         $warn = if ($uiLang -eq "ar") {
-            "تم رصد تفعيل ميزة Smart App Control في ويندوز 11.`nقد يمنع النظام تشغيل dbgeng.dll ويُظهر خطأ 0xc0e90002 ما لم تعطل Smart App Control من أمن ويندوز.`n`nهل تريد تفعيل (الوضع الآمن بدون DLL) الآن لتفادي الخطأ؟`n- نعم (Yes): تثبيت بالوضع الآمن بدون DLL.`n- لا (No): متابعة التثبيت الكامل."
+            "تم رصد تفعيل حماية Smart App Control في ويندوز 11.`nسيمنع النظام تحميل مكتبة dbgeng.dll ويظهر خطأ 0xc0e90002 دون تغيير مستوى حماية جهازك.`n`nننصح بتفعيل (الوضع الآمن بدون DLL) ليعمل التعريب بسلاسة:`n• نعم (Yes): تفعيل الوضع الآمن بدون DLL والمتابعة.`n• لا (No): متابعة التثبيت الكامل على مسؤوليتك.`n• إلغاء (Cancel): إلغاء التثبيت."
         } else {
-            "Windows 11 Smart App Control is ON. Windows will block unsigned dbgeng.dll (error 0xc0e90002) unless Smart App Control is turned Off.`n`nSwitch to Safe Mode (No DLL) so Bambu Studio opens cleanly?`n- Yes: Install in Safe Mode (No DLL).`n- No: Continue full installation."
+            "Windows 11 Smart App Control is ON. Windows will block unsigned dbgeng.dll (error 0xc0e90002).`n`nSwitching to Safe Mode (No DLL) keeps Windows protection ON and avoids 0xc0e90002:`n• Yes: Enable Safe Mode (No DLL) and continue (Recommended).`n• No: Continue Full Mode installation.`n• Cancel: Abort."
         }
         $ans = [System.Windows.Forms.MessageBox]::Show($warn, "Smart App Control", "YesNoCancel", "Warning")
         if ($ans -eq "Cancel") { return }
-        if ($ans -eq "Yes") { $chkSafeNoDll.Checked = $true }
+        if ($ans -eq "Yes") {
+            $chkSafeNoDll.Checked = $true
+            Sync-SafeModeControlStates
+        }
+    }
+
+    # Mode transition guidance if switching between Full Mode and Safe Mode
+    $hadDll = Test-Path (Join-Path $d "dbgeng.dll")
+    $hadSafe = ((Test-Path (Join-Path $d "resources\i18n\tr\BambuStudio.mo.pre_arabic_bak")) -or ((Test-Path (Join-Path $d "arabic_manifest.json")) -and ((Read-InstallManifest $d).mode -eq "safe_nodll")))
+    if ($hadDll -and $chkSafeNoDll.Checked) {
+        $swMsg = if ($uiLang -eq "ar") {
+            "سيتم التبديل من التثبيت الكامل إلى الوضع الآمن (بدون DLL):`n• سيتم حذف dbgeng.dll وتفعيل التعريب في خانة اللغة التركية (Türkçe) مع حفظ نسخة احتياطية.`n• ستصبح نصوص العرض ثلاثي الأبعاد بالإنجليزية بينما تبقى القوائم والويب بالعربية.`nهل تريد المتابعة؟"
+        } else {
+            "Switching from Full Mode to Safe Mode (No DLL):`n• dbgeng.dll will be removed and Arabic will load via the Türkçe language slot (Turkish files backed up).`n• 3D viewport overlays will appear in English; menus and web pages remain Arabic.`nContinue?"
+        }
+        if ([System.Windows.Forms.MessageBox]::Show($swMsg, "BambuStudio-Arabic", "YesNo", "Information") -ne "Yes") { return }
+    } elseif ($hadSafe -and -not $chkSafeNoDll.Checked) {
+        $swMsg = if ($uiLang -eq "ar") {
+            "سيتم التبديل من الوضع الآمن إلى التثبيت الكامل:`n• سيتم استعادة ملفات اللغة التركية الأصلية واستخدام مكتبة dbgeng.dll لتعريب القوائم والعرض ثلاثي الأبعاد عبر خانة (العربية).`nهل تريد المتابعة؟"
+        } else {
+            "Switching from Safe Mode to Full Mode:`n• Original Turkish files will be restored and dbgeng.dll will enable full Arabic UI + 3D viewport overlays under the Arabic slot.`nContinue?"
+        }
+        if ([System.Windows.Forms.MessageBox]::Show($swMsg, "BambuStudio-Arabic", "YesNo", "Information") -ne "Yes") { return }
     }
 
     $preset = Get-SelectedPreset
@@ -2033,7 +2126,19 @@ $btnInstall.Add_Click({
                 -UseHms $chkHms.Checked -UseLog $chkLog.Checked -UseEnabled $chkEnabled.Checked -KwJsonPath $savedKwPath -UseSafeNoDll $chkSafeNoDll.Checked
         }
         Refresh-Status
-        $okMsg = if ($uiLang -eq "ar") { "تم تثبيت التعريب وتطبيق الخط والمصطلحات بنجاح! يمكنك الآن تشغيل Bambu Studio." } else { "Arabic UI, font settings, and custom keywords installed successfully! You can now launch Bambu Studio." }
+        $okMsg = if ($uiLang -eq "ar") {
+            if ($chkSafeNoDll.Checked) {
+                "تم تثبيت التعريب بالوضع الآمن بنجاح!`n`nالخطوة التالية:`n• شغّل Bambu Studio — تم تفعيل خانة (Türkçe) تلقائياً لتعرض الواجهة العربية بدون DLL.`n• لتغييرات اللغة مستقبلاً اختر (Türkçe) من التفضيلات (Preferences -> Language).`n• تم حفظ النسخ الاحتياطية في arabic_manifest.json لإزالة نظيفة في أي وقت."
+            } else {
+                "تم تثبيت التعريب وتطبيق الخط والمصطلحات بنجاح!`n`nالخطوة التالية:`n• شغّل Bambu Studio — إذا لم تفتح الواجهة بالعربية تلقائياً، افتح Preferences -> Language واختر (العربية) ثم أعد التشغيل.`n• تم حفظ النسخ الاحتياطية وإثبات الملكية في arabic_manifest.json."
+            }
+        } else {
+            if ($chkSafeNoDll.Checked) {
+                "Arabic UI installed in Safe Mode (No DLL)!`n`nNext steps:`n• Launch Bambu Studio — the Türkçe slot is configured to display Arabic UI safely without any DLL.`n• If changing language inside Settings later, pick Türkçe.`n• Backups and ownership are recorded in arabic_manifest.json."
+            } else {
+                "Arabic UI, font settings, and custom keywords installed!`n`nNext steps:`n• Launch Bambu Studio — if it still opens in English, open Preferences -> Language, choose Arabic (العربية), and restart.`n• Backups and ownership are tracked in arabic_manifest.json."
+            }
+        }
         [System.Windows.Forms.MessageBox]::Show($okMsg, "BambuStudio-Arabic", "OK", "Information") | Out-Null
     } catch {
         [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Error", "OK", "Error") | Out-Null
@@ -2043,11 +2148,17 @@ $btnInstall.Add_Click({
 $btnUninstall.Add_Click({
     $d = $txtPath.Text.Trim()
     if (-not $d -or -not (Test-Path (Join-Path $d "bambu-studio.exe"))) { return }
-    if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
-        $err = if ($uiLang -eq "ar") { "أغلق Bambu Studio أولاً." } else { "Close Bambu Studio first." }
+    if (Test-BambuRunningInDir $d) {
+        $err = if ($uiLang -eq "ar") { "برنامج Bambu Studio قيد التشغيل من هذا المجلد. أغلقه أولاً قبل الإزالة." } else { "Bambu Studio is running from this folder. Close it first before uninstalling." }
         [System.Windows.Forms.MessageBox]::Show($err, "BambuStudio-Arabic", "OK", "Warning") | Out-Null
         return
     }
+    $qUninst = if ($uiLang -eq "ar") {
+        "هل تريد بالتأكيد إزالة تعريب Bambu Studio؟`n• ستُحذف فقط ملفات الإضافة المسجّلة وتُستعاد ملفاتك ولغتك السابقة تلقائياً.`n• ستبقى اختياراتك للمصطلحات والخطوط محفوظة في %APPDATA% للاستخدام مستقبلاً."
+    } else {
+        "Uninstall BambuStudio-Arabic from '$d'?`n• Only files owned by this add-on will be removed, and verified backups plus your original language will be restored.`n• Saved preferences in %APPDATA% remain intact for future installs."
+    }
+    if ([System.Windows.Forms.MessageBox]::Show($qUninst, "BambuStudio-Arabic", "YesNo", "Question") -ne "Yes") { return }
     try {
         $needsAdmin = Test-DirNeedsAdmin $d
         if ($needsAdmin -and -not (Test-IsAdmin)) {
@@ -2057,7 +2168,7 @@ $btnUninstall.Add_Click({
             Invoke-UninstallCore -TargetDir $d
         }
         Refresh-Status
-        $okMsg = if ($uiLang -eq "ar") { "تمت إزالة التعريب واستعادة الملفات الأصلية بنجاح." } else { "Arabic UI uninstalled and original files restored." }
+        $okMsg = if ($uiLang -eq "ar") { "تمت إزالة التعريب واستعادة الملفات الأصلية ولغتك السابقة بنجاح." } else { "Arabic UI uninstalled, verified backups restored, and previous language setting recovered." }
         [System.Windows.Forms.MessageBox]::Show($okMsg, "BambuStudio-Arabic", "OK", "Information") | Out-Null
     } catch {
         [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Error", "OK", "Error") | Out-Null

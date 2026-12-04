@@ -14,7 +14,7 @@
 
 - **تغطية شاملة لواجهة Bambu Studio (`6,516` سلسلة نصية — منها `6,467` مترجمة، و`49` رموز ووحدات واختصارات لوحة مفاتيح مُبقاة بالإنجليزية عمداً، مع `0` نصوص شرح غير مترجمة، وصيغ الجمع العربية الست)**: تشمل القوائم الرئيسية، التفضيلات، شريط العمليات، نوافذ الطابعة والأخطاء (HMS)، وصفحة البداية والأجهزة.
 - **دعم العربية داخل واجهة العرض ثلاثي الأبعاد (Dear ImGui)**: ربط الحروف العربية واتجاه اليمين إلى اليسار (BiDi + RTL) مع الحفاظ على تماسك المسارات، أسماء الملفات (`.3mf`)، التسميات المختلطة (`PLA 1`)، والأرقام العشرية والنسب المئوية.
-- **نسخة البرنامج المختبرة**: مُختبر ومتوافق مع **Bambu Studio `02.09.01.70` (Windows x64)** مع آلية اكتشاف آمنة ترفض التفعيل دون تعارض إذا تغيرت بنية الإصدار.
+- **نسخة البرنامج المختبرة**: مُختبر ومتوافق مع **Bambu Studio `02.09.02.63` و `02.09.01.70` (Windows x64)** مع آلية اكتشاف آمنة ترفض التفعيل دون تعارض إذا تغيرت بنية الإصدار.
 - **قراءة أوضح للخطوط**: ضبط **`Segoe UI` بحجم `110%`** كخيار افتراضي، مع مقاسات مرنة من **`75%` إلى `160%`** أو اختيار خط مخصص (مثل `Noto Sans Arabic` أو `Tahoma` أو أي ملف `.ttf`).
 - **تخصيص 36 مصطلح طباعة ثلاثية الأبعاد + النطق الصوتي**:
   - حافظ على الترجمة العربية الافتراضية، أو اختر **النطق الصوتي العربي** (مثل: `سيم` لـ *Seam*، `إكسترودر` لـ *Extruder*، `فيلامنت` لـ *Filament*، `نوزل` لـ *Nozzle*)، أو مرادفاً شائعاً (مثل `غرزة / غرز` أو `حشو`)، أو الإبقاء بالإنجليزية، أو إدخال **نص مخصص (مفرد / جمع)** مع دعم البحث الفوري وأزرار التبديل الجماعي.
@@ -102,7 +102,7 @@ python tools\package_release.py
 <details>
 <summary>English Overview & Repository Structure</summary>
 
-Full Arabic UI localization for **Bambu Studio** on Windows (tested on **Bambu Studio `02.09.01.70` x64**):
+Full Arabic UI localization for **Bambu Studio** on Windows (tested on **Bambu Studio `02.09.02.63` and `02.09.01.70` x64**):
 - **Non-destructive & ownership-aware**: Preserves signed `bambu-studio.exe` and `BambuStudio.dll`; tracks created files and versioned backups via `arabic_manifest.json`; discovers runtime hooks dynamically via `.pdata` and string XREFs and declines gracefully when targets are absent.
 - **Zero dependencies for end users**: `BambuStudio-Arabic-Windows.zip` (GUI installer + Safe No-DLL fallback + font/keyword customizer), `BambuStudio-Arabic-CopyToFolder.zip`, and `BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip` (works with Smart App Control ON without modifying Windows security settings) require no Python, gettext, or VC++ Redistributable (`dbgeng.dll` imports only `KERNEL32.dll`).
 
