@@ -16,8 +16,8 @@
 - **دعم العربية داخل واجهة العرض ثلاثي الأبعاد (Dear ImGui) وأداة النص ثلاثي الأبعاد (3D Text Tool)**: ربط الحروف العربية واتجاه اليمين إلى اليسار (BiDi + RTL) في التلميحات والقوائم وصندوق كتابة النص ثلاثي الأبعاد والمجسم المطبوع نفسه، مع الحفاظ على تماسك المسارات، أسماء الملفات (`.3mf`)، التسميات المختلطة (`PLA 1`)، والأرقام العشرية والنسب المئوية.
 - **نسخة البرنامج المختبرة**: مُختبر ومتوافق مع **Bambu Studio `02.09.02.63` و `02.09.01.70` (Windows x64)** مع آلية اكتشاف آمنة ترفض التفعيل دون تعارض إذا تغيرت بنية الإصدار.
 - **قراءة أوضح للخطوط**: ضبط **`Segoe UI` بحجم `110%`** كخيار افتراضي، مع مقاسات مرنة من **`75%` إلى `160%`** أو اختيار خط مخصص (مثل `Noto Sans Arabic` أو `Tahoma` أو أي ملف `.ttf`).
-- **تخصيص 36 مصطلح طباعة ثلاثية الأبعاد + النطق الصوتي**:
-  - حافظ على الترجمة العربية الافتراضية، أو اختر **النطق الصوتي العربي** (مثل: `سيم` لـ *Seam*، `إكسترودر` لـ *Extruder*، `فيلامنت` لـ *Filament*، `نوزل` لـ *Nozzle*)، أو مرادفاً شائعاً (مثل `غرزة / غرز` أو `حشو`)، أو الإبقاء بالإنجليزية، أو إدخال **نص مخصص (مفرد / جمع)** مع دعم البحث الفوري وأزرار التبديل الجماعي.
+- **تخصيص 48 مصطلح طباعة ثلاثية الأبعاد + النطق الصوتي**:
+  - حافظ على الترجمة العربية الافتراضية، أو اختر **النطق الصوتي العربي** (مثل: `سيم` لـ *Seam*، `إكسترودر` لـ *Extruder*، `فيلامنت` لـ *Filament*، `نوزل` لـ *Nozzle*، `أوبجكت` لـ *Object*)، أو مرادفاً شائعاً (مثل `غرزة / غرز`، `قطعة / قطع` أو `كائن / كائنات`، `عرض / ثخانة`)، أو الإبقاء بالإنجليزية، أو إدخال **نص مخصص (مفرد / جمع)** مع دعم البحث الفوري وأزرار التبديل الجماعي.
 - **صديق للتحديثات ومجاني بالكامل**: بدون أي متطلبات برمجية مسبقة (لا يحتاج Python أو أدوات تطوير على جهاز المستخدم).
 
 ---
@@ -30,7 +30,7 @@
 ### المثبّت بنقرة واحدة — اختيار الخطوط والحجم (`Segoe UI 110%`)
 ![تبويب التثبيت والخطوط](docs/screenshots/installer-fonts.png)
 
-### تخصيص 36 مصطلح طباعة (الافتراضي، مرادفات عربية، نطق صوتي، ومخصص)
+### تخصيص 48 مصطلح طباعة (الافتراضي، مرادفات عربية، نطق صوتي، ومخصص)
 ![تبويب مصطلحات الطباعة](docs/screenshots/installer-keywords.png)
 
 ---
@@ -44,7 +44,7 @@
 2. نزّل ملف **`BambuStudio-Arabic-Windows.zip`** وفك الضغط عنه *(تنبيه: في حال ظهرت رسالة حماية، اضغط بزر الفأرة الأيمن على ملف الـ ZIP ← خصائص ← إلغاء الحظر Unblock قبل فك الضغط)*.
 3. شغّل **`Install-Arabic.bat`** لتفتح لك نافذة عربية/إنجليزية تتيح لك:
    - تغيير الخط والمقاس (`75%`–`160%`).
-   - تخصيص 36 مصطلح طباعة أو تفعيل **نطق عربي للكل (صوتي)**.
+   - تخصيص 48 مصطلح طباعة أو تفعيل **نطق عربي للكل (صوتي)**.
    - تفعيل اتجاه RTL في صفحة البداية والأجهزة، وتعيين العربية لغةً افتراضية تلقائياً.
 4. اضغط **تثبيت / تحديث التعريب** (وافق على نافذة صلاحيات المسؤول UAC)، ثم شغّل **Bambu Studio**.
 
@@ -70,7 +70,7 @@
 | الخيار | التفاصيل | أين يُحفظ؟ |
 | --- | --- | --- |
 | **الخط والحجم (3D)** | `Segoe UI` (`110%` افتراضي)، `Noto Sans Arabic`، `Tahoma`، `Arial`، أو أي ملف `.ttf` بمقياس `75%`–`160%` | `%APPDATA%\BambuStudio\arabic_addon.ini` |
-| **مصطلحات الطباعة (36)** | افتراضي / نطق عربي صوتي / مرادف عربي / إنجليزي / مخصص (`مفرد / جمع` أو `مفرد\جمع`) | `%APPDATA%\BambuStudio\arabic_keywords.json` |
+| **مصطلحات الطباعة (48)** | افتراضي / نطق عربي صوتي / مرادف عربي / إنجليزي / مخصص (`مفرد / جمع` أو `مفرد\جمع`) | `%APPDATA%\BambuStudio\arabic_keywords.json` |
 | **RTL & التشكيل** | تفعيل/تعطيل تشكيل الحروف في ImGui واتجاه RTL في الصفحات الداخلية | `arabic_addon.ini` |
 | **سجل التشخيص** | معطّل افتراضياً؛ يُفعَّل من الواجهة فقط عند الحاجة لتتبع الأعطال | `%APPDATA%\BambuStudio\arabic_hook.log` |
 
@@ -108,10 +108,10 @@ Full Arabic UI localization for **Bambu Studio** on Windows (tested on **Bambu S
 
 | Path | Purpose |
 | --- | --- |
-| `Install-Arabic.bat` / `Install-Arabic.ps1` | Zero-dependency 2-tab GUI Installer, `arabic_manifest.json` recovery, Font & 36-Keyword customizer |
+| `Install-Arabic.bat` / `Install-Arabic.ps1` | Zero-dependency 2-tab GUI Installer, `arabic_manifest.json` recovery, Font & 48-Keyword customizer |
 | `Uninstall-Arabic.ps1` | Ownership-aware clean uninstaller and version-checked backup/language restorer |
 | `translations/BambuStudio_ar.po` & `.mo` | Arabic catalog (6,516 strings: 6,467 translated, 49 intentionally English tokens/units, 0 untranslated prose; 6 Arabic plural forms) |
-| `translations/keywords_glossary.json` | 36 curated 3D printing terms + Phonetic Arabic & clitic rules |
+| `translations/keywords_glossary.json` | 48 curated 3D printing terms + Phonetic Arabic, `when_en` scoping & clitic rules |
 | `translations/web_text_ar.json` & `device_page_html_ar.json` | Arabic strings for Home, Wizard & Device pages |
 | `assets/fonts/` | Google `NotoSansArabic-Regular.ttf` & `NotoSansArabic-Bold.ttf` (`OFL.txt`) |
 | `runtime_hook/` | C++20 source + MinHook (`LICENSE.txt`) + `build.bat` + `test_arabic_runtime.cpp` |

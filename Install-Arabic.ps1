@@ -462,6 +462,7 @@ function Build-KeywordReplacer {
     param([object]$Glossary, [hashtable]$Choices)
     if (-not $Glossary -or -not $Choices -or $Choices.Count -eq 0) { return $null }
     $findMap = [System.Collections.Generic.Dictionary[string, string]]::new()
+    $scopedBuckets = [System.Collections.Generic.Dictionary[string, object]]::new()
     foreach ($kw in $Glossary.keywords) {
         if (-not $Choices.ContainsKey($kw.id)) { continue }
         $ch = $Choices[$kw.id]
@@ -480,6 +481,7 @@ function Build-KeywordReplacer {
         if (-not $forms) { continue }
 
         $slots = Get-KeywordSlots -Sg $forms.sg -AlSg $forms.al_sg -Pl $forms.pl -AlPl $forms.al_pl
+        $kwWhenEn = if ($kw.when_en) { [string]$kw.when_en } else { "" }
         foreach ($r in $kw.rules) {
             $rep = $null
             if ($r.template) {
@@ -491,22 +493,58 @@ function Build-KeywordReplacer {
             } elseif ($r.slot -and $slots.ContainsKey($r.slot)) {
                 $rep = $slots[$r.slot]
             }
-            if ($rep -and $rep -ne $r.find -and -not $findMap.ContainsKey($r.find)) {
-                $findMap[$r.find] = $rep
+            if (-not ($rep -and $rep -ne $r.find)) { continue }
+            $whenEn = if ($r.when_en) { [string]$r.when_en } else { $kwWhenEn }
+            if ($whenEn) {
+                if (-not $scopedBuckets.ContainsKey($whenEn)) {
+                    $scopedBuckets[$whenEn] = [System.Collections.Generic.Dictionary[string, string]]::new()
+                }
+                $bucket = $scopedBuckets[$whenEn]
+                if (-not $bucket.ContainsKey($r.find)) {
+                    $bucket[$r.find] = $rep
+                }
+            } else {
+                if (-not $findMap.ContainsKey($r.find)) {
+                    $findMap[$r.find] = $rep
+                }
             }
         }
     }
-    if ($findMap.Count -eq 0) { return $null }
-    $ordered = @($findMap.Keys | Sort-Object { $_.Length } -Descending)
-    $escaped = ($ordered | ForEach-Object { [regex]::Escape($_) }) -join "|"
-    $pat = "(?<![\u0621-\u064A])(?:" + $escaped + ")(?![\u0621-\u064A])"
-    $rx = [regex]::new($pat, [System.Text.RegularExpressions.RegexOptions]::Compiled)
-    return @{ Regex = $rx; Map = $findMap }
+    if ($findMap.Count -eq 0 -and $scopedBuckets.Count -eq 0) { return $null }
+    $rx = $null
+    if ($findMap.Count -gt 0) {
+        $ordered = @($findMap.Keys | Sort-Object { $_.Length } -Descending)
+        $escaped = ($ordered | ForEach-Object { [regex]::Escape($_) }) -join "|"
+        $pat = "(?<![\u0621-\u064A])(?:" + $escaped + ")(?![\u0621-\u064A])"
+        $rx = [regex]::new($pat, [System.Text.RegularExpressions.RegexOptions]::Compiled)
+    }
+    $scopedList = @()
+    foreach ($whenEnKey in $scopedBuckets.Keys) {
+        $sMap = $scopedBuckets[$whenEnKey]
+        if ($sMap.Count -eq 0) { continue }
+        $sOrdered = @($sMap.Keys | Sort-Object { $_.Length } -Descending)
+        $sEscaped = ($sOrdered | ForEach-Object { [regex]::Escape($_) }) -join "|"
+        $sPat = "(?<![\u0621-\u064A])(?:" + $sEscaped + ")(?![\u0621-\u064A])"
+        $sRuleRx = [regex]::new($sPat, [System.Text.RegularExpressions.RegexOptions]::Compiled)
+        $sWhenRx = [regex]::new($whenEnKey, [System.Text.RegularExpressions.RegexOptions]::Compiled)
+        $sEval = [System.Text.RegularExpressions.MatchEvaluator]({
+            param($m)
+            if ($sMap.ContainsKey($m.Value)) { return $sMap[$m.Value] }
+            return $m.Value
+        }.GetNewClosure())
+        $scopedList += @{
+            WhenRx = $sWhenRx
+            RuleRx = $sRuleRx
+            Map    = $sMap
+            Eval   = $sEval
+        }
+    }
+    return @{ Regex = $rx; Map = $findMap; Scoped = $scopedList }
 }
 
 function Invoke-KeywordReplaceText {
     param([string]$Text, [hashtable]$Replacer, [switch]$JsonSafe)
-    if (-not $Replacer -or -not $Text) { return $Text }
+    if (-not $Replacer -or -not $Replacer.Regex -or -not $Text) { return $Text }
     if ($Text -notmatch "[\u0621-\u064A]") { return $Text }
     $map = $Replacer.Map
     $escapeJson = [bool]$JsonSafe
@@ -581,8 +619,20 @@ function Export-CustomizedMo {
             $changedEntries++
         } else {
             $tStr = $utf8.GetString($raw, $tPtr, $tLen)
-            if ($rx -and $tStr -match "[\u0621-\u064A]") {
-                $newStr = $rx.Replace($tStr, $eval)
+            $hasScoped = ($Replacer -and $Replacer.Scoped -and $Replacer.Scoped.Count -gt 0)
+            if (($rx -or $hasScoped) -and $tStr -match "[\u0621-\u064A]") {
+                $newStr = $tStr
+                if ($rx) {
+                    $newStr = $rx.Replace($newStr, $eval)
+                }
+                if ($hasScoped) {
+                    $origStr = $utf8.GetString($raw, $oPtr, $oLen)
+                    foreach ($sc in $Replacer.Scoped) {
+                        if ($sc.WhenRx.IsMatch($origStr)) {
+                            $newStr = $sc.RuleRx.Replace($newStr, $sc.Eval)
+                        }
+                    }
+                }
                 if ($newStr -ne $tStr) { $changedEntries++ }
                 $transBlobs[$i] = $utf8.GetBytes($newStr)
             } else {
@@ -691,7 +741,7 @@ function Read-InstallManifest {
     $mPath = Get-ManifestPath $TargetDir
     $m = @{
         schema_version = 1
-        addon_version  = "1.3.3"
+        addon_version  = "1.3.4"
         bambu_version  = ""
         mode           = ""
         created_files  = @{}

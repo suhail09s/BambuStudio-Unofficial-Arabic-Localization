@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Packages two shareable BambuStudio-Arabic release archives (zero developer tools needed):
-1. BambuStudio-Arabic-Windows.zip       - Interactive GUI Installer + Font & 36-Keyword Customizer
+1. BambuStudio-Arabic-Windows.zip       - Interactive GUI Installer + Font & 48-Keyword Customizer
 2. BambuStudio-Arabic-CopyToFolder.zip  - Zero-script drag-and-drop files to copy into Bambu Studio folder
 """
 

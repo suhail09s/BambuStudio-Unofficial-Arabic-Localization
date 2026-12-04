@@ -97,13 +97,13 @@ msgid "The selected 3mf file has been saved with a newer version of %1% and is n
 msgstr "تم حفظ ملف 3MF المحدد بإصدار أحدث من %1% وهو غير متوافق."
 
 msgid "The selected 3MF contains FDM supports painted object using a newer version of PrusaSlicer and is not compatible."
-msgstr "يحتوي ملف 3MF المحدد على كائن ملون لدعامات FDM باستخدام إصدار أحدث من PrusaSlicer وهو غير متوافق."
+msgstr "يحتوي ملف 3MF المحدد على قطعة ملونة لدعامات FDM باستخدام إصدار أحدث من PrusaSlicer وهو غير متوافق."
 
 msgid "The selected 3MF contains seam painted object using a newer version of PrusaSlicer and is not compatible."
-msgstr "يحتوي ملف 3MF المحدد على كائن ملون للدرز باستخدام إصدار أحدث من PrusaSlicer وهو غير متوافق."
+msgstr "يحتوي ملف 3MF المحدد على قطعة ملونة للدرز باستخدام إصدار أحدث من PrusaSlicer وهو غير متوافق."
 
 msgid "The selected 3MF contains multi-material painted object using a newer version of PrusaSlicer and is not compatible."
-msgstr "يحتوي ملف 3MF المحدد على كائن ملون متعدد المواد باستخدام إصدار أحدث من PrusaSlicer وهو غير متوافق."
+msgstr "يحتوي ملف 3MF المحدد على قطعة ملونة متعددة المواد باستخدام إصدار أحدث من PrusaSlicer وهو غير متوافق."
 
 msgid "load_obj: failed to parse"
 msgstr "load_obj: فشل التحليل"
@@ -124,18 +124,18 @@ msgid "This OBJ file couldn't be read because it's empty."
 msgstr "تعذر قراءة ملف OBJ هذا لأنه فارغ."
 
 msgid "The following object(s) have empty initial layer and can't be printed. Please cut the bottom or enable supports."
-msgstr "تحتوي الكائنات التالية على طبقة أولى فارغة ولا يمكن طباعتها. يرجى قص الجزء السفلي أو تفعيل الدعامات."
+msgstr "تحتوي القطع التالية على طبقة أولى فارغة ولا يمكن طباعتها. يرجى قص الجزء السفلي أو تفعيل الدعامات."
 
 #, possible-boost-format
 msgid "Object can't be printed for empty layer between %1% and %2%."
-msgstr "لا يمكن طباعة الكائن لوجود طبقة فارغة بين %1% و%2%."
+msgstr "لا يمكن طباعة القطعة لوجود طبقة فارغة بين %1% و%2%."
 
 #, possible-boost-format
 msgid "Object: %1%"
-msgstr "الكائن: %1%"
+msgstr "القطعة: %1%"
 
 msgid "Maybe parts of the object at these height are too thin, or the object has faulty mesh"
-msgstr "ربما تكون أجزاء من الكائن عند هذا الارتفاع رقيقة جداً، أو أن شبكة الكائن بها عيوب"
+msgstr "ربما تكون أجزاء من القطعة عند هذا الارتفاع رقيقة جداً، أو أن شبكة القطعة بها عيوب"
 
 msgid "Machine start G-code"
 msgstr "G-code بدء الجهاز"
@@ -156,7 +156,7 @@ msgid "Change filament G-code"
 msgstr "G-code تغيير خيط الطباعة"
 
 msgid "Printing by object G-code"
-msgstr "G-code الطباعة حسب الكائن"
+msgstr "G-code الطباعة حسب القطعة"
 
 msgid "Pause G-code"
 msgstr "G-code الإيقاف المؤقت"
@@ -177,7 +177,7 @@ msgid "Flush volumes matrix do not match to the correct size!"
 msgstr "مصفوفة أحجام التفريغ لا تتطابق مع الحجم الصحيح!"
 
 msgid "No object can be printed. Maybe too small"
-msgstr "لا يمكن طباعة أي كائن. ربما يكون صغيراً جداً"
+msgstr "لا يمكن طباعة أي قطعة. ربما تكون صغيرة جداً"
 
 msgid ""
 "Failed to generate gcode for invalid custom G-code.\n"
@@ -368,10 +368,10 @@ msgid "No extrusions under current settings."
 msgstr "لا يوجد بثق في ظل الإعدادات الحالية."
 
 msgid "Smooth mode of timelapse is not supported when \"by object\" sequence is enabled."
-msgstr "الوضع السلس للتصوير الفاصل الزمني غير مدعوم عند تفعيل تسلسل \"حسب الكائن\"."
+msgstr "الوضع السلس للتصوير الفاصل الزمني غير مدعوم عند تفعيل تسلسل \"حسب القطعة\"."
 
 msgid "Clumping detection is not supported when \"by object\" sequence is enabled."
-msgstr "اكتشاف التكتل غير مدعوم عند تفعيل تسلسل \"حسب الكائن\"."
+msgstr "اكتشاف التكتل غير مدعوم عند تفعيل تسلسل \"حسب القطعة\"."
 
 msgid "Prime tower is required for clumping detection; otherwise, there may be flaws on the model."
 msgstr "برج التمهيد مطلوب لاكتشاف التكتل؛ وإلا فقد تظهر عيوب في النموذج."
@@ -380,13 +380,13 @@ msgid "Jump to: Prime tower"
 msgstr "الانتقال إلى: برج التمهيد"
 
 msgid "Please select \"By object\" print sequence to print multiple objects in spiral vase mode."
-msgstr "يرجى تحديد تسلسل الطباعة \"حسب الكائن\" لطباعة عدة كائنات في وضع المزهرية الحلزوني."
+msgstr "يرجى تحديد تسلسل الطباعة \"حسب القطعة\" لطباعة عدة قطع في وضع المزهرية الحلزوني."
 
 msgid "The spiral vase mode does not work when an object contains more than one materials."
-msgstr "لا يعمل وضع المزهرية الحلزوني عندما يحتوي الكائن على أكثر من مادة واحدة."
+msgstr "لا يعمل وضع المزهرية الحلزوني عندما تحتوي القطعة على أكثر من مادة واحدة."
 
 msgid "The spiral vase mode does not work when an object contains regions with different print settings."
-msgstr "لا يعمل وضع المزهرية الحلزوني عندما يحتوي الكائن على مناطق بإعدادات طباعة مختلفة."
+msgstr "لا يعمل وضع المزهرية الحلزوني عندما تحتوي القطعة على مناطق بإعدادات طباعة مختلفة."
 
 msgid "Variable layer height is not supported with Organic supports."
 msgstr "ارتفاع الطبقة المتغير غير مدعوم مع الدعامات العضوية."
@@ -410,46 +410,46 @@ msgid "Ooze prevention is currently not supported with the prime tower enabled."
 msgstr "منع التسرب غير مدعوم حاليًا عند تفعيل برج التمهيد."
 
 msgid "The support ring is not supported in \"By object\" print. Switch to \"By layer\" or disable the support ring."
-msgstr "حلقة الدعامات غير مدعومة في الطباعة \"حسب الكائن\". بدّل إلى \"حسب الطبقة\" أو عطّل حلقة الدعامات."
+msgstr "حلقة الدعامات غير مدعومة في الطباعة \"حسب القطعة\". بدّل إلى \"حسب الطبقة\" أو عطّل حلقة الدعامات."
 
 msgid "The prime tower is currently only supported for the Marlin, RepRap/Sprinter, RepRapFirmware and Repetier G-code flavors."
 msgstr "برج التمهيد مدعوم حاليًا لأنواع G-code التالية فقط: Marlin وRepRap/Sprinter وRepRapFirmware وRepetier."
 
 msgid "The prime tower is not supported in \"By object\" print."
-msgstr "برج التمهيد غير مدعوم في الطباعة \"حسب الكائن\"."
+msgstr "برج التمهيد غير مدعوم في الطباعة \"حسب القطعة\"."
 
 msgid "The prime tower is not supported when adaptive layer height is on. It requires that all objects have the same layer height."
-msgstr "برج التمهيد غير مدعوم عند تفعيل ارتفاع الطبقة التكيّفي. يتطلب أن يكون لجميع الكائنات نفس ارتفاع الطبقة."
+msgstr "برج التمهيد غير مدعوم عند تفعيل ارتفاع الطبقة التكيّفي. يتطلب أن يكون لجميع القطع نفس ارتفاع الطبقة."
 
 msgid "The prime tower requires \"support gap\" to be multiple of layer height"
 msgstr "يتطلب برج التمهيد أن تكون \"فجوة الدعامات\" من مضاعفات ارتفاع الطبقة"
 
 msgid "The support ring requires that all objects have the same layer heights"
-msgstr "تتطلب حلقة الدعامات أن يكون لجميع الكائنات نفس ارتفاعات الطبقات"
+msgstr "تتطلب حلقة الدعامات أن يكون لجميع القطع نفس ارتفاعات الطبقات"
 
 msgid "The prime tower requires that all objects have the same layer heights"
-msgstr "يتطلب برج التمهيد أن يكون لجميع الكائنات نفس ارتفاعات الطبقات"
+msgstr "يتطلب برج التمهيد أن يكون لجميع القطع نفس ارتفاعات الطبقات"
 
 msgid "The support ring requires that all objects are printed over the same number of raft layers"
-msgstr "تتطلب حلقة الدعامات طباعة جميع الكائنات فوق نفس عدد طبقات القاعدة (Raft)"
+msgstr "تتطلب حلقة الدعامات طباعة جميع القطع فوق نفس عدد طبقات القاعدة (Raft)"
 
 msgid "The prime tower requires that all objects are printed over the same number of raft layers"
-msgstr "يتطلب برج التمهيد طباعة جميع الكائنات فوق نفس عدد طبقات القاعدة (Raft)"
+msgstr "يتطلب برج التمهيد طباعة جميع القطع فوق نفس عدد طبقات القاعدة (Raft)"
 
 msgid "The support ring requires that all objects are sliced with the same layer heights."
-msgstr "تتطلب حلقة الدعامات تقطيع جميع الكائنات بنفس ارتفاعات الطبقات."
+msgstr "تتطلب حلقة الدعامات تقطيع جميع القطع بنفس ارتفاعات الطبقات."
 
 msgid "The prime tower requires that all objects are sliced with the same layer heights."
-msgstr "يتطلب برج التمهيد تقطيع جميع الكائنات بنفس ارتفاعات الطبقات."
+msgstr "يتطلب برج التمهيد تقطيع جميع القطع بنفس ارتفاعات الطبقات."
 
 msgid "The support ring is only supported if all objects have the same variable layer height"
-msgstr "حلقة الدعامات مدعومة فقط إذا كان لجميع الكائنات نفس ارتفاع الطبقة المتغير"
+msgstr "حلقة الدعامات مدعومة فقط إذا كان لجميع القطع نفس ارتفاع الطبقة المتغير"
 
 msgid "The prime tower is only supported if all objects have the same variable layer height"
-msgstr "برج التمهيد مدعوم فقط إذا كان لجميع الكائنات نفس ارتفاع الطبقة المتغير"
+msgstr "برج التمهيد مدعوم فقط إذا كان لجميع القطع نفس ارتفاع الطبقة المتغير"
 
 msgid "Precise Z height gives the objects different layer heights, which may greatly increase the size of the prime tower."
-msgstr "يمنح ارتفاع Z الدقيق الكائنات ارتفاعات طبقات مختلفة، مما قد يزيد حجم برج التمهيد بشكل كبير."
+msgstr "يمنح ارتفاع Z الدقيق القطع ارتفاعات طبقات مختلفة، مما قد يزيد حجم برج التمهيد بشكل كبير."
 
 msgid "Jump to: Precise Z height"
 msgstr "الانتقال إلى: ارتفاع Z الدقيق"
@@ -461,7 +461,7 @@ msgid "Too large line width"
 msgstr "عرض الخط كبير جدًا"
 
 msgid "The prime tower requires that support has the same layer height as object."
-msgstr "يتطلب برج التمهيد أن يكون للدعامات نفس ارتفاع طبقة الكائن."
+msgstr "يتطلب برج التمهيد أن يكون للدعامات نفس ارتفاع طبقة القطعة."
 
 msgid "Support enforcers are used but support is not enabled. Please enable support."
 msgstr "تُستخدم معززات الدعامات ولكن الدعامات غير مفعّلة. يرجى تفعيل الدعامات."
@@ -495,7 +495,7 @@ msgid "Failed to assign filaments to nozzles for the support ring."
 msgstr "فشل تعيين خيوط الطباعة للفوهات لإنشاء حلقة الدعامات."
 
 msgid "The support ring extends outside the area both nozzles can reach. Move the affected object closer to the center of the plate."
-msgstr "تمتد حلقة الدعامات خارج النطاق الذي يمكن لكلتا الفوهتين الوصول إليه. حرّك الكائن المتأثر أقرب إلى مركز اللوح."
+msgstr "تمتد حلقة الدعامات خارج النطاق الذي يمكن لكلتا الفوهتين الوصول إليه. حرّك القطعة المتأثرة أقرب إلى مركز اللوح."
 
 msgid "Failed processing of the filename_format template."
 msgstr "فشلت معالجة قالب filename_format."
@@ -965,13 +965,13 @@ msgid "Print sequence"
 msgstr "تسلسل الطباعة"
 
 msgid "Print sequence, layer by layer or object by object"
-msgstr "تسلسل الطباعة، طبقة تلو الأخرى أو جسمًا تلو الآخر"
+msgstr "تسلسل الطباعة، طبقة تلو الأخرى أو قطعةً تلو الأخرى"
 
 msgid "By layer"
 msgstr "حسب الطبقة"
 
 msgid "By object"
-msgstr "حسب الجسم"
+msgstr "حسب القطعة"
 
 msgid "Slow printing down for better layer cooling"
 msgstr "إبطاء الطباعة لتبريد أفضل للطبقة"
@@ -1148,10 +1148,10 @@ msgid "End G-code when finish the whole printing"
 msgstr "G-code النهاية عند إتمام الطباعة بالكامل"
 
 msgid "Between Object Gcode"
-msgstr "G-code بين الأجسام"
+msgstr "G-code بين القطع"
 
 msgid "Insert Gcode between objects. This parameter will only come into effect when you print your models object by object"
-msgstr "إدراج G-code بين الأجسام. لا يسري مفعول هذا المعامل إلا عند طباعة النماذج جسمًا تلو الآخر"
+msgstr "إدراج G-code بين القطع. لا يسري مفعول هذا المعامل إلا عند طباعة النماذج قطعةً تلو الأخرى"
 
 msgid "End G-code when finish the printing of this filament"
 msgstr "G-code النهاية عند الانتهاء من طباعة خيط الطباعة هذا"
@@ -1314,19 +1314,19 @@ msgid "Height to rod"
 msgstr "الارتفاع إلى القضيب"
 
 msgid "Distance of the nozzle tip to the lower rod. Used for collision avoidance in by-object printing."
-msgstr "مسافة طرف الفوهة عن القضيب السفلي. يُستخدم لتجنب التصادم في الطباعة حسب الكائن."
+msgstr "مسافة طرف الفوهة عن القضيب السفلي. يُستخدم لتجنب التصادم في الطباعة حسب القطعة."
 
 msgid "Height to lid"
 msgstr "الارتفاع إلى الغطاء"
 
 msgid "Distance of the nozzle tip to the lid. Used for collision avoidance in by-object printing."
-msgstr "مسافة طرف الفوهة عن الغطاء. يُستخدم لتجنب التصادم في الطباعة حسب الكائن."
+msgstr "مسافة طرف الفوهة عن الغطاء. يُستخدم لتجنب التصادم في الطباعة حسب القطعة."
 
 msgid "Distance to rod"
 msgstr "المسافة إلى القضيب"
 
 msgid "Horizontal distance of the nozzle tip to the rod's farther edge. Used for collision avoidance in by-object printing."
-msgstr "المسافة الأفقية من طرف الفوهة إلى الحافة الأبعد للقضيب. يُستخدم لتجنب التصادم في الطباعة حسب الكائن."
+msgstr "المسافة الأفقية من طرف الفوهة إلى الحافة الأبعد للقضيب. يُستخدم لتجنب التصادم في الطباعة حسب القطعة."
 
 msgid "Nozzle height"
 msgstr "ارتفاع الفوهة"
@@ -1338,7 +1338,7 @@ msgid "Max Radius"
 msgstr "أقصى نصف قطر"
 
 msgid "Max clearance radius around extruder. Used for collision avoidance in by-object printing."
-msgstr "أقصى نصف قطر خلوص حول الباثق. يُستخدم لتجنب التصادم في الطباعة حسب الكائن."
+msgstr "أقصى نصف قطر خلوص حول الباثق. يُستخدم لتجنب التصادم في الطباعة حسب القطعة."
 
 msgid "Grab length"
 msgstr "طول الإمساك"
@@ -1359,10 +1359,10 @@ msgid "The material may have volumetric change after switching between molten st
 msgstr "قد يتغير حجم المادة بعد التحول بين الحالة المنصهرة والحالة المتبلورة. يغيّر هذا الإعداد جميع تدفقات البثق لخيط الطباعة هذا في G-code بشكل تناسبي. النطاق الموصى به هو بين 0.95 و1.05. يمكنك ضبط هذه القيمة للحصول على سطح مستوٍ جيد عند وجود زيادة طفيفة أو نقص طفيف في التدفق"
 
 msgid "Object flow ratio"
-msgstr "معدل تدفق الكائن"
+msgstr "معدل تدفق القطعة"
 
 msgid "The flow ratio set by object, the meaning is the same as flow ratio."
-msgstr "معدل التدفق المضبوط لكل كائن، ومعناه مماثل لمعدل التدفق."
+msgstr "معدل التدفق المضبوط لكل قطعة، ومعناه مماثل لمعدل التدفق."
 
 msgid "Enable pressure advance"
 msgstr "تفعيل تقدم الضغط"
@@ -1589,7 +1589,7 @@ msgid ""
 "Be sure to allow enough space between objects, as this compensation is done after the checks."
 msgstr ""
 "أدخل نسبة الانكماش التي يتعرض لها الخيط بعد التبريد (94% إذا قست 94 مم بدلاً من 100 مم). سيتم تحجيم المجسم في المحورين XY للتعويض، ولا يُحتسب سوى الخيط المستخدم للمحيط الخارجي.\n"
-"تأكد من ترك مسافة كافية بين الكائنات لأن هذا التعويض يُطبَّق بعد الفحوصات."
+"تأكد من ترك مسافة كافية بين القطع لأن هذا التعويض يُطبَّق بعد الفحوصات."
 
 msgid "%"
 msgstr "%"
@@ -2144,7 +2144,7 @@ msgid "Precise Z height"
 msgstr "ارتفاع Z دقيق"
 
 msgid "Enable this to get precise z height of object after slicing. It will get the precise object height by fine-tuning the layer heights of the last few layers. Note that this is an experimental parameter."
-msgstr "فعّل هذا الخيار للحصول على ارتفاع Z دقيق للكائن بعد التقطيع. سيتم تحقيق الارتفاع الدقيق للكائن عبر الضبط الدقيق لارتفاعات الطبقات القليلة الأخيرة. لاحظ أن هذا معامِل تجريبي."
+msgstr "فعّل هذا الخيار للحصول على ارتفاع Z دقيق للقطعة بعد التقطيع. سيتم تحقيق الارتفاع الدقيق للقطعة عبر الضبط الدقيق لارتفاعات الطبقات القليلة الأخيرة. لاحظ أن هذا معامِل تجريبي."
 
 msgid "Arc fitting"
 msgstr "ملاءمة الأقواس"
@@ -2213,7 +2213,7 @@ msgid "Normalized default position of the wipe tower, each axis in [0,1] relativ
 msgstr "الموضع الافتراضي الموحّد لبرج المسح، حيث يقع كل محور ضمن النطاق [0,1] نسبةً إلى عرض/عمق سطح الطباعة."
 
 msgid "Best object position"
-msgstr "أفضل موضع للكائن"
+msgstr "أفضل موضع للقطعة"
 
 msgid "Best auto arranging position in range [0,1] w.r.t. bed shape."
 msgstr "أفضل موضع للترتيب التلقائي ضمن النطاق [0,1] نسبةً إلى شكل سطح الطباعة."
@@ -2282,7 +2282,7 @@ msgid "What kind of gcode the printer is compatible with"
 msgstr "نوع G-code الذي تتوافق معه الطابعة"
 
 msgid "Exclude objects"
-msgstr "استبعاد الكائنات"
+msgstr "استبعاد القطع"
 
 msgid "Enable this option to add EXCLUDE OBJECT command in g-code for klipper firmware printer"
 msgstr "فعّل هذا الخيار لإضافة أمر EXCLUDE OBJECT في رمز G-code للطابعات العاملة ببرنامج Klipper الثابت"
@@ -3944,34 +3944,34 @@ msgid "Flush options"
 msgstr "خيارات التفريغ"
 
 msgid "Flush into objects' infill"
-msgstr "التفريغ في تعبئة الكائنات"
+msgstr "التفريغ في تعبئة القطع"
 
 msgid "Purging after filament change will be done inside objects' infills. This may lower the amount of waste and decrease the print time. If the walls are printed with transparent filament, the mixed color infill will be seen outside. It will not take effect, unless the prime tower is enabled."
-msgstr "سيتم التطهير بعد تغيير خيط الطباعة داخل تعبئة الكائنات. قد يقلل هذا من كمية الهدر ويختصر وقت الطباعة. إذا طُبعت الجدران بخيط شفاف، فستظهر التعبئة المختلطة الألوان من الخارج. لن يسري مفعوله ما لم يكن برج التمهيد مفعّلًا."
+msgstr "سيتم التطهير بعد تغيير خيط الطباعة داخل تعبئة القطع. قد يقلل هذا من كمية الهدر ويختصر وقت الطباعة. إذا طُبعت الجدران بخيط شفاف، فستظهر التعبئة المختلطة الألوان من الخارج. لن يسري مفعوله ما لم يكن برج التمهيد مفعّلًا."
 
 msgid "Flush into objects' support"
-msgstr "التفريغ في دعامات الكائنات"
+msgstr "التفريغ في دعامات القطع"
 
 msgid "Purging after filament change will be done inside objects' support. This may lower the amount of waste and decrease the print time. It will not take effect, unless the prime tower is enabled."
-msgstr "سيتم التطهير بعد تغيير خيط الطباعة داخل دعامات الكائنات. قد يقلل هذا من كمية الهدر ويختصر وقت الطباعة. لن يسري مفعوله ما لم يكن برج التمهيد مفعّلًا."
+msgstr "سيتم التطهير بعد تغيير خيط الطباعة داخل دعامات القطع. قد يقلل هذا من كمية الهدر ويختصر وقت الطباعة. لن يسري مفعوله ما لم يكن برج التمهيد مفعّلًا."
 
 msgid "Flush into this object"
-msgstr "التفريغ في هذا الكائن"
+msgstr "التفريغ في هذه القطعة"
 
 msgid "This object will be used to purge the nozzle after a filament change to save filament and decrease the print time. Colours of the objects will be mixed as a result. It will not take effect, unless the prime tower is enabled."
-msgstr "سيُستخدم هذا الكائن لتطهير الفوهة بعد تغيير خيط الطباعة لتوفير الخيط وتقليل وقت الطباعة. ستختلط ألوان الكائنات نتيجةً لذلك. لن يسري مفعوله ما لم يكن برج التمهيد مفعّلًا."
+msgstr "ستُستخدم هذه القطعة لتطهير الفوهة بعد تغيير خيط الطباعة لتوفير الخيط وتقليل وقت الطباعة. ستختلط ألوان القطع نتيجةً لذلك. لن يسري مفعوله ما لم يكن برج التمهيد مفعّلًا."
 
 msgid "X-Y hole compensation"
 msgstr "تعويض الثقوب في المحورين X-Y"
 
 msgid "Holes of object will be grown or shrunk in XY plane by the configured value. Positive value makes holes bigger. Negative value makes holes smaller. This function is used to adjust size slightly when the object has assembling issue"
-msgstr "ستُكبَّر ثقوب الكائن أو تُصغَّر في المستوى XY بمقدار القيمة المحددة. القيمة الموجبة تجعل الثقوب أكبر، والقيمة السالبة تجعلها أصغر. تُستخدم هذه الوظيفة لضبط الحجم قليلًا عند وجود مشكلة في تجميع الكائن"
+msgstr "ستُكبَّر ثقوب القطعة أو تُصغَّر في المستوى XY بمقدار القيمة المحددة. القيمة الموجبة تجعل الثقوب أكبر، والقيمة السالبة تجعلها أصغر. تُستخدم هذه الوظيفة لضبط الحجم قليلًا عند وجود مشكلة في تجميع القطعة"
 
 msgid "X-Y contour compensation"
 msgstr "تعويض المحيط الخارجي في المحورين X-Y"
 
 msgid "Contour of object will be grown or shrunk in XY plane by the configured value. Positive value makes contour bigger. Negative value makes contour smaller. This function is used to adjust size slightly when the object has assembling issue"
-msgstr "سيُكبَّر المحيط الخارجي للكائن أو يُصغَّر في المستوى XY بمقدار القيمة المحددة. القيمة الموجبة تجعل المحيط الخارجي أكبر، والقيمة السالبة تجعله أصغر. تُستخدم هذه الوظيفة لضبط الحجم قليلًا عند وجود مشكلة في تجميع الكائن"
+msgstr "سيُكبَّر المحيط الخارجي للقطعة أو يُصغَّر في المستوى XY بمقدار القيمة المحددة. القيمة الموجبة تجعل المحيط الخارجي أكبر، والقيمة السالبة تجعله أصغر. تُستخدم هذه الوظيفة لضبط الحجم قليلًا عند وجود مشكلة في تجميع القطعة"
 
 msgid "Wall generator"
 msgstr "مولّد الجدران"
@@ -4096,7 +4096,7 @@ msgstr "بروزات كبيرة"
 
 #, possible-c-format, possible-boost-format
 msgid "It seems object %s has %s. Please re-orient the object or enable support generation."
-msgstr "يبدو أن الكائن %s يحتوي على %s. يُرجى إعادة توجيه الكائن أو تفعيل توليد الدعامات."
+msgstr "يبدو أن القطعة %s تحتوي على %s. يُرجى إعادة توجيه القطعة أو تفعيل توليد الدعامات."
 
 msgid "Generating support"
 msgstr "جارٍ توليد الدعامات"
@@ -4114,7 +4114,7 @@ msgstr "تم اكتشاف بروزات غير مدعومة.\\nيحتوي الن�
 msgid ""
 "Unsupported overhangs were detected.\n"
 "Model \"%1%\" has %2% overhang region(s) that could not get support. Try adjusting the support settings or re-orienting the object."
-msgstr "تم اكتشاف بروزات غير مدعومة.\\nيحتوي النموذج \"%1%\" على %2% منطقة (مناطق) بروز تعذّر دعمها. حاول تعديل إعدادات الدعامات أو إعادة توجيه الكائن."
+msgstr "تم اكتشاف بروزات غير مدعومة.\\nيحتوي النموذج \"%1%\" على %2% منطقة (مناطق) بروز تعذّر دعمها. حاول تعديل إعدادات الدعامات أو إعادة توجيه القطعة."
 
 msgid "Slicing mesh"
 msgstr "جارٍ تقطيع الشبكة"
@@ -4138,15 +4138,15 @@ msgstr "لا يسري تعويض الانكماش على النماذج المل
 msgid ""
 "An object's XY size compensation will not be used because it is also color-painted.\n"
 "XY Size compensation can not be combined with color-painting."
-msgstr "لن يُستخدم تعويض الحجم في المحورين XY للكائن لأنه ملوّن أيضاً.\\nلا يمكن الجمع بين تعويض الحجم في المحورين XY والتلوين."
+msgstr "لن يُستخدم تعويض الحجم في المحورين XY للقطعة لأنها ملوّنة أيضاً.\nلا يمكن الجمع بين تعويض الحجم في المحورين XY والتلوين."
 
 msgid ""
 "An object has enabled XY Size compensation which will not be used because it is also fuzzy skin painted.\n"
 "XY Size compensation cannot be combined with fuzzy skin painting."
-msgstr "يحتوي الكائن على تعويض الحجم في المحورين XY مُفعّل ولكنه لن يُستخدم لأنه مطليّ أيضاً بميزة الملمس الزغبي.\\nلا يمكن الجمع بين تعويض الحجم في المحورين XY والطلاء بالملمس الزغبي."
+msgstr "تحتوي القطعة على تعويض الحجم في المحورين XY مُفعّل ولكنه لن يُستخدم لأنها مطليّة أيضاً بميزة الملمس الزغبي.\nلا يمكن الجمع بين تعويض الحجم في المحورين XY والطلاء بالملمس الزغبي."
 
 msgid "Object name"
-msgstr "اسم الكائن"
+msgstr "اسم القطعة"
 
 msgid "Hollowing"
 msgstr "التجويف"
@@ -4158,10 +4158,10 @@ msgid "Cannot proceed without support points! Add support points or disable supp
 msgstr "لا يمكن المتابعة بدون نقاط دعم! أضف نقاط دعم أو عطّل توليد الدعامات."
 
 msgid "Elevation is too low for object. Use the \"Pad around object\" feature to print the object without elevation."
-msgstr "الارتفاع منخفض جداً للكائن. استخدم ميزة \"وسادة حول الكائن\" لطباعة الكائن دون رفع."
+msgstr "الارتفاع منخفض جداً للقطعة. استخدم ميزة \"وسادة حول القطعة\" لطباعة القطعة دون رفع."
 
 msgid "The endings of the support pillars will be deployed on the gap between the object and the pad. 'Support base safety distance' has to be greater than the 'Pad object gap' parameter to avoid this."
-msgstr "ستُوضع نهايات أعمدة الدعامات في الفجوة بين الكائن والوسادة. يجب أن تكون قيمة 'مسافة الأمان لقاعدة الدعامات' أكبر من معامل 'فجوة الكائن عن الوسادة' لتجنب ذلك."
+msgstr "ستُوضع نهايات أعمدة الدعامات في الفجوة بين القطعة والوسادة. يجب أن تكون قيمة 'مسافة الأمان لقاعدة الدعامات' أكبر من معامل 'فجوة القطعة عن الوسادة' لتجنب ذلك."
 
 msgid "Exposition time is out of printer profile bounds."
 msgstr "زمن التعريض خارج حدود ملف تعريف الطابعة."
@@ -4209,7 +4209,7 @@ msgid "No pad can be generated for this model with the current configuration"
 msgstr "لا يمكن توليد وسادة لهذا النموذج بالتكوين الحالي"
 
 msgid "There are unprintable objects. Try to adjust support settings to make the objects printable."
-msgstr "توجد كائنات غير قابلة للطباعة. حاول تعديل إعدادات الدعامات لجعل الكائنات قابلة للطباعة."
+msgstr "توجد قطع غير قابلة للطباعة. حاول تعديل إعدادات الدعامات لجعل القطع قابلة للطباعة."
 
 msgid "Error in zip archive"
 msgstr "خطأ في أرشيف ZIP"
@@ -6153,7 +6153,7 @@ msgstr "هل تريد التبديل إلى النمط المستقيم (Rectili
 msgid ""
 "While printing by Object, the extruder may collide skirt.\n"
 "Thus, reset the skirt layer to 1 to avoid that."
-msgstr "أثناء الطباعة حسب الكائن، قد يصطدم الباثق بالمحيط (Skirt).\\nلذلك، تمت إعادة تعيين طبقات المحيط إلى 1 لتجنب ذلك."
+msgstr "أثناء الطباعة حسب القطعة، قد يصطدم الباثق بالمحيط (Skirt).\\nلذلك، تمت إعادة تعيين طبقات المحيط إلى 1 لتجنب ذلك."
 
 #, no-c-format, no-boost-format
 msgid ""
@@ -8784,7 +8784,7 @@ msgid "Tool"
 msgstr "الأداة"
 
 msgid "Objects"
-msgstr "الكائنات"
+msgstr "القطع"
 
 msgid "Layer Time"
 msgstr "زمن الطبقة"
@@ -8799,7 +8799,7 @@ msgid "Thermal Index (mean)"
 msgstr "المؤشر الحراري (المتوسط)"
 
 msgid "Object"
-msgstr "الكائن"
+msgstr "القطعة"
 
 msgid "Copy"
 msgstr "نسخ"
@@ -9054,14 +9054,14 @@ msgid ""
 "An object is placed in the left/right nozzle-only area or exceeds the printable height of the left nozzle.\n"
 "Please ensure the filaments used by this object are not arranged to other nozzles."
 msgstr ""
-"تم وضع كائن في المنطقة المخصصة للفوهة اليسرى/اليمنى فقط أو أنه يتجاوز الارتفاع القابل للطباعة للفوهة اليسرى.\n"
-"يرجى التأكد من عدم تعيين خيوط الطباعة المستخدمة لهذا الكائن إلى فوهات أخرى."
+"تم وضع قطعة في المنطقة المخصصة للفوهة اليسرى/اليمنى فقط أو أنها تتجاوز الارتفاع القابل للطباعة للفوهة اليسرى.\n"
+"يرجى التأكد من عدم تعيين خيوط الطباعة المستخدمة لهذه القطعة إلى فوهات أخرى."
 
 msgid ""
 "An object is laid over the boundary of plate or exceeds the height limit.\n"
 "Please solve the problem by moving it totally on or off the plate, and confirming that the height is within the build volume."
 msgstr ""
-"يتجاوز أحد الكائنات حدود اللوح أو يتجاوز حد الارتفاع.\n"
+"يتجاوز إحدى القطع حدود اللوح أو يتجاوز حد الارتفاع.\n"
 "يرجى حل المشكلة بتحريكه بالكامل إلى داخل اللوح أو خارجه، والتأكد من أن الارتفاع ضمن حجم البناء."
 
 msgid "Variable layer height"
@@ -9119,7 +9119,7 @@ msgid "Left mouse button"
 msgstr "زر الفأرة الأيسر"
 
 msgid "object selection"
-msgstr "تحديد الكائن"
+msgstr "تحديد القطعة"
 
 msgid "part selection"
 msgstr "تحديد الجزء"
@@ -9128,11 +9128,11 @@ msgid "number keys"
 msgstr "مفاتيح الأرقام"
 
 msgid "number keys can quickly change the color of objects"
-msgstr "يمكن لمفاتيح الأرقام تغيير لون الكائنات بسرعة"
+msgstr "يمكن لمفاتيح الأرقام تغيير لون القطع بسرعة"
 
 msgid ""
 "Following objects are laid over the boundary of plate or exceeds the height limit:\n"
-msgstr "الكائنات التالية تتجاوز حدود اللوح أو تتجاوز حد الارتفاع:"
+msgstr "القطع التالية تتجاوز حدود اللوح أو تتجاوز حد الارتفاع:"
 
 msgid ""
 "Please solve the problem by moving it totally on or off the plate, and confirming that the height is within the build volume.\n"
@@ -9154,10 +9154,10 @@ msgid "Unnamed"
 msgstr "غير مسمى"
 
 msgid "Unprintable object"
-msgstr "كائن غير قابل للطباعة"
+msgstr "قطعة غير قابلة للطباعة"
 
 msgid "Mirror Object"
-msgstr "عكس الكائن"
+msgstr "عكس القطعة"
 
 msgid "Tool Move"
 msgstr "أداة التحريك"
@@ -9166,7 +9166,7 @@ msgid "Tool Rotate"
 msgstr "أداة التدوير"
 
 msgid "Move Object"
-msgstr "تحريك الكائن"
+msgstr "تحريك القطعة"
 
 msgid "Auto Orientation options"
 msgstr "خيارات التوجيه التلقائي"
@@ -9225,19 +9225,19 @@ msgid "Auto orient"
 msgstr "توجيه تلقائي"
 
 msgid "Arrange all objects"
-msgstr "ترتيب جميع الكائنات"
+msgstr "ترتيب جميع القطع"
 
 msgid "Arrange objects on selected plates"
-msgstr "ترتيب الكائنات على الألواح المحددة"
+msgstr "ترتيب القطع على الألواح المحددة"
 
 msgid "Please select single object."
-msgstr "يرجى تحديد كائن واحد."
+msgstr "يرجى تحديد قطعة واحدة."
 
 msgid "Split to objects"
-msgstr "تقسيم إلى كائنات"
+msgstr "تقسيم إلى قطع"
 
 msgid "And it is valid when there are at least two parts in object or stl has at least two meshes."
-msgstr "ويكون متاحًا عندما يحتوي الكائن على جزأين على الأقل أو عندما يحتوي ملف STL على شبكتين على الأقل."
+msgstr "ويكون متاحًا عندما تحتوي القطعة على جزأين على الأقل أو عندما يحتوي ملف STL على شبكتين على الأقل."
 
 msgid "Split to parts"
 msgstr "تقسيم إلى أجزاء"
@@ -9315,7 +9315,7 @@ msgid "Fit camera"
 msgstr "ملاءمة الكاميرا"
 
 msgid "Fit camera to scene or selected object."
-msgstr "ملاءمة الكاميرا مع المشهد أو الكائن المحدد."
+msgstr "ملاءمة الكاميرا مع المشهد أو القطعة المحددة."
 
 msgid "Auto recommend camera angle(Only works when the assembly step function is active)"
 msgstr "توصية تلقائية بزاوية الكاميرا (تعمل فقط عند تفعيل وظيفة خطوات التجميع)"
@@ -9360,7 +9360,7 @@ msgid "Size:"
 msgstr "المقاس:"
 
 msgid "Isolated objects detected"
-msgstr "تم اكتشاف كائنات معزولة"
+msgstr "تم اكتشاف قطع معزولة"
 
 msgid "Click to move them closer to the main body."
 msgstr "انقر لتقريبها من الجسم الرئيسي."
@@ -9376,10 +9376,10 @@ msgstr "إعادة التعيين إلى نقطة الأصل"
 
 #, possible-c-format, possible-boost-format
 msgid "Conflicts of gcode paths have been found at layer %d. Please separate the conflicted objects farther (%s <-> %s)."
-msgstr "تم العثور على تعارضات في مسارات G-code عند الطبقة %d. يرجى إبعاد الكائنات المتعارضة عن بعضها أكثر (%s <-> %s)."
+msgstr "تم العثور على تعارضات في مسارات G-code عند الطبقة %d. يرجى إبعاد القطع المتعارضة عن بعضها أكثر (%s <-> %s)."
 
 msgid "An object is layed over the boundary of plate."
-msgstr "يوجد كائن يتجاوز حدود اللوح."
+msgstr "توجد قطعة تتجاوز حدود اللوح."
 
 msgid "A G-code path goes beyond the max print height."
 msgstr "يتجاوز مسار G-code الحد الأقصى لارتفاع الطباعة."
@@ -9413,7 +9413,7 @@ msgid "Open wiki for more information."
 msgstr "افتح الويكي لمزيد من المعلومات."
 
 msgid "Only the object being edited is visible."
-msgstr "الكائن قيد التحرير فقط هو المرئي."
+msgstr "القطعة قيد التحرير فقط هي المرئية."
 
 #, possible-c-format, possible-boost-format
 msgid "filaments %s cannot be printed directly on the surface of this plate."
@@ -9435,7 +9435,7 @@ msgid "The prime tower extends beyond the plate boundary."
 msgstr "يمتد برج التمهيد خارج حدود اللوح."
 
 msgid "All objects on the plate are unprintable, please check the printable settings in the object list."
-msgstr "جميع الكائنات على اللوح غير قابلة للطباعة، يرجى التحقق من إعدادات القابلية للطباعة في قائمة الكائنات."
+msgstr "جميع القطع على اللوح غير قابلة للطباعة، يرجى التحقق من إعدادات القابلية للطباعة في قائمة القطع."
 
 msgid "Partial flushing volume set to 0. Multi-color printing may cause color mixing in models. Please redjust flushing settings."
 msgstr "تم ضبط جزء من حجم التفريغ على 0. قد تسبب الطباعة متعددة الألوان اختلاط الألوان في النماذج. يرجى إعادة ضبط إعدادات التفريغ."
@@ -9743,7 +9743,7 @@ msgid "Add to Existing Step"
 msgstr "إضافة إلى خطوة موجودة"
 
 msgid "Delete the selected object"
-msgstr "حذف الكائن المحدد"
+msgstr "حذف القطعة المحددة"
 
 msgid "Delete all cutter"
 msgstr "حذف جميع القواطع"
@@ -9830,10 +9830,10 @@ msgid "Change part type"
 msgstr "تغيير نوع الجزء"
 
 msgid "Set as an individual object"
-msgstr "تعيين ككائن منفرد"
+msgstr "تعيين كقطعة منفردة"
 
 msgid "Set as individual objects"
-msgstr "تعيين ككائنات منفردة"
+msgstr "تعيين كقطع منفردة"
 
 msgid "Printable"
 msgstr "قابل للطباعة"
@@ -9876,7 +9876,7 @@ msgid "Scale to print volume"
 msgstr "تغيير الحجم ليناسب حجم الطباعة"
 
 msgid "Scale the selected object to fit the print volume"
-msgstr "تغيير حجم الكائن المحدد ليناسب حجم الطباعة"
+msgstr "تغيير حجم القطعة المحددة ليناسب حجم الطباعة"
 
 msgid "Flush Options"
 msgstr "خيارات التفريغ"
@@ -9900,10 +9900,10 @@ msgid "Merge"
 msgstr "دمج"
 
 msgid "Assemble the selected objects to an object with multiple parts"
-msgstr "تجميع الكائنات المحددة في كائن واحد متعدد الأجزاء"
+msgstr "تجميع القطع المحددة في قطعة واحدة متعددة الأجزاء"
 
 msgid "Assemble the selected objects to an object with single part"
-msgstr "تجميع الكائنات المحددة في كائن واحد بجزء واحد"
+msgstr "تجميع القطع المحددة في قطعة واحدة بجزء واحد"
 
 msgid "Mesh boolean"
 msgstr "عمليات الشبكة المنطقية"
@@ -9940,7 +9940,7 @@ msgid "Mirror"
 msgstr "عكس"
 
 msgid "Mirror object"
-msgstr "عكس الكائن"
+msgstr "عكس القطعة"
 
 msgid "Invalidate cut info"
 msgstr "إبطال معلومات القص"
@@ -9955,28 +9955,28 @@ msgid "Add a new plate"
 msgstr "إضافة لوح طباعة جديد"
 
 msgid "To objects"
-msgstr "إلى كائنات"
+msgstr "إلى قطع"
 
 msgid "Split the selected object into multiple objects"
-msgstr "تقسيم الكائن المحدد إلى عدة كائنات"
+msgstr "تقسيم القطعة المحددة إلى عدة قطع"
 
 msgid "To parts"
 msgstr "إلى أجزاء"
 
 msgid "Split the selected object into multiple parts"
-msgstr "تقسيم الكائن المحدد إلى عدة أجزاء"
+msgstr "تقسيم القطعة المحددة إلى عدة أجزاء"
 
 msgid "Split"
 msgstr "تقسيم"
 
 msgid "Split the selected object"
-msgstr "تقسيم الكائن المحدد"
+msgstr "تقسيم القطعة المحددة"
 
 msgid "Auto orientation"
 msgstr "توجيه تلقائي"
 
 msgid "Auto orient the object to improve print quality."
-msgstr "توجيه الكائن تلقائيًا لتحسين جودة الطباعة."
+msgstr "توجيه القطعة تلقائيًا لتحسين جودة الطباعة."
 
 msgid "Delete this filament"
 msgstr "حذف خيط الطباعة هذا"
@@ -9985,13 +9985,13 @@ msgid "Merge with"
 msgstr "دمج مع"
 
 msgid "select all objects on current plate"
-msgstr "تحديد جميع الكائنات على اللوح الحالي"
+msgstr "تحديد جميع القطع على اللوح الحالي"
 
 msgid "Delete All"
 msgstr "حذف الكل"
 
 msgid "delete all objects on current plate"
-msgstr "حذف جميع الكائنات على اللوح الحالي"
+msgstr "حذف جميع القطع على اللوح الحالي"
 
 msgid "arrange current plate"
 msgstr "ترتيب اللوح الحالي"
@@ -10006,13 +10006,13 @@ msgid "Expand all"
 msgstr "توسيع الكل"
 
 msgid "Expand all objects on this plate"
-msgstr "توسيع جميع الكائنات على هذا اللوح"
+msgstr "توسيع جميع القطع على هذا اللوح"
 
 msgid "Collapse all"
 msgstr "طي الكل"
 
 msgid "Collapse all objects on this plate"
-msgstr "طي جميع الكائنات على هذا اللوح"
+msgstr "طي جميع القطع على هذا اللوح"
 
 msgid "Delete Plate"
 msgstr "حذف اللوح"
@@ -10024,7 +10024,7 @@ msgid "Move Plate"
 msgstr "نقل اللوح"
 
 msgid "Split the selected objects into multiple objects"
-msgstr "تقسيم الكائنات المحددة إلى عدة كائنات"
+msgstr "تقسيم القطع المحددة إلى عدة قطع"
 
 msgid "Clone"
 msgstr "استنساخ"
@@ -10081,10 +10081,10 @@ msgid "Align/Distribute"
 msgstr "محاذاة/توزيع"
 
 msgid "Align and distribute objects"
-msgstr "محاذاة الكائنات وتوزيعها"
+msgstr "محاذاة القطع وتوزيعها"
 
 msgid "Split as New Object"
-msgstr "تقسيم ككائن جديد"
+msgstr "تقسيم كقطعة جديدة"
 
 msgid "Edit Process Settings"
 msgstr "تعديل إعدادات العملية"
@@ -10096,7 +10096,7 @@ msgid "Paste Process Settings"
 msgstr "لصق إعدادات العملية"
 
 msgid "Edit print parameters for a single object"
-msgstr "تعديل معاملات الطباعة لكائن واحد"
+msgstr "تعديل معاملات الطباعة لقطعة واحدة"
 
 msgid "Change Filament"
 msgstr "تغيير خيط الطباعة"
@@ -10114,13 +10114,13 @@ msgid "Fill bed with copies"
 msgstr "ملء سطح الطباعة بالنسخ"
 
 msgid "Fill the remaining area of bed with copies of the selected object"
-msgstr "ملء المساحة المتبقية من سطح الطباعة بنسخ من الكائن المحدد"
+msgstr "ملء المساحة المتبقية من سطح الطباعة بنسخ من القطعة المحددة"
 
 msgid "Show Labels by Layer"
 msgstr "إظهار التسميات حسب الطبقة"
 
 msgid "Show Labels by Object"
-msgstr "إظهار التسميات حسب الكائن"
+msgstr "إظهار التسميات حسب القطعة"
 
 msgid "Edit Plate Name"
 msgstr "تعديل اسم اللوح"
@@ -10192,31 +10192,31 @@ msgstr[4] "معلومة: %1$d حافةً مفتوحة"
 msgstr[5] "معلومة: %1$d حافة مفتوحة"
 
 msgid "Right click the icon to fix model object"
-msgstr "انقر بزر الفأرة الأيمن على الأيقونة لإصلاح كائن النموذج"
+msgstr "انقر بزر الفأرة الأيمن على الأيقونة لإصلاح قطعة النموذج"
 
 msgid "Right button click the icon to drop the object settings"
-msgstr "انقر بزر الفأرة الأيمن على الأيقونة لإزالة إعدادات الكائن"
+msgstr "انقر بزر الفأرة الأيمن على الأيقونة لإزالة إعدادات القطعة"
 
 msgid "Click the icon to reset all settings of the object"
-msgstr "انقر على الأيقونة لإعادة تعيين جميع إعدادات الكائن"
+msgstr "انقر على الأيقونة لإعادة تعيين جميع إعدادات القطعة"
 
 msgid "Right button click the icon to drop the object printable property"
-msgstr "انقر بزر الفأرة الأيمن على الأيقونة لإزالة خاصية قابلية الطباعة للكائن"
+msgstr "انقر بزر الفأرة الأيمن على الأيقونة لإزالة خاصية قابلية الطباعة للقطعة"
 
 msgid "Click the icon to toggle printable property of the object"
-msgstr "انقر على الأيقونة لتبديل خاصية قابلية الطباعة للكائن"
+msgstr "انقر على الأيقونة لتبديل خاصية قابلية الطباعة للقطعة"
 
 msgid "Click the icon to edit support painting of the object"
-msgstr "انقر على الأيقونة لتعديل تلوين الدعامات للكائن"
+msgstr "انقر على الأيقونة لتعديل تلوين الدعامات للقطعة"
 
 msgid "Click the icon to edit fuzzy skin painting of the object"
-msgstr "انقر على الأيقونة لتعديل تلوين السطح الوبري للكائن"
+msgstr "انقر على الأيقونة لتعديل تلوين السطح الوبري للقطعة"
 
 msgid "Click the icon to edit color painting of the object"
-msgstr "انقر على الأيقونة لتعديل تلوين ألوان الكائن"
+msgstr "انقر على الأيقونة لتعديل تلوين ألوان القطعة"
 
 msgid "Click the icon to shift this object to the bed"
-msgstr "انقر على الأيقونة لنقل هذا الكائن إلى سطح الطباعة"
+msgstr "انقر على الأيقونة لنقل هذه القطعة إلى سطح الطباعة"
 
 msgid "Loading file"
 msgstr "جارٍ تحميل الملف"
@@ -10234,25 +10234,25 @@ msgid "Add Modifier"
 msgstr "إضافة معدِّل"
 
 msgid "Switch to per-object setting mode to edit modifier settings."
-msgstr "بدِّل إلى وضع الإعدادات لكل كائن لتعديل إعدادات المعدِّل."
+msgstr "بدِّل إلى وضع الإعدادات لكل قطعة لتعديل إعدادات المعدِّل."
 
 msgid "New Object"
-msgstr "كائن جديد"
+msgstr "قطعة جديدة"
 
 msgid "Switch to per-object setting mode to edit process settings of selected objects."
-msgstr "بدِّل إلى وضع الإعدادات لكل كائن لتعديل إعدادات العملية للكائنات المحددة."
+msgstr "بدِّل إلى وضع الإعدادات لكل قطعة لتعديل إعدادات العملية للقطع المحددة."
 
 msgid "Delete connector from object which is a part of cut"
-msgstr "حذف الموصل من كائن يُعد جزءًا من قص"
+msgstr "حذف الموصل من قطعة تُعد جزءًا من قص"
 
 msgid "Delete solid part from object which is a part of cut"
-msgstr "حذف الجزء الصلب من كائن يُعد جزءًا من قص"
+msgstr "حذف الجزء الصلب من قطعة تُعد جزءًا من قص"
 
 msgid "Delete negative volume from object which is a part of cut"
-msgstr "حذف الحجم السالب من كائن يُعد جزءًا من قص"
+msgstr "حذف الحجم السالب من قطعة تُعد جزءًا من قص"
 
 msgid "To save cut correspondence you can delete all connectors from all related objects."
-msgstr "لحفظ ترابط القص يمكنك حذف جميع الموصلات من كافة الكائنات ذات الصلة."
+msgstr "لحفظ ترابط القص يمكنك حذف جميع الموصلات من كافة القطع ذات الصلة."
 
 msgid ""
 "This action will break a cut correspondence.\n"
@@ -10265,19 +10265,19 @@ msgid "Delete all connectors"
 msgstr "حذف جميع الموصلات"
 
 msgid "The target object contains only one part and can not be split."
-msgstr "يحتوي الكائن الهدف على جزء واحد فقط ولا يمكن تقسيمه."
+msgstr "تحتوي القطعة الهدف على جزء واحد فقط ولا يمكن تقسيمها."
 
 msgid "Cut Connectors information"
 msgstr "معلومات موصلات القص"
 
 msgid "Object manipulation"
-msgstr "معالجة الكائن"
+msgstr "معالجة القطعة"
 
 msgid "Group manipulation"
 msgstr "معالجة المجموعة"
 
 msgid "Object Settings to modify"
-msgstr "إعدادات الكائن للتعديل"
+msgstr "إعدادات القطعة للتعديل"
 
 msgid "Part Settings to modify"
 msgstr "إعدادات الجزء للتعديل"
@@ -10304,16 +10304,16 @@ msgid "Selection conflicts"
 msgstr "تعارضات التحديد"
 
 msgid "If the first selected item is an object, the second one should also be an object."
-msgstr "إذا كان العنصر المحدد الأول كائنًا، فيجب أن يكون العنصر الثاني كائنًا أيضًا."
+msgstr "إذا كان العنصر المحدد الأول قطعةً، فيجب أن يكون العنصر الثاني قطعةً أيضًا."
 
 msgid "If the first selected item is a part, the second one should be part of the same object."
-msgstr "إذا كان العنصر المحدد الأول جزءًا، فيجب أن يكون العنصر الثاني جزءًا من الكائن نفسه."
+msgstr "إذا كان العنصر المحدد الأول جزءًا، فيجب أن يكون العنصر الثاني جزءًا من القطعة نفسه."
 
 msgid "Choose part type"
 msgstr "اختر نوع الجزء"
 
 msgid "The type of the last solid object part is not to be changed."
-msgstr "لا يمكن تغيير نوع آخر جزء صلب في الكائن."
+msgstr "لا يمكن تغيير نوع آخر جزء صلب في القطعة."
 
 msgid "Enter new name"
 msgstr "أدخل اسمًا جديدًا"
@@ -10323,28 +10323,28 @@ msgstr "إعادة التسمية"
 
 #, possible-c-format, possible-boost-format
 msgid "Repair object: %s"
-msgstr "إصلاح الكائن: %s"
+msgstr "إصلاح القطعة: %s"
 
 msgid "Repairing model object"
-msgstr "جارٍ إصلاح كائن النموذج"
+msgstr "جارٍ إصلاح قطعة النموذج"
 
 msgid "Following model object has been repaired"
 msgid_plural "Following model objects have been repaired"
-msgstr[0] "تم إصلاح كائن النموذج التالي"
-msgstr[1] "تم إصلاح كائن النموذج التالي"
-msgstr[2] "تم إصلاح كائني النموذج التاليين"
-msgstr[3] "تم إصلاح كائنات النموذج التالية"
-msgstr[4] "تم إصلاح كائنات النموذج التالية"
-msgstr[5] "تم إصلاح كائنات النموذج التالية"
+msgstr[0] "تم إصلاح قطعة النموذج التالية"
+msgstr[1] "تم إصلاح قطعة النموذج التالية"
+msgstr[2] "تم إصلاح قطعتي النموذج التاليتين"
+msgstr[3] "تم إصلاح قطع النموذج التالية"
+msgstr[4] "تم إصلاح قطع النموذج التالية"
+msgstr[5] "تم إصلاح قطع النموذج التالية"
 
 msgid "Failed to repair the following model object"
 msgid_plural "Failed to repair the following model object"
-msgstr[0] "فشل إصلاح كائن النموذج التالي"
-msgstr[1] "فشل إصلاح كائن النموذج التالي"
-msgstr[2] "فشل إصلاح كائني النموذج التاليين"
-msgstr[3] "فشل إصلاح كائنات النموذج التالية"
-msgstr[4] "فشل إصلاح كائنات النموذج التالية"
-msgstr[5] "فشل إصلاح كائنات النموذج التالية"
+msgstr[0] "فشل إصلاح قطعة النموذج التالية"
+msgstr[1] "فشل إصلاح قطعة النموذج التالية"
+msgstr[2] "فشل إصلاح قطعتي النموذج التاليتين"
+msgstr[3] "فشل إصلاح قطع النموذج التالية"
+msgstr[4] "فشل إصلاح قطع النموذج التالية"
+msgstr[5] "فشل إصلاح قطع النموذج التالية"
 
 msgid "Repairing was canceled"
 msgstr "تم إلغاء الإصلاح"
@@ -10388,7 +10388,7 @@ msgid "Brim"
 msgstr "الحافة (Brim)"
 
 msgid "Object/Part Setting"
-msgstr "إعداد الكائن/الجزء"
+msgstr "إعداد القطعة/الجزء"
 
 msgid "Reset parameter"
 msgstr "إعادة تعيين المعامل"
@@ -10452,7 +10452,7 @@ msgid "Cut"
 msgstr "قص"
 
 msgid "Cutting model object"
-msgstr "قص كائن النموذج"
+msgstr "قص قطعة النموذج"
 
 msgid "Open edges may be caused by the cut tool, do you want to fix it now?"
 msgstr "قد تتسبب أداة القص في ظهور حواف مفتوحة، هل تريد إصلاحها الآن؟"
@@ -10596,10 +10596,10 @@ msgid "connectors are out of cut contour"
 msgstr "موصلات خارج محيط القص"
 
 msgid "connector is out of object"
-msgstr "الموصل خارج الكائن"
+msgstr "الموصل خارج القطعة"
 
 msgid "connectors are out of object"
-msgstr "موصلات خارج الكائن"
+msgstr "موصلات خارج القطعة"
 
 msgid "Some connectors are overlapped"
 msgstr "بعض الموصلات متداخلة"
@@ -10646,7 +10646,7 @@ msgid ""
 "It is recommended to assemble the objects first,\n"
 "because the objects is restriced to bed \n"
 "and only parts can be lifted."
-msgstr "يوصى بتجميع الكائنات أولاً،\\nلأن الكائنات مقيدة بسطح الطباعة\\nويمكن رفع الأجزاء فقط."
+msgstr "يوصى بتجميع القطع أولاً،\\nلأن القطع مقيدة بسطح الطباعة\\nويمكن رفع الأجزاء فقط."
 
 msgid "Entering Assembly gizmo"
 msgstr "الدخول إلى أداة التجميع"
@@ -10691,7 +10691,7 @@ msgid "Warning: The brim type is not set to \"painted\",the brim ears will not t
 msgstr "تحذير: نوع الحافة غير مضبوط على \"مرسومة\"، ولن تسري آذان الحافة!"
 
 msgid "Set the brim type of this object to \"painted\""
-msgstr "اضبط نوع الحافة لهذا الكائن على \"مرسومة\""
+msgstr "اضبط نوع الحافة لهذه القطعة على \"مرسومة\""
 
 msgid " invalid brim ears"
 msgstr "آذان حافة غير صالحة"
@@ -10812,7 +10812,7 @@ msgid "Remove fuzzy skin"
 msgstr "إزالة الملمس الخشن"
 
 msgid "Hollow this object"
-msgstr "تفريغ هذا الكائن"
+msgstr "تفريغ هذه القطعة"
 
 msgid "Preview hollowed and drilled model"
 msgstr "معاينة النموذج المفرغ والمثقوب"
@@ -10887,10 +10887,10 @@ msgid "Measure"
 msgstr "قياس"
 
 msgid "Please confirm explosion ratio = 1,and please select at least one object"
-msgstr "يرجى التأكد من أن نسبة التفكيك = 1، ويرجى تحديد كائن واحد على الأقل"
+msgstr "يرجى التأكد من أن نسبة التفكيك = 1، ويرجى تحديد قطعة واحدة على الأقل"
 
 msgid "Please select at least one object."
-msgstr "يرجى تحديد كائن واحد على الأقل."
+msgstr "يرجى تحديد قطعة واحدة على الأقل."
 
 msgid "Edit to scale"
 msgstr "تحرير لتغيير الحجم"
@@ -10911,12 +10911,12 @@ msgstr "(متحرك)"
 msgid ""
 "Select 2 faces on objects and \n"
 " make objects assemble together."
-msgstr "حدد وجهين على الكائنات \\n لتجميع الكائنات معًا."
+msgstr "حدد وجهين على القطع \\n لتجميع القطع معًا."
 
 msgid ""
 "Select 2 points or circles on objects and \n"
 " specify distance between them."
-msgstr "حدد نقطتين أو دائرتين على الكائنات \\n وحدد المسافة بينهما."
+msgstr "حدد نقطتين أو دائرتين على القطع \\n وحدد المسافة بينهما."
 
 msgid "Face"
 msgstr "وجه"
@@ -10981,7 +10981,7 @@ msgid "Flip by Face 2"
 msgstr "قلب حسب الوجه 2"
 
 msgid "Rotate the object on selected Face 2 around the perpendicular line of the selected plane"
-msgstr "تدوير الكائن على الوجه 2 المحدد حول الخط العمودي للمستوى المحدد"
+msgstr "تدوير القطعة على الوجه 2 المحدد حول الخط العمودي للمستوى المحدد"
 
 msgid "Entering Measure gizmo"
 msgstr "الدخول إلى أداة القياس"
@@ -11008,16 +11008,16 @@ msgid "Difference operation requires at least one volume in both A and B lists."
 msgstr "تتطلب عملية الطرح حجمًا واحدًا على الأقل في كل من القائمتين A وB."
 
 msgid "Union operation requires at least two objects."
-msgstr "تتطلب عملية الاتحاد كائنين على الأقل."
+msgstr "تتطلب عملية الاتحاد قطعتين على الأقل."
 
 msgid "Intersection operation requires at least two objects."
-msgstr "تتطلب عملية التقاطع كائنين على الأقل."
+msgstr "تتطلب عملية التقاطع قطعتين على الأقل."
 
 msgid "Difference operation requires at least one object in both A and B lists."
-msgstr "تتطلب عملية الطرح كائنًا واحدًا على الأقل في كل من القائمتين A وB."
+msgstr "تتطلب عملية الطرح قطعةً واحدة على الأقل في كل من القائمتين A وB."
 
 msgid "Failed to group parts by object. Please check for self-intersections, non-manifold geometry, or open meshes."
-msgstr "فشل تجميع الأجزاء حسب الكائن. يرجى التحقق من التقاطعات الذاتية أو الهندسة غير المتشعبة أو الشبكات المفتوحة."
+msgstr "فشل تجميع الأجزاء حسب القطعة. يرجى التحقق من التقاطعات الذاتية أو الهندسة غير المتشعبة أو الشبكات المفتوحة."
 
 msgid "No overlapping region found. Boolean intersection failed."
 msgstr "لم يتم العثور على منطقة متداخلة. فشل التقاطع البولياني."
@@ -11029,10 +11029,10 @@ msgid "Mesh Boolean"
 msgstr "العمليات البوليانية للشبكة"
 
 msgid "- Object mode: Please select at least two objects."
-msgstr "- وضع الكائن: يرجى تحديد كائنين على الأقل."
+msgstr "- وضع القطعة: يرجى تحديد قطعتين على الأقل."
 
 msgid "- Part mode: Please select one object with at least two meshes."
-msgstr "- وضع الجزء: يرجى تحديد كائن واحد يحتوي على شبكتين على الأقل."
+msgstr "- وضع الجزء: يرجى تحديد قطعة واحدة تحتوي على شبكتين على الأقل."
 
 msgid "Another mesh boolean operation is running. Please try again after it finishes."
 msgstr "توجد عملية بوليانية أخرى للشبكة قيد التشغيل. يرجى المحاولة مرة أخرى بعد انتهائها."
@@ -11329,10 +11329,10 @@ msgid "Join"
 msgstr "دمج"
 
 msgid "Click to change text into object part."
-msgstr "انقر لتحويل النص إلى جزء من الكائن."
+msgstr "انقر لتحويل النص إلى جزء من القطعة."
 
 msgid "You can't change a type of the last solid part of the object."
-msgstr "لا يمكنك تغيير نوع آخر جزء صلب في الكائن."
+msgstr "لا يمكنك تغيير نوع آخر جزء صلب في القطعة."
 
 msgctxt "EmbossOperation"
 msgid "Cut"
@@ -11638,7 +11638,7 @@ msgstr "عمق التضمين"
 
 #. TRN - Input label. Be short as possible
 msgid "Boldness"
-msgstr "الثخانة"
+msgstr "العرض"
 
 msgid "Skew"
 msgstr "الإمالة"
@@ -11782,7 +11782,7 @@ msgid "Keep holding down Ctrl"
 msgstr "استمر في الضغط على Ctrl"
 
 msgid "Select multiple objects"
-msgstr "تحديد كائنات متعددة"
+msgstr "تحديد قطع متعددة"
 
 msgid "Keep holding down Alt"
 msgstr "استمر في الضغط على Alt"
@@ -11803,7 +11803,7 @@ msgid "Scale ratios"
 msgstr "نسب تغيير الحجم"
 
 msgid "Object Operations"
-msgstr "عمليات الكائن"
+msgstr "عمليات القطعة"
 
 msgid "Volume Operations"
 msgstr "عمليات الحجم"
@@ -11830,7 +11830,7 @@ msgid "World coordinates"
 msgstr "إحداثيات العالم"
 
 msgid "Object coordinates"
-msgstr "إحداثيات الكائن"
+msgstr "إحداثيات القطعة"
 
 msgid "Translate(Relative)"
 msgstr "إزاحة (نسبية)"
@@ -11839,10 +11839,10 @@ msgid "Align"
 msgstr "محاذاة"
 
 msgid "Align objects"
-msgstr "محاذاة الكائنات"
+msgstr "محاذاة القطع"
 
 msgid "Align Object"
-msgstr "محاذاة الكائن"
+msgstr "محاذاة القطعة"
 
 msgid "Align Plate"
 msgstr "محاذاة اللوح"
@@ -11851,11 +11851,11 @@ msgid ""
 "Ctrl+left-click:select multiple objects.\n"
 "Alt+left-click:select multiple parts."
 msgstr ""
-"Ctrl+نقر يسار: تحديد كائنات متعددة.\n"
+"Ctrl+نقر يسار: تحديد قطع متعددة.\n"
 "Alt+نقر يسار: تحديد أجزاء متعددة."
 
 msgid "Please select at least 3 parts or objects"
-msgstr "يُرجى تحديد 3 أجزاء أو كائنات على الأقل"
+msgstr "يُرجى تحديد 3 أجزاء أو قطع على الأقل"
 
 msgid "Reset current rotation to the value when open the rotation tool."
 msgstr "إعادة تعيين التدوير الحالي إلى القيمة عند فتح أداة التدوير."
@@ -12550,10 +12550,10 @@ msgstr "توصية المعاملات"
 msgid ""
 "All the selected objects are on the locked plate,\n"
 "We can not do auto-arrange on these objects."
-msgstr "جميع الكائنات المحددة موجودة على اللوح المقفل،\\nلا يمكن تنفيذ الترتيب التلقائي على هذه الكائنات."
+msgstr "جميع القطع المحددة موجودة على اللوح المقفل،\\nلا يمكن تنفيذ الترتيب التلقائي على هذه القطع."
 
 msgid "No arrangeable objects are selected."
-msgstr "لم يتم تحديد أي كائنات قابلة للترتيب."
+msgstr "لم يتم تحديد أي قطع قابلة للترتيب."
 
 msgid "The following plates are skipped due to different arranging settings from global:"
 msgstr "تم تخطي الألواح التالية لاختلاف إعدادات الترتيب فيها عن الإعدادات العامة:"
@@ -12568,10 +12568,10 @@ msgstr "جارٍ الترتيب"
 
 #, possible-boost-format
 msgid "Object %1% has zero size and can't be arranged."
-msgstr "حجم الكائن %1% يساوي صفراً ولا يمكن ترتيبه."
+msgstr "حجم القطعة %1% يساوي صفراً ولا يمكن ترتيبه."
 
 msgid "Arrange failed. Found some exceptions when processing object geometries."
-msgstr "فشل الترتيب. تم العثور على أخطاء أثناء معالجة الأشكال الهندسية للكائنات."
+msgstr "فشل الترتيب. تم العثور على أخطاء أثناء معالجة الأشكال الهندسية للقطع."
 
 msgid "Arranging canceled."
 msgstr "تم إلغاء الترتيب."
@@ -12600,7 +12600,7 @@ msgid "There is no valid surface for text projection."
 msgstr "لا يوجد سطح صالح لإسقاط النص."
 
 msgid "Add Emboss text object"
-msgstr "إضافة كائن نص منقوش"
+msgstr "إضافة قطعة نص منقوش"
 
 msgid "Add Emboss text Volume"
 msgstr "إضافة مجسم نص منقوش"
@@ -12632,7 +12632,7 @@ msgstr "خطأ! تعذر إنشاء مؤشر الترابط!"
 msgid ""
 "All the selected objects are on the locked plate,\n"
 "We can not do auto-orient on these objects."
-msgstr "جميع الكائنات المحددة موجودة على اللوح المقفل،\\nلا يمكن تنفيذ التوجيه التلقائي على هذه الكائنات."
+msgstr "جميع القطع المحددة موجودة على اللوح المقفل،\\nلا يمكن تنفيذ التوجيه التلقائي على هذه القطع."
 
 msgid ""
 "This plate is locked,\n"
@@ -12730,7 +12730,7 @@ msgid "Best surface quality"
 msgstr "أفضل جودة للسطح"
 
 msgid "Optimize object rotation for best surface quality."
-msgstr "تحسين تدوير الكائن للحصول على أفضل جودة للسطح."
+msgstr "تحسين تدوير القطعة للحصول على أفضل جودة للسطح."
 
 msgid "Reduced overhang slopes"
 msgstr "تقليل منحدرات البروز"
@@ -12738,7 +12738,7 @@ msgstr "تقليل منحدرات البروز"
 msgid ""
 "Optimize object rotation to have minimum amount of overhangs needing support structures.\n"
 "Note that this method will try to find the best surface of the object for touching the print bed if no elevation is set."
-msgstr "تحسين تدوير الكائن لتقليل البروزات التي تحتاج إلى هياكل دعم إلى أدنى حد.\\nيُرجى ملاحظة أن هذه الطريقة ستحاول إيجاد أفضل سطح للكائن لملامسة سطح الطباعة في حال عدم تعيين ارتفاع."
+msgstr "تحسين تدوير القطعة لتقليل البروزات التي تحتاج إلى هياكل دعم إلى أدنى حد.\\nيُرجى ملاحظة أن هذه الطريقة ستحاول إيجاد أفضل سطح للقطعة لملامسة سطح الطباعة في حال عدم تعيين ارتفاع."
 
 msgid "Lowest Z height"
 msgstr "أقل ارتفاع على المحور Z"
@@ -12786,10 +12786,10 @@ msgid "The imported SLA archive did not contain any presets. The current SLA pre
 msgstr "لم يحتوِ أرشيف SLA المستورد على أي إعدادات مسبقة. تم استخدام الإعدادات المسبقة الحالية لطابعة SLA كبديل احتياطي."
 
 msgid "You cannot load SLA project with a multi-part object on the bed"
-msgstr "لا يمكنك تحميل مشروع SLA يحتوي على كائن متعدد الأجزاء على سطح الطباعة"
+msgstr "لا يمكنك تحميل مشروع SLA يحتوي على قطعة متعددة الأجزاء على سطح الطباعة"
 
 msgid "Please check your object list before preset changing."
-msgstr "يُرجى التحقق من قائمة الكائنات قبل تغيير الإعداد المسبق."
+msgstr "يُرجى التحقق من قائمة القطع قبل تغيير الإعداد المسبق."
 
 msgid "Attention!"
 msgstr "تنبيه!"
@@ -12835,7 +12835,7 @@ msgid "Toolbar"
 msgstr "شريط الأدوات"
 
 msgid "Objects list"
-msgstr "قائمة الكائنات"
+msgstr "قائمة القطع"
 
 msgid "Preview"
 msgstr "معاينة"
@@ -12895,7 +12895,7 @@ msgid "Shift+R"
 msgstr "Shift+R"
 
 msgid "Auto orientates selected objects or all objects.If there are selected objects, it just orientates the selected ones.Otherwise, it will orientates all objects in the current disk."
-msgstr "توجيه الكائنات المحددة أو جميع الكائنات تلقائياً. إذا كانت هناك كائنات محددة، فسيتم توجيه المحددة منها فقط. وإلا، فسيتم توجيه جميع الكائنات على اللوح الحالي."
+msgstr "توجيه القطع المحددة أو جميع القطع تلقائياً. إذا كانت هناك قطع محددة، فسيتم توجيه المحددة منها فقط. وإلا، فسيتم توجيه جميع القطع على اللوح الحالي."
 
 msgid "Shift+Tab"
 msgstr "Shift+Tab"
@@ -12916,7 +12916,7 @@ msgid "Shift+Left mouse button"
 msgstr "Shift+زر الفأرة الأيسر"
 
 msgid "Select objects by rectangle"
-msgstr "تحديد الكائنات بمستطيل"
+msgstr "تحديد القطع بمستطيل"
 
 msgid "Arrow Up"
 msgstr "السهم للأعلى"
@@ -12952,7 +12952,7 @@ msgid "Deselect all"
 msgstr "إلغاء تحديد الكل"
 
 msgid "keyboard 1-9: set filament for object/part"
-msgstr "مفاتيح 1-9: تعيين خيط الطباعة للكائن/الجزء"
+msgstr "مفاتيح 1-9: تعيين خيط الطباعة للقطعة/الجزء"
 
 msgid "Camera view - Default"
 msgstr "منظور الكاميرا - الافتراضي"
@@ -12991,7 +12991,7 @@ msgid "Show &Overhang"
 msgstr "إظهار &البروز"
 
 msgid "Select all objects"
-msgstr "تحديد جميع الكائنات"
+msgstr "تحديد جميع القطع"
 
 msgid "Shift+D"
 msgstr "Shift+D"
@@ -13033,10 +13033,10 @@ msgid "Gizmo"
 msgstr "أداة التحكم"
 
 msgid "Set extruder number for the objects and parts"
-msgstr "تعيين رقم الباثق للكائنات والأجزاء"
+msgstr "تعيين رقم الباثق للقطع والأجزاء"
 
 msgid "Delete objects, parts, modifiers  "
-msgstr "حذف الكائنات والأجزاء والمعدِّلات"
+msgstr "حذف القطع والأجزاء والمعدِّلات"
 
 msgid "Clone selected"
 msgstr "استنساخ المحدد"
@@ -13045,16 +13045,16 @@ msgid "Space"
 msgstr "مفتاح المسافة"
 
 msgid "Select the object/part and press space to change the name"
-msgstr "حدد الكائن/الجزء واضغط على مفتاح المسافة لتغيير الاسم"
+msgstr "حدد القطعة/الجزء واضغط على مفتاح المسافة لتغيير الاسم"
 
 msgid "Mouse click"
 msgstr "نقر الفأرة"
 
 msgid "Select the object/part and mouse click to change the name"
-msgstr "حدد الكائن/الجزء وانقر بالماوس لتغيير الاسم"
+msgstr "حدد القطعة/الجزء وانقر بالماوس لتغيير الاسم"
 
 msgid "Objects List"
-msgstr "قائمة الكائنات"
+msgstr "قائمة القطع"
 
 msgid "Vertical slider - Move active thumb Up"
 msgstr "شريط التمرير العمودي - تحريك المؤشر النشط لأعلى"
@@ -13286,10 +13286,10 @@ msgid "Import"
 msgstr "استيراد"
 
 msgid "Export all objects as one STL"
-msgstr "تصدير جميع الكائنات كملف STL واحد"
+msgstr "تصدير جميع القطع كملف STL واحد"
 
 msgid "Export all objects as STLs"
-msgstr "تصدير جميع الكائنات كملفات STL"
+msgstr "تصدير جميع القطع كملفات STL"
 
 msgid "Export Generic 3MF"
 msgstr "تصدير 3MF عام"
@@ -13343,7 +13343,7 @@ msgid "Deletes the current selection"
 msgstr "حذف التحديد الحالي"
 
 msgid "Deletes all objects"
-msgstr "حذف جميع الكائنات"
+msgstr "حذف جميع القطع"
 
 msgid "Clone copies of selections"
 msgstr "استنساخ نسخ من التحديدات"
@@ -13352,10 +13352,10 @@ msgid "Select all"
 msgstr "تحديد الكل"
 
 msgid "Selects all objects"
-msgstr "تحديد جميع الكائنات"
+msgstr "تحديد جميع القطع"
 
 msgid "Deselects all objects"
-msgstr "إلغاء تحديد جميع الكائنات"
+msgstr "إلغاء تحديد جميع القطع"
 
 msgid "Enter Camera Full Screen"
 msgstr "الدخول إلى وضع ملء شاشة الكاميرا"
@@ -13385,7 +13385,7 @@ msgid "Show Labels of printing by layer in 3D scene"
 msgstr "إظهار تسميات الطباعة حسب الطبقة في المشهد ثلاثي الأبعاد"
 
 msgid "Show object overhang highlight in 3D scene"
-msgstr "إظهار تمييز بروز الكائن في المشهد ثلاثي الأبعاد"
+msgstr "إظهار تمييز بروز القطعة في المشهد ثلاثي الأبعاد"
 
 msgid "Set 3DConnexion"
 msgstr "ضبط 3DConnexion"
@@ -14323,42 +14323,42 @@ msgstr "إزالة الجهاز بأمان."
 #, possible-c-format, possible-boost-format
 msgid "%1$d Object has custom support."
 msgid_plural "%1$d Objects have custom support."
-msgstr[0] "%1$d كائن يحتوي على دعامات مخصصة."
-msgstr[1] "كائن واحد (%1$d) يحتوي على دعامات مخصصة."
-msgstr[2] "كائنان (%1$d) يحتويان على دعامات مخصصة."
-msgstr[3] "%1$d كائنات تحتوي على دعامات مخصصة."
-msgstr[4] "%1$d كائنًا يحتوي على دعامات مخصصة."
-msgstr[5] "%1$d كائن يحتوي على دعامات مخصصة."
+msgstr[0] "%1$d قطعة تحتوي على دعامات مخصصة."
+msgstr[1] "قطعة واحدة (%1$d) تحتوي على دعامات مخصصة."
+msgstr[2] "قطعتان (%1$d) تحتويان على دعامات مخصصة."
+msgstr[3] "%1$d قطع تحتوي على دعامات مخصصة."
+msgstr[4] "%1$d قطعةً تحتوي على دعامات مخصصة."
+msgstr[5] "%1$d قطعة تحتوي على دعامات مخصصة."
 
 #, possible-c-format, possible-boost-format
 msgid "%1$d Object has color painting."
 msgid_plural "%1$d Objects have color painting."
-msgstr[0] "%1$d كائن يحتوي على تلوين."
-msgstr[1] "كائن واحد (%1$d) يحتوي على تلوين."
-msgstr[2] "كائنان (%1$d) يحتويان على تلوين."
-msgstr[3] "%1$d كائنات تحتوي على تلوين."
-msgstr[4] "%1$d كائنًا يحتوي على تلوين."
-msgstr[5] "%1$d كائن يحتوي على تلوين."
+msgstr[0] "%1$d قطعة تحتوي على تلوين."
+msgstr[1] "قطعة واحدة (%1$d) تحتوي على تلوين."
+msgstr[2] "قطعتان (%1$d) تحتويان على تلوين."
+msgstr[3] "%1$d قطع تحتوي على تلوين."
+msgstr[4] "%1$d قطعةً تحتوي على تلوين."
+msgstr[5] "%1$d قطعة تحتوي على تلوين."
 
 #, possible-c-format, possible-boost-format
 msgid "%1$d Object has fuzzy skin."
 msgid_plural "%1$d Objects have fuzzy skin."
-msgstr[0] "%1$d كائن يحتوي على ملمس وبري."
-msgstr[1] "كائن واحد (%1$d) يحتوي على ملمس وبري."
-msgstr[2] "كائنان (%1$d) يحتويان على ملمس وبري."
-msgstr[3] "%1$d كائنات تحتوي على ملمس وبري."
-msgstr[4] "%1$d كائنًا يحتوي على ملمس وبري."
-msgstr[5] "%1$d كائن يحتوي على ملمس وبري."
+msgstr[0] "%1$d قطعة تحتوي على ملمس وبري."
+msgstr[1] "قطعة واحدة (%1$d) تحتوي على ملمس وبري."
+msgstr[2] "قطعتان (%1$d) تحتويان على ملمس وبري."
+msgstr[3] "%1$d قطع تحتوي على ملمس وبري."
+msgstr[4] "%1$d قطعةً تحتوي على ملمس وبري."
+msgstr[5] "%1$d قطعة تحتوي على ملمس وبري."
 
 #, possible-c-format, possible-boost-format
 msgid "%1$d object was loaded as a part of cut object."
 msgid_plural "%1$d objects were loaded as parts of cut object"
-msgstr[0] "تم تحميل %1$d كائن كجزء من كائن مقصوص."
-msgstr[1] "تم تحميل كائن واحد (%1$d) كجزء من كائن مقصوص."
-msgstr[2] "تم تحميل كائنين (%1$d) كأجزاء من كائن مقصوص."
-msgstr[3] "تم تحميل %1$d كائنات كأجزاء من كائن مقصوص."
-msgstr[4] "تم تحميل %1$d كائنًا كأجزاء من كائن مقصوص."
-msgstr[5] "تم تحميل %1$d كائن كجزء من كائن مقصوص."
+msgstr[0] "تم تحميل %1$d قطعة كجزء من قطعة مقصوصة."
+msgstr[1] "تم تحميل قطعة واحدة (%1$d) كجزء من قطعة مقصوصة."
+msgstr[2] "تم تحميل قطعتين (%1$d) كأجزاء من قطعة مقصوصة."
+msgstr[3] "تم تحميل %1$d قطع كأجزاء من قطعة مقصوصة."
+msgstr[4] "تم تحميل %1$d قطعةً كأجزاء من قطعة مقصوصة."
+msgstr[5] "تم تحميل %1$d قطعة كجزء من قطعة مقصوصة."
 
 msgid "ERROR"
 msgstr "خطأ"
@@ -14535,7 +14535,7 @@ msgid "end frame"
 msgstr "إطار النهاية"
 
 msgid "Apply the final assembly pose to the objects or parts added in the current step?"
-msgstr "هل تريد تطبيق وضعية التجميع النهائي على الكائنات أو الأجزاء المضافة في الخطوة الحالية؟"
+msgstr "هل تريد تطبيق وضعية التجميع النهائي على القطع أو الأجزاء المضافة في الخطوة الحالية؟"
 
 msgid "Apply final assembly pose"
 msgstr "تطبيق وضعية التجميع النهائي"
@@ -14596,7 +14596,7 @@ msgid "Volume"
 msgstr "الحجم"
 
 msgid "Click to add objects to the current step"
-msgstr "انقر لإضافة كائنات إلى الخطوة الحالية"
+msgstr "انقر لإضافة قطع إلى الخطوة الحالية"
 
 msgid "_copy"
 msgstr "_نسخة"
@@ -14707,13 +14707,13 @@ msgid "Copy and inherit this step"
 msgstr "نسخ هذه الخطوة وتوريثها"
 
 msgid "Add objects to this step before copying"
-msgstr "أضف كائنات إلى هذه الخطوة قبل النسخ"
+msgstr "أضف قطع إلى هذه الخطوة قبل النسخ"
 
 msgid "Delete current step"
 msgstr "حذف الخطوة الحالية"
 
 msgid "Add some objects to current step"
-msgstr "أضف بعض الكائنات إلى الخطوة الحالية"
+msgstr "أضف بعض القطع إلى الخطوة الحالية"
 
 #, possible-boost-format
 msgid "No more than %1% steps are allowed."
@@ -14723,7 +14723,7 @@ msgid "Add Step"
 msgstr "إضافة خطوة"
 
 msgid "Only add empty steps. This has nothing to do with the selected objects on the canvas."
-msgstr "تضيف خطوات فارغة فقط. لا علاقة لها بالكائنات المحددة على لوحة العمل."
+msgstr "تضيف خطوات فارغة فقط. لا علاقة لها بالقطع المحددة على لوحة العمل."
 
 msgid "Merge and add steps."
 msgstr "دمج الخطوات وإضافتها."
@@ -14762,16 +14762,16 @@ msgid "Auto recommend"
 msgstr "التوصية التلقائية"
 
 msgid "Model objects only"
-msgstr "كائنات النموذج فقط"
+msgstr "قطع النموذج فقط"
 
 msgid "Model parts only"
 msgstr "أجزاء النموذج فقط"
 
 msgid "Automatically choose object-or-part-level labels: objects already shown in earlier steps are collapsed into a single object label, while the rest are labeled per individual part."
-msgstr "اختيار التسميات على مستوى الكائن أو الجزء تلقائيًا: تُطوى الكائنات المعروضة مسبقًا في خطوات سابقة في تسمية كائن واحدة، بينما تُسمى بقية العناصر لكل جزء على حدة."
+msgstr "اختيار التسميات على مستوى القطعة أو الجزء تلقائيًا: تُطوى القطع المعروضة مسبقًا في خطوات سابقة في تسمية قطعة واحدة، بينما تُسمى بقية العناصر لكل جزء على حدة."
 
 msgid "Show one label per model object."
-msgstr "إظهار تسمية واحدة لكل كائن في النموذج."
+msgstr "إظهار تسمية واحدة لكل قطعة في النموذج."
 
 msgid "Show one label per model part."
 msgstr "إظهار تسمية واحدة لكل جزء في النموذج."
@@ -14783,10 +14783,10 @@ msgid "Reset all closed labels"
 msgstr "إعادة تعيين جميع التسميات المغلقة"
 
 msgid "Show Object/Part labels"
-msgstr "إظهار تسميات الكائنات/الأجزاء"
+msgstr "إظهار تسميات القطع/الأجزاء"
 
 msgid "Show object and part names  on models"
-msgstr "إظهار أسماء الكائنات والأجزاء على النماذج"
+msgstr "إظهار أسماء القطع والأجزاء على النماذج"
 
 msgid "Automatically select the optimal camera perspective and auto-arrange auto recommend labels each time the checkbox is re-ticked."
 msgstr "تحديد منظور الكاميرا الأمثل تلقائيًا وترتيب تسميات التوصية التلقائية تلقائيًا في كل مرة يُعاد فيها تحديد مربع الاختيار."
@@ -14807,7 +14807,7 @@ msgid "Display mode"
 msgstr "وضع العرض"
 
 msgid "Automatically choose object-or-part-level labels: a fully-used object already shown in earlier steps is collapsed into a single object label; partial objects and first appearances are labeled per individual part."
-msgstr "اختيار التسميات على مستوى الكائن أو الجزء تلقائيًا: يُطوى الكائن المستخدم بالكامل والمعروض مسبقًا في خطوات سابقة في تسمية كائن واحدة؛ أما الكائنات الجزئية والظهور الأول فتُسمى لكل جزء على حدة."
+msgstr "اختيار التسميات على مستوى القطعة أو الجزء تلقائيًا: تُطوى القطعة المستخدمة بالكامل والمعروضة مسبقًا في خطوات سابقة في تسمية قطعة واحدة؛ أما القطع الجزئية والظهور الأول فتُسمى لكل جزء على حدة."
 
 msgid "Please create an assembly step before exporting."
 msgstr "يرجى إنشاء خطوة تجميع قبل التصدير."
@@ -14864,19 +14864,19 @@ msgid "At least two keyframes are required to play."
 msgstr "يلزم وجود إطارين مفتاحيين على الأقل للتشغيل."
 
 msgid "Add the selected object or part to the current step first"
-msgstr "أضف الكائن أو الجزء المحدد إلى الخطوة الحالية أولاً"
+msgstr "أضف القطعة أو الجزء المحدد إلى الخطوة الحالية أولاً"
 
 msgid "Add a new object to the current step first"
-msgstr "أضف كائنًا جديدًا إلى الخطوة الحالية أولاً"
+msgstr "أضف قطعةً جديدة إلى الخطوة الحالية أولاً"
 
 msgid "Apply the final assembly pose to the currently selected object or part(if none is selected, apply it to all objects added in the current frame)"
-msgstr "تطبيق وضعية التجميع النهائية على الكائن أو الجزء المحدد حاليًا (إذا لم يكن هناك تحديد، فطبّقها على جميع الكائنات المضافة في الإطار الحالي)"
+msgstr "تطبيق وضعية التجميع النهائية على القطعة أو الجزء المحدد حاليًا (إذا لم يكن هناك تحديد، فطبّقها على جميع القطع المضافة في الإطار الحالي)"
 
 msgid "Automatically explode objects that are new to this step. Objects already assembled in earlier steps stay together."
-msgstr "تفكيك الكائنات الجديدة في هذه الخطوة تلقائيًا. تبقى الكائنات المجمّعة مسبقًا في خطوات سابقة معًا."
+msgstr "تفكيك القطع الجديدة في هذه الخطوة تلقائيًا. تبقى القطع المجمّعة مسبقًا في خطوات سابقة معًا."
 
 msgid "Automatically explode new parts. Objects inherited or already assembled in earlier steps stay together as one whole."
-msgstr "تفكيك الأجزاء الجديدة تلقائيًا. تبقى الكائنات الموروثة أو المجمّعة مسبقًا في خطوات سابقة معًا كوحدة واحدة."
+msgstr "تفكيك الأجزاء الجديدة تلقائيًا. تبقى القطع الموروثة أو المجمّعة مسبقًا في خطوات سابقة معًا كوحدة واحدة."
 
 msgid "Apply current camera angle to all frames of the current step"
 msgstr "تطبيق زاوية الكاميرا الحالية على جميع إطارات الخطوة الحالية"
@@ -14900,10 +14900,10 @@ msgid "Search"
 msgstr "بحث"
 
 msgid "Expand all objects"
-msgstr "توسيع جميع الكائنات"
+msgstr "توسيع جميع القطع"
 
 msgid "Collapse all objects"
-msgstr "طي جميع الكائنات"
+msgstr "طي جميع القطع"
 
 msgid "List"
 msgstr "القائمة"
@@ -14912,7 +14912,7 @@ msgid "Assembly list"
 msgstr "قائمة التجميع"
 
 msgid "Show all objects"
-msgstr "إظهار جميع الكائنات"
+msgstr "إظهار جميع القطع"
 
 msgid "Show unassembled only"
 msgstr "إظهار غير المجمّعة فقط"
@@ -14999,7 +14999,7 @@ msgstr "يسمح بتغلغل اللون من الأسطح العلوية وال
 msgid ""
 "When on, color can penetrate continuously into adjacent parts of the same object.\n"
 "When off, the configured penetration depth is preserved but clipped at this part's boundary."
-msgstr "عند التفعيل، يمكن للون التغلغل بشكل مستمر إلى الأجزاء المجاورة من الكائن نفسه.\\nعند التعطيل، يُحفظ عمق التغلغل المحدد ولكن يُقتطع عند حدود هذا الجزء."
+msgstr "عند التفعيل، يمكن للون التغلغل بشكل مستمر إلى الأجزاء المجاورة من القطعة نفسه.\\nعند التعطيل، يُحفظ عمق التغلغل المحدد ولكن يُقتطع عند حدود هذا الجزء."
 
 msgid "Uses only a single wall on the model's first layer (the one touching the bed) so the largest possible area is filled by the first-layer infill pattern, for a more consistent look."
 msgstr "يستخدم جداراً واحداً فقط في الطبقة الأولى من النموذج (الملامسة لسطح الطباعة) بحيث تُملأ أكبر مساحة ممكنة بنمط تعبئة الطبقة الأولى للحصول على مظهر أكثر اتساقاً."
@@ -15227,7 +15227,7 @@ msgid ""
 msgstr "معطّل: يوفّر المادة ويشغل مساحة أقل من سطح الطباعة، لكن بقايا الخيط أثناء تغيير اللون قد تسقط على النموذج وتسبب اختلاط الألوان أو التخيّط أو نقص التدفق الموضعي.\\nمفعّل: انتقالات لونية أنظف وطباعة متعددة الألوان أكثر اتساقاً، لكنه يستهلك مادة ووقتاً إضافيين ويشغل مساحة على سطح الطباعة."
 
 msgid "Mutually exclusive with by-object printing and independent support layer height."
-msgstr "يتعارض مع الطباعة حسب الكائن ومع ارتفاع طبقة الدعامات المستقل."
+msgstr "يتعارض مع الطباعة حسب القطعة ومع ارتفاع طبقة الدعامات المستقل."
 
 msgid "Controls the horizontal size of the prime tower."
 msgstr "يتحكم في الحجم الأفقي لبرج التمهيد."
@@ -15245,7 +15245,7 @@ msgid "Recommended for tall prime towers, stickier materials such as PETG, or fr
 msgstr "يوصى به لأبراج التمهيد الطويلة، أو المواد الأكثر لزوجة مثل PETG، أو تغييرات الألوان المتكررة؛ أوقفه عندما تكون مساحة سطح الطباعة ضيقة والبرج قصيراً لإمكانية تضييق العرض."
 
 msgid "Uses part of the transition filament after a change to print the object's internal infill, reducing waste and print time."
-msgstr "يستخدم جزءاً من خيط الطباعة الانتقالي بعد التغيير لطباعة التعبئة الداخلية للكائن، مما يقلل الهدر ووقت الطباعة."
+msgstr "يستخدم جزءاً من خيط الطباعة الانتقالي بعد التغيير لطباعة التعبئة الداخلية للقطعة، مما يقلل الهدر ووقت الطباعة."
 
 msgid "Enable it on opaque parts to save material; turn it off for transparent or thin-walled parts, or when the internal color matters."
 msgstr "فعّله في الأجزاء المعتمة لتوفير المادة؛ وأوقفه للأجزاء الشفافة أو رقيقة الجدران، أو عندما يكون اللون الداخلي مهماً."
@@ -15260,10 +15260,10 @@ msgid "Takes effect when printing multiple filaments through the same nozzle."
 msgstr "يسري مفعوله عند طباعة عدة خيوط طباعة عبر الفوهة نفسها."
 
 msgid "Chooses whether to print the whole plate layer by layer, or to finish one object before starting the next."
-msgstr "يختار بين طباعة اللوح بالكامل طبقة تلو الأخرى، أو إنهاء كائن واحد قبل البدء في التالي."
+msgstr "يختار بين طباعة اللوح بالكامل طبقة تلو الأخرى، أو إنهاء قطعة واحدة قبل البدء في التالية."
 
 msgid "Use By Layer for typical multi-part or multi-color prints; consider By Object for many small parts or to limit the impact of a mid-print failure, and check the clearances and prime-tower restrictions."
-msgstr "استخدم «حسب الطبقة» لعمليات الطباعة الاعتيادية متعددة الأجزاء أو الألوان؛ وفكّر في «حسب الكائن» لكثير من الأجزاء الصغيرة أو للحد من أثر الفشل في منتصف الطباعة، وتحقق من الخلوصات وقيود برج التمهيد."
+msgstr "استخدم «حسب الطبقة» لعمليات الطباعة الاعتيادية متعددة الأجزاء أو الألوان؛ وفكّر في «حسب القطعة» لكثير من الأجزاء الصغيرة أو للحد من أثر الفشل في منتصف الطباعة، وتحقق من الخلوصات وقيود برج التمهيد."
 
 msgid "Prints in a continuous spiral along the outer contour, building the whole model in one line, usually with no seam on the sides."
 msgstr "يطبع بشكل حلزوني متصل على طول المحيط الخارجي، مبنياً النموذج بالكامل في خط واحد، وعادةً دون درز على الجوانب."
@@ -15372,10 +15372,10 @@ msgid "No brim is generated; the bottom stays cleaner but bed adhesion is weaker
 msgstr "لا تُولَّد أي حافة (Brim)؛ يبقى القاع أنظف لكن الالتصاق بسطح الطباعة يكون أضعف."
 
 msgid "All objects rise together, layer by layer."
-msgstr "ترتفع جميع الكائنات معاً، طبقة تلو الأخرى."
+msgstr "ترتفع جميع القطع معاً، طبقة تلو الأخرى."
 
 msgid "Finishes one object before starting the next; has placement clearance requirements."
-msgstr "يُنهي كائناً واحداً قبل البدء بالتالي؛ ويتطلب مسافات خلوص عند التموضع."
+msgstr "يُنهي قطعةً واحدة قبل البدء بالتالية؛ ويتطلب مسافات خلوص عند التموضع."
 
 msgid "A snapshot is taken directly after each layer."
 msgstr "تُلتقط لقطة مباشرةً بعد كل طبقة."
@@ -15432,7 +15432,7 @@ msgid "Compare presets"
 msgstr "مقارنة الإعدادات المسبقة"
 
 msgid "View all object's settings"
-msgstr "عرض جميع إعدادات الكائن"
+msgstr "عرض جميع إعدادات القطعة"
 
 msgid "Filament settings"
 msgstr "إعدادات خيط الطباعة"
@@ -15447,10 +15447,10 @@ msgid "Remove current plate"
 msgstr "إزالة اللوح الحالي"
 
 msgid "Auto orient objects on current plate"
-msgstr "توجيه الكائنات تلقائياً على اللوح الحالي"
+msgstr "توجيه القطع تلقائياً على اللوح الحالي"
 
 msgid "Arrange objects on current plate"
-msgstr "ترتيب الكائنات على اللوح الحالي"
+msgstr "ترتيب القطع على اللوح الحالي"
 
 msgid "Unlock current plate"
 msgstr "فتح قفل اللوح الحالي"
@@ -15510,7 +15510,7 @@ msgid " plate %1%: "
 msgstr "اللوح %1%:"
 
 msgid "Skip Objects"
-msgstr "تخطي الكائنات"
+msgstr "تخطي القطع"
 
 msgid "Zoom Out"
 msgstr "تصغير"
@@ -15522,7 +15522,7 @@ msgid "Zoom In"
 msgstr "تكبير"
 
 msgid "Load skipping objects information failed. Please try again."
-msgstr "فشل تحميل معلومات تخطي الكائنات. يرجى المحاولة مرة أخرى."
+msgstr "فشل تحميل معلومات تخطي القطع. يرجى المحاولة مرة أخرى."
 
 #, possible-c-format, possible-boost-format
 msgid "%d%%"
@@ -15540,26 +15540,26 @@ msgid "Nothing selected"
 msgstr "لا يوجد شيء محدد"
 
 msgid "Over 64 objects in single plate"
-msgstr "أكثر من 64 كائناً في لوح واحد"
+msgstr "أكثر من 64 قطعةً في لوح واحد"
 
 msgid "The current print job cannot be skipped"
 msgstr "لا يمكن تخطي مهمة الطباعة الحالية"
 
 msgid "Skipping all objects."
-msgstr "تخطي جميع الكائنات."
+msgstr "تخطي جميع القطع."
 
 msgid "The printing job will be stopped. Continue?"
 msgstr "سيتم إيقاف مهمة الطباعة. هل تريد المتابعة؟"
 
 #, possible-c-format, possible-boost-format
 msgid "Skipping %d objects."
-msgstr "تخطي %d كائنات."
+msgstr "تخطي %d قطع."
 
 msgid "This action cannot be undone. Continue?"
 msgstr "لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟"
 
 msgid "Skipping objects."
-msgstr "تخطي الكائنات."
+msgstr "تخطي القطع."
 
 msgid "Physical Printer"
 msgstr "طابعة فعلية"
@@ -15672,7 +15672,7 @@ msgid "By Layer"
 msgstr "حسب الطبقة"
 
 msgid "By Object"
-msgstr "حسب الكائن"
+msgstr "حسب القطعة"
 
 msgid "Plate name"
 msgstr "اسم اللوح"
@@ -15793,7 +15793,7 @@ msgid "Mixing filaments of different types or nozzle diameters is not supported.
 msgstr "لا يُدعم خلط خيوط طباعة من أنواع مختلفة أو بأقطار فوهة مختلفة. يُرجى إصلاح خيوط الطباعة المختلطة المحددة في قائمة خيوط الطباعة اليسرى."
 
 msgid "Search plate, object and part."
-msgstr "البحث عن اللوح والكائن والجزء."
+msgstr "البحث عن اللوح والقطعة والجزء."
 
 msgid "Change nozzle diameter"
 msgstr "تغيير قطر الفوهة"
@@ -16036,10 +16036,10 @@ msgid "Failed loading file \"%1%\". An invalid configuration was found."
 msgstr "فشل تحميل الملف \"%1%\". تم العثور على تكوين غير صالح."
 
 msgid "The object size in the file is very small. Would you like to import it using millimeters as the default unit?"
-msgstr "حجم الكائن في الملف صغير جداً. هل ترغب في استيراده باستخدام المليمتر كوحدة افتراضية؟"
+msgstr "حجم القطعة في الملف صغير جداً. هل ترغب في استيرادها باستخدام المليمتر كوحدة افتراضية؟"
 
 msgid "Object too small"
-msgstr "الكائن صغير جداً"
+msgstr "القطعة صغيرة جداً"
 
 msgid "3MF textures are unsupported and have been discarded."
 msgstr "خامات 3MF غير مدعومة وتم تجاهلها."
@@ -16048,7 +16048,7 @@ msgid "Parts without color will default to gray."
 msgstr "الأجزاء التي بدون لون ستكون رمادية افتراضياً."
 
 msgid "Objects with zero volume removed"
-msgstr "تمت إزالة الكائنات ذات الحجم الصفري"
+msgstr "تمت إزالة القطع ذات الحجم الصفري"
 
 #, possible-c-format, possible-boost-format
 msgid "Computing model colors: %s"
@@ -16062,16 +16062,16 @@ msgid ""
 "It is expected if they are placed on the build plate later after move,rotate gizmo or similar operations.\n"
 "The overall assembly can be checked from the assembly thumbnail or by entering the assembly view."
 msgstr ""
-"تم تقسيم ملف STEP المستورد حسب التجميع الفرعي، لذا قد لا توضع بعض الكائنات على سطح الطباعة في البداية.\n"
+"تم تقسيم ملف STEP المستورد حسب التجميع الفرعي، لذا قد لا توضع بعض القطع على سطح الطباعة في البداية.\n"
 "هذا متوقع إذا تم وضعها على سطح الطباعة لاحقاً بعد استخدام أداة التحريك أو التدوير أو عمليات مماثلة.\n"
 "يمكن التحقق من التجميع الكلي من الصورة المصغرة للتجميع أو عن طريق الدخول إلى عرض التجميع."
 
 msgid ""
 "Load these files as a single object with multiple parts?\n"
-msgstr "هل تريد تحميل هذه الملفات ككائن واحد بأجزاء متعددة؟"
+msgstr "هل تريد تحميل هذه الملفات كقطعة واحدة بأجزاء متعددة؟"
 
 msgid "Object with multiple parts was detected"
-msgstr "تم اكتشاف كائن بأجزاء متعددة"
+msgstr "تم اكتشاف قطعة بأجزاء متعددة"
 
 msgid "The file does not contain any geometry data."
 msgstr "لا يحتوي الملف على أي بيانات هندسية."
@@ -16080,16 +16080,16 @@ msgid "Importing model to project..."
 msgstr "جارٍ استيراد النموذج إلى المشروع..."
 
 msgid "Your object appears to be too large, Do you want to scale it down to fit the heat bed automatically?"
-msgstr "يبدو أن الكائن كبير جداً، هل تريد تصغير حجمه ليلائم سطح الطباعة تلقائياً؟"
+msgstr "تبدو القطعة كبيرة جداً، هل تريد تصغير حجمها ليلائم سطح الطباعة تلقائياً؟"
 
 msgid "Object too large"
-msgstr "الكائن كبير جداً"
+msgstr "القطعة كبيرة جداً"
 
 msgid "Placing model on the bed..."
 msgstr "جارٍ وضع النموذج على سطح الطباعة..."
 
 msgid "Updating object list..."
-msgstr "جارٍ تحديث قائمة الكائنات..."
+msgstr "جارٍ تحديث قائمة القطع..."
 
 msgid "Updating 3D view..."
 msgstr "جارٍ تحديث العرض ثلاثي الأبعاد..."
@@ -16130,19 +16130,19 @@ msgid "Comfirm Save As"
 msgstr "تأكيد الحفظ باسم"
 
 msgid "Delete object which is a part of cut object"
-msgstr "حذف كائن يمثل جزءاً من كائن مقصوص"
+msgstr "حذف قطعة تمثل جزءًا من قطعة مقصوصة"
 
 msgid ""
 "You try to delete an object which is a part of a cut object.\n"
 "This action will break a cut correspondence.\n"
 "After that model consistency can't be guaranteed."
 msgstr ""
-"أنت تحاول حذف كائن يمثل جزءاً من كائن مقصوص.\n"
+"أنت تحاول حذف قطعة تمثل جزءًا من قطعة مقصوصة.\n"
 "سيؤدي هذا الإجراء إلى كسر تطابق القص.\n"
 "بعد ذلك لا يمكن ضمان اتساق النموذج."
 
 msgid "The selected object couldn't be split."
-msgstr "تعذر تقسيم الكائن المحدد."
+msgstr "تعذر تقسيم القطعة المحددة."
 
 msgid "Another export job is running."
 msgstr "هناك مهمة تصدير أخرى قيد التشغيل."
@@ -16586,7 +16586,7 @@ msgid "Add Models"
 msgstr "إضافة نماذج"
 
 msgid "All objects will be removed, continue?"
-msgstr "ستتم إزالة جميع الكائنات، هل تريد المتابعة؟"
+msgstr "ستتم إزالة جميع القطع، هل تريد المتابعة؟"
 
 msgid "The current project has unsaved changes, save it before continue?"
 msgstr "يحتوي المشروع الحالي على تغييرات غير محفوظة، هل تريد حفظه قبل المتابعة؟"
@@ -16598,7 +16598,7 @@ msgid "Number of copies:"
 msgstr "عدد النسخ:"
 
 msgid "Copies of the selected object"
-msgstr "نسخ الكائن المحدد"
+msgstr "نسخ القطعة المحددة"
 
 msgid "Save G-code file as:"
 msgstr "حفظ ملف G-code باسم:"
@@ -16692,7 +16692,7 @@ msgid ""
 "Print By Object: \n"
 "Suggest to use auto-arrange to avoid collisions when printing."
 msgstr ""
-"الطباعة حسب الكائن:\n"
+"الطباعة حسب القطعة:\n"
 "يُقترح استخدام الترتيب التلقائي لتجنب التصادمات أثناء الطباعة."
 
 msgid "Auto arrange"
@@ -16732,7 +16732,7 @@ msgid ""
 "While printing by Object, the extruder may collide skirt.\n"
 "Thus, it is recommended to reset the skirt layer to 1 to avoid that."
 msgstr ""
-"أثناء الطباعة حسب الكائن، قد يصطدم الباثق بالمحيط (Skirt).\n"
+"أثناء الطباعة حسب القطعة، قد يصطدم الباثق بالمحيط (Skirt).\n"
 "لذلك، يُنصح بإعادة تعيين طبقة المحيط إلى 1 لتجنب ذلك."
 
 msgid "Prime Tower:"
@@ -16749,7 +16749,7 @@ msgstr "عدد الأجزاء المحددة حالياً: %1%"
 #, possible-boost-format
 msgid ""
 "Number of currently selected objects: %1%\n"
-msgstr "عدد الكائنات المحددة حالياً: %1%"
+msgstr "عدد القطع المحددة حالياً: %1%"
 
 #, possible-boost-format
 msgid ""
@@ -16759,7 +16759,7 @@ msgstr "اسم الجزء: %1%"
 #, possible-boost-format
 msgid ""
 "Object name: %1%\n"
-msgstr "اسم الكائن: %1%"
+msgstr "اسم القطعة: %1%"
 
 #, possible-boost-format
 msgid ""
@@ -16804,7 +16804,7 @@ msgid ""
 msgstr "في الإعداد المسبق للعملية، ضمن \"أخرى - متقدم\"، حدد \"تمكين اكتشاف التكتل عن طريق السبر\". تُنشئ هذه الميزة برج مسح صغير وتجري فحص سبر لاكتشاف مشكلات التكتل مبكراً أثناء الطباعة وإيقافها، مما يمنع فشل الطباعة أو تلف الطابعة."
 
 msgid "Currently, the object configuration form cannot be used with a multiple-extruder printer."
-msgstr "حالياً، لا يمكن استخدام نموذج تكوين الكائن مع طابعة متعددة الباثقات."
+msgstr "حالياً، لا يمكن استخدام نموذج تكوين القطعة مع طابعة متعددة الباثقات."
 
 msgid "Not available"
 msgstr "غير متاح"
@@ -17152,10 +17152,10 @@ msgid "Always show shells or not in preview view tab. If you change this value, 
 msgstr "تحديد ما إذا كان سيتم إظهار الجدران دائمًا في تبويب المعاينة أم لا. إذا غيّرت هذه القيمة، يجب إعادة التقطيع."
 
 msgid "Show Objects color scheme in preview"
-msgstr "إظهار مخطط ألوان الكائنات في المعاينة"
+msgstr "إظهار مخطط ألوان القطع في المعاينة"
 
 msgid "Color preview toolpaths by object. Disabled by default."
-msgstr "تلوين مسارات الأداة في المعاينة حسب الكائن. معطّل بشكل افتراضي."
+msgstr "تلوين مسارات الأداة في المعاينة حسب القطعة. معطّل بشكل افتراضي."
 
 msgid "Show Thermal Preconditioning Area"
 msgstr "إظهار منطقة التهيئة الحرارية المسبقة"
@@ -18156,7 +18156,7 @@ msgid "When enabling spiral vase mode, machines with I3 structure will not gener
 msgstr "عند تفعيل وضع المزهرية الحلزونية، لن تنشئ الطابعات ذات بنية I3 مقاطع فيديو بالتصوير المتقطع."
 
 msgid "The current printer does not support timelapse in Instant Mode when printing By-Object."
-msgstr "الطابعة الحالية لا تدعم التصوير المتقطع في الوضع الفوري عند الطباعة حسب الكائن."
+msgstr "الطابعة الحالية لا تدعم التصوير المتقطع في الوضع الفوري عند الطباعة حسب القطعة."
 
 msgid "Errors"
 msgstr "الأخطاء"
@@ -18775,7 +18775,7 @@ msgid "Please input a valid value (0.01 < angle deflection < 1.0)"
 msgstr "يرجى إدخال قيمة صالحة (0.01 < الانحراف الزاوي < 1.0)"
 
 msgid "Split compound and compsolid into multiple objects"
-msgstr "تقسيم الأجسام المركبة (compound وcompsolid) إلى عدة كائنات"
+msgstr "تقسيم الأجسام المركبة (compound وcompsolid) إلى عدة قطع"
 
 msgid "Number of triangular facets"
 msgstr "عدد الأوجه المثلثية"
@@ -18812,7 +18812,7 @@ msgid "Restore these settings of the current selection to default?"
 msgstr "هل تريد استعادة هذه الإعدادات للتحديد الحالي إلى الوضع الافتراضي؟"
 
 msgid "The following settings locked on the objects below will be restored to default:"
-msgstr "ستتم استعادة الإعدادات التالية المقفلة على الكائنات أدناه إلى الوضع الافتراضي:"
+msgstr "ستتم استعادة الإعدادات التالية المقفلة على القطع أدناه إلى الوضع الافتراضي:"
 
 msgid "Restore these settings to default?"
 msgstr "هل تريد استعادة هذه الإعدادات إلى الوضع الافتراضي؟"
@@ -18830,13 +18830,13 @@ msgid "The same settings applied globally will be restored as well."
 msgstr "ستتم استعادة الإعدادات نفسها المطبّقة على المستوى العام أيضًا."
 
 msgid "Other objects also have these settings locked:"
-msgstr "توجد كائنات أخرى مقفلة على هذه الإعدادات أيضًا:"
+msgstr "توجد قطع أخرى مقفلة على هذه الإعدادات أيضًا:"
 
 msgid "Affected objects:"
-msgstr "الكائنات المتأثرة:"
+msgstr "القطع المتأثرة:"
 
 msgid "These objects also have these settings locked:"
-msgstr "هذه الكائنات مقفلة على هذه الإعدادات أيضًا:"
+msgstr "هذه القطع مقفلة على هذه الإعدادات أيضًا:"
 
 msgid "Restore the current selection only, or all of them?"
 msgstr "استعادة التحديد الحالي فقط، أم جميعها؟"
@@ -18993,7 +18993,7 @@ msgid "\"No sparse layers\" is not compatible with smooth timelapse, which needs
 msgstr "لا يتوافق \"بلا طبقات متباعدة\" مع التصوير الفاصل الزمني السلس، الذي يتطلب برج التمهيد في كل طبقة. تم تبديل التصوير الفاصل الزمني إلى الوضع الفوري."
 
 msgid "Still print by object?"
-msgstr "هل ما زلت تريد الطباعة حسب الكائن؟"
+msgstr "هل ما زلت تريد الطباعة حسب القطعة؟"
 
 msgid ""
 "This filament is not recommended for support base. \n"
@@ -19108,7 +19108,7 @@ msgid "Selected only"
 msgstr "المحدد فقط"
 
 msgid "All objects"
-msgstr "جميع الكائنات"
+msgstr "جميع القطع"
 
 msgid "Modifier cycle"
 msgstr "دورة المعدِّل"
@@ -19565,7 +19565,7 @@ msgid "Intersection"
 msgstr "تقاطع"
 
 msgid "Selected Objects"
-msgstr "الكائنات المحددة"
+msgstr "القطع المحددة"
 
 msgid "Selected Parts"
 msgstr "الأجزاء المحددة"
@@ -19583,7 +19583,7 @@ msgid "Perform Boolean operations on entities only."
 msgstr "إجراء العمليات المنطقية على الكيانات فقط."
 
 msgid "This object contains non-part components."
-msgstr "يحتوي هذا الكائن على مكونات ليست أجزاءً."
+msgstr "تحتوي هذه القطعة على مكونات ليست أجزاءً."
 
 msgid "The selected models need repair before a Boolean operation can be performed."
 msgstr "تحتاج النماذج المحددة إلى إصلاح قبل التمكن من إجراء عملية منطقية."
@@ -20560,7 +20560,7 @@ msgid "Could not get resources to create a new connection"
 msgstr "تعذر الحصول على الموارد لإنشاء اتصال جديد"
 
 msgid "Saving objects into the 3mf failed."
-msgstr "فشل حفظ الكائنات في ملف 3MF."
+msgstr "فشل حفظ القطع في ملف 3MF."
 
 msgid "Only Windows 10 is supported."
 msgstr "يتم دعم Windows 10 فقط."
@@ -20569,16 +20569,16 @@ msgid "Failed to initialize the WinRT library."
 msgstr "فشل تهيئة مكتبة WinRT."
 
 msgid "Exporting objects"
-msgstr "تصدير الكائنات"
+msgstr "تصدير القطع"
 
 msgid "Failed loading objects."
-msgstr "فشل تحميل الكائنات."
+msgstr "فشل تحميل القطع."
 
 msgid "Repairing object by Windows service"
-msgstr "جارٍ إصلاح الكائن عبر خدمة Windows"
+msgstr "جارٍ إصلاح القطعة عبر خدمة Windows"
 
 msgid "Loading repaired objects"
-msgstr "جارٍ تحميل الكائنات المُصلَحة"
+msgstr "جارٍ تحميل القطع المُصلَحة"
 
 msgid "Exporting 3mf file failed"
 msgstr "فشل تصدير ملف 3MF"
@@ -20587,10 +20587,10 @@ msgid "Import 3mf file failed"
 msgstr "فشل استيراد ملف 3MF"
 
 msgid "Repaired 3mf file does not contain any object"
-msgstr "لا يحتوي ملف 3MF المُصلَح على أي كائن"
+msgstr "لا يحتوي ملف 3MF المُصلَح على أي قطعة"
 
 msgid "Repaired 3mf file contains more than one object"
-msgstr "يحتوي ملف 3MF المُصلَح على أكثر من كائن واحد"
+msgstr "يحتوي ملف 3MF المُصلَح على أكثر من قطعة واحدة"
 
 msgid "Repaired 3mf file does not contain any volume"
 msgstr "لا يحتوي ملف 3MF المُصلَح على أي حجم"
@@ -20983,7 +20983,7 @@ msgid ""
 "Did you know that you can auto-arrange all objects in your project?"
 msgstr ""
 "الترتيب التلقائي\n"
-"هل تعلم أنه يمكنك ترتيب جميع الكائنات في مشروعك تلقائيًا؟"
+"هل تعلم أنه يمكنك ترتيب جميع القطع في مشروعك تلقائيًا؟"
 
 #: resources/data/hints.ini: [hint:Auto-Orient]
 msgid ""
@@ -20991,7 +20991,7 @@ msgid ""
 "Did you know that you can rotate objects to an optimal orientation for printing by a simple click?"
 msgstr ""
 "التوجيه التلقائي\n"
-"هل تعلم أنه يمكنك تدوير الكائنات إلى الاتجاه الأمثل للطباعة بنقرة بسيطة؟"
+"هل تعلم أنه يمكنك تدوير القطع إلى الاتجاه الأمثل للطباعة بنقرة بسيطة؟"
 
 #: resources/data/hints.ini: [hint:Lay on Face]
 msgid ""
@@ -21006,8 +21006,8 @@ msgid ""
 "Object List\n"
 "Did you know that you can view all objects/parts in a list and change settings for each object/part?"
 msgstr ""
-"قائمة الكائنات\n"
-"هل تعلم أنه يمكنك عرض جميع الكائنات/الأجزاء في قائمة وتغيير الإعدادات لكل كائن/جزء؟"
+"قائمة القطع\n"
+"هل تعلم أنه يمكنك عرض جميع القطع/الأجزاء في قائمة وتغيير الإعدادات لكل قطعة/جزء؟"
 
 #: resources/data/hints.ini: [hint:Simplify Model]
 msgid ""
@@ -21023,15 +21023,15 @@ msgid ""
 "Did you know that you can view all objects/parts on a table and change settings for each object/part?"
 msgstr ""
 "جدول معاملات التقطيع\n"
-"هل تعلم أنه يمكنك عرض جميع الكائنات/الأجزاء في جدول وتغيير الإعدادات لكل كائن/جزء؟"
+"هل تعلم أنه يمكنك عرض جميع القطع/الأجزاء في جدول وتغيير الإعدادات لكل قطعة/جزء؟"
 
 #: resources/data/hints.ini: [hint:Split to Objects/Parts]
 msgid ""
 "Split to Objects/Parts\n"
 "Did you know that you can split a big object into small ones for easy colorizing or printing?"
 msgstr ""
-"التقسيم إلى كائنات/أجزاء\n"
-"هل تعلم أنه يمكنك تقسيم كائن كبير إلى كائنات صغيرة لتسهيل التلوين أو الطباعة؟"
+"التقسيم إلى قطع/أجزاء\n"
+"هل تعلم أنه يمكنك تقسيم قطعة كبيرة إلى قطع صغيرة لتسهيل التلوين أو الطباعة؟"
 
 #: resources/data/hints.ini: [hint:Subtract a Part]
 msgid ""
@@ -21120,24 +21120,24 @@ msgid ""
 "Set parameters for multiple objects\n"
 "Did you know that you can set slicing parameters for all selected objects at one time?"
 msgstr ""
-"تعيين المعاملات لعدة كائنات\n"
-"هل تعلم أنه يمكنك تعيين معاملات التقطيع لجميع الكائنات المحددة في وقت واحد؟"
+"تعيين المعاملات لعدة قطع\n"
+"هل تعلم أنه يمكنك تعيين معاملات التقطيع لجميع القطع المحددة في وقت واحد؟"
 
 #: resources/data/hints.ini: [hint:Stack objects]
 msgid ""
 "Stack objects\n"
 "Did you know that you can stack objects as a whole one?"
 msgstr ""
-"تكديس الكائنات\n"
-"هل تعلم أنه يمكنك تكديس الكائنات معًا ككائن واحد؟"
+"تكديس القطع\n"
+"هل تعلم أنه يمكنك تكديس القطع معًا كقطعة واحدة؟"
 
 #: resources/data/hints.ini: [hint:Flush into support/objects/infill]
 msgid ""
 "Flush into support/objects/infill\n"
 "Did you know that you can save the wasted filament by flushing them into support/objects/infill during filament change?"
 msgstr ""
-"التفريغ في الدعامات/الكائنات/التعبئة\n"
-"هل تعلم أنه يمكنك توفير خيط الطباعة المهدر عن طريق تفريغه في الدعامات/الكائنات/التعبئة أثناء تغيير خيط الطباعة؟"
+"التفريغ في الدعامات/القطع/التعبئة\n"
+"هل تعلم أنه يمكنك توفير خيط الطباعة المهدر عن طريق تفريغه في الدعامات/القطع/التعبئة أثناء تغيير خيط الطباعة؟"
 
 #: resources/data/hints.ini: [hint:Improve strength]
 msgid ""

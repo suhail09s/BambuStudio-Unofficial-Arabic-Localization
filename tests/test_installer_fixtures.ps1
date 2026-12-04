@@ -177,6 +177,37 @@ try {
     }
     Write-Host "PASS [fixture] mode_transition_full_to_safe_and_back" -ForegroundColor Green
 
+    # --- TEST 6: Scoped keyword customization (boldness & object) never clobbers Width/Cut ---
+    $dir6 = Join-Path $tmpRoot "case6_bambu"
+    $app6 = Join-Path $tmpRoot "case6_appdata"
+    New-MockBambuInstall -Dir $dir6 -TextJsBody "var KW_TEST=1;" -I18nBody "var KW=1;"
+
+    Run-WithSandboxAppData -AppDataRoot $app6 -Action {
+        $kwPath = Join-Path $app6 "BambuStudio\arabic_keywords.json"
+        $kwJson = '{"boldness":{"option":"thikhanah","custom":""},"object":{"option":"kain","custom":""}}'
+        [System.IO.File]::WriteAllText($kwPath, $kwJson, [System.Text.UTF8Encoding]::new($false))
+
+        & $installer -BambuDir $dir6 -Silent -SafeModeNoDll 0 -SetLanguageConfig 0 | Out-Null
+        $genMo = Join-Path $dir6 "resources\i18n\ar\BambuStudio.mo"
+        if (-not (Test-Path $genMo)) { throw "FAIL [case6]: customized ar\\BambuStudio.mo not generated" }
+
+        $pyOut = python -c "
+import gettext
+from pathlib import Path
+gt = gettext.GNUTranslations(Path(r'$genMo').open('rb'))
+assert gt.gettext('Boldness') == 'الثخانة', gt.gettext('Boldness')
+assert gt.gettext('Width') == 'العرض', gt.gettext('Width')
+assert gt.gettext('Objects') == 'الكائنات', gt.gettext('Objects')
+assert gt.gettext('Object') == 'الكائن', gt.gettext('Object')
+assert 'القطع' in gt.gettext('Retraction distance when cut'), gt.gettext('Retraction distance when cut')
+print('SCOPED_MO_OK')
+"
+        if ($LASTEXITCODE -ne 0 -or ($pyOut -join "`n") -notmatch "SCOPED_MO_OK") {
+            throw "FAIL [case6]: scoped keyword replacement verification failed -> $pyOut"
+        }
+    }
+    Write-Host "PASS [fixture] scoped_keyword_customization_preserves_collisions" -ForegroundColor Green
+
     Write-Host "All installer & recovery fixture tests passed!" -ForegroundColor Green
 } finally {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmpRoot
