@@ -14,7 +14,8 @@
     [string]$BidiShaping = "1",
     [string]$HmsFallback = "1",
     [string]$EnableLogging = "0",
-    [string]$AddonEnabled = "1"
+    [string]$AddonEnabled = "1",
+    [string]$SafeModeNoDll = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -29,12 +30,38 @@ function Convert-ToBool {
     return $Default
 }
 
+function Get-SmartAppControlState {
+    try {
+        $ci = Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy" -ErrorAction SilentlyContinue
+        if ($ci -and $null -ne $ci.VerifiedAndReputablePolicyState) {
+            return [int]$ci.VerifiedAndReputablePolicyState
+        }
+    } catch {}
+    return 0
+}
+
+function Unblock-PathSafe {
+    param([string]$Path)
+    if (-not $Path -or -not (Test-Path $Path)) { return }
+    try { Unblock-File -Path $Path -ErrorAction SilentlyContinue } catch {}
+    try { Remove-Item -Path $Path -Stream "Zone.Identifier" -Force -ErrorAction SilentlyContinue } catch {}
+}
+
+$sacState           = Get-SmartAppControlState
 $bSetLanguageConfig = Convert-ToBool $SetLanguageConfig $true
 $bWebRtl            = Convert-ToBool $WebRtl $true
 $bBidiShaping       = Convert-ToBool $BidiShaping $true
 $bHmsFallback       = Convert-ToBool $HmsFallback $true
 $bEnableLogging     = Convert-ToBool $EnableLogging $false
 $bAddonEnabled      = Convert-ToBool $AddonEnabled $true
+$bSafeModeNoDll     = if ([string]::IsNullOrWhiteSpace($SafeModeNoDll)) { ($sacState -eq 1) } else { Convert-ToBool $SafeModeNoDll $false }
+
+# Strip Mark-of-the-Web (Zone.Identifier) from downloaded payload files automatically
+if ($Root -and (Test-Path $Root)) {
+    Get-ChildItem -Path $Root -File -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+        Unblock-PathSafe $_.FullName
+    }
+}
 
 function Find-BambuDir {
     param([string]$Hint)
@@ -82,16 +109,19 @@ function Resolve-PayloadPath {
 
 function Read-AddonIni {
     $iniPath = Join-Path $env:APPDATA "BambuStudio\arabic_addon.ini"
+    $hasIni = Test-Path $iniPath
     $res = @{
-        enabled      = $true
-        logging      = $false
-        bidi_shaping = $true
-        font_scale   = 1.10
-        font_regular = "segoeui.ttf"
-        font_bold    = "segoeuib.ttf"
-        web_rtl      = $true
+        has_file        = $hasIni
+        enabled         = $true
+        logging         = $false
+        bidi_shaping    = $true
+        font_scale      = 1.10
+        font_regular    = "segoeui.ttf"
+        font_bold       = "segoeuib.ttf"
+        web_rtl         = $true
+        safe_mode_nodll = ($sacState -eq 1)
     }
-    if (Test-Path $iniPath) {
+    if ($hasIni) {
         foreach ($line in (Get-Content -Encoding UTF8 $iniPath -ErrorAction SilentlyContinue)) {
             $t = $line.Trim()
             if (-not $t -or $t.StartsWith("#") -or $t.StartsWith(";")) { continue }
@@ -100,18 +130,19 @@ function Read-AddonIni {
             $k = $t.Substring(0, $idx).Trim()
             $v = $t.Substring($idx + 1).Trim()
             switch ($k) {
-                "enabled"      { $res.enabled = ($v -ne "0" -and $v -ne "false") }
-                "logging"      { $res.logging = ($v -eq "1" -or $v -eq "true") }
-                "bidi_shaping" { $res.bidi_shaping = ($v -ne "0" -and $v -ne "false") }
-                "font_scale"   {
+                "enabled"         { $res.enabled = ($v -ne "0" -and $v -ne "false") }
+                "logging"         { $res.logging = ($v -eq "1" -or $v -eq "true") }
+                "bidi_shaping"    { $res.bidi_shaping = ($v -ne "0" -and $v -ne "false") }
+                "font_scale"      {
                     $parsed = 1.10
                     if ([double]::TryParse($v, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsed)) {
                         if ($parsed -ge 0.65 -and $parsed -le 1.80) { $res.font_scale = $parsed }
                     }
                 }
-                "font_regular" { $res.font_regular = $v }
-                "font_bold"    { $res.font_bold = $v }
-                "web_rtl"      { $res.web_rtl = ($v -ne "0" -and $v -ne "false") }
+                "font_regular"    { $res.font_regular = $v }
+                "font_bold"       { $res.font_bold = $v }
+                "web_rtl"         { $res.web_rtl = ($v -ne "0" -and $v -ne "false") }
+                "safe_mode_nodll" { $res.safe_mode_nodll = ($v -eq "1" -or $v -eq "true") }
             }
         }
     }
@@ -127,7 +158,8 @@ function Write-AddonIniToPath {
         [double]$Scale,
         [string]$FontReg,
         [string]$FontBold,
-        [bool]$RtlWeb
+        [bool]$RtlWeb,
+        [bool]$SafeNoDll = $false
     )
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $IniPath) | Out-Null
     $scaleStr = $Scale.ToString("0.00", [System.Globalization.CultureInfo]::InvariantCulture)
@@ -140,6 +172,7 @@ function Write-AddonIniToPath {
         "font_regular=$FontReg"
         "font_bold=$FontBold"
         "web_rtl=$(if ($RtlWeb) { 1 } else { 0 })"
+        "safe_mode_nodll=$(if ($SafeNoDll) { 1 } else { 0 })"
     ) -join "`r`n"
     [System.IO.File]::WriteAllText($IniPath, $content + "`r`n", [System.Text.UTF8Encoding]::new($false))
 }
@@ -152,10 +185,11 @@ function Write-AddonIni {
         [double]$Scale,
         [string]$FontReg,
         [string]$FontBold,
-        [bool]$RtlWeb
+        [bool]$RtlWeb,
+        [bool]$SafeNoDll = $false
     )
     $iniPath = Join-Path $env:APPDATA "BambuStudio\arabic_addon.ini"
-    Write-AddonIniToPath -IniPath $iniPath -Enabled $Enabled -Logging $Logging -Bidi $Bidi -Scale $Scale -FontReg $FontReg -FontBold $FontBold -RtlWeb $RtlWeb
+    Write-AddonIniToPath -IniPath $iniPath -Enabled $Enabled -Logging $Logging -Bidi $Bidi -Scale $Scale -FontReg $FontReg -FontBold $FontBold -RtlWeb $RtlWeb -SafeNoDll $SafeNoDll
 }
 
 function Get-FontPairForPreset {
@@ -174,17 +208,31 @@ function Get-FontPairForPreset {
 }
 
 function Set-BambuLanguageConf {
-    param([bool]$UseArabic)
+    param([bool]$UseArabic = $true, [string]$LangCode = "")
     $confPath = Join-Path $env:APPDATA "BambuStudio\BambuStudio.conf"
     if (-not (Test-Path $confPath)) { return }
     $bak = "$confPath.pre_arabic_bak"
     if ($UseArabic -and -not (Test-Path $bak)) { Copy-Item $confPath $bak }
     $raw = Get-Content -Raw -Encoding UTF8 $confPath
-    $targetLang = if ($UseArabic) { "ar" } else { "en_GB" }
+    $targetLang = if ($LangCode) { $LangCode } elseif ($UseArabic) { "ar" } else { "en_GB" }
     if ($raw -match '"language"\s*:\s*"[^"]*"') {
         $newRaw = [regex]::Replace($raw, '"language"\s*:\s*"[^"]*"', "`"language`": `"$targetLang`"", 1)
         [System.IO.File]::WriteAllText($confPath, $newRaw, [System.Text.UTF8Encoding]::new($false))
     }
+}
+
+function Read-ImGuiAsciiSet {
+    $p = Resolve-PayloadPath @("translations\imgui_ascii_keys.json", "imgui_ascii_keys.json")
+    $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    if ($p) {
+        try {
+            $arr = (Get-Content -Raw -Encoding UTF8 $p) | ConvertFrom-Json
+            foreach ($s in $arr) {
+                if ($s) { [void]$set.Add([string]$s) }
+            }
+        } catch {}
+    }
+    return $set
 }
 
 function Get-DefaultKeywordsPath {
@@ -377,8 +425,14 @@ function Invoke-KeywordReplaceText {
 }
 
 function Export-CustomizedMo {
-    param([string]$SrcMo, [string]$DstMo, [hashtable]$Replacer)
-    if (-not $Replacer) {
+    param(
+        [string]$SrcMo,
+        [string]$DstMo,
+        [hashtable]$Replacer,
+        [System.Collections.Generic.HashSet[string]]$KeepEnglishKeys = $null
+    )
+    $hasKeepEn = ($null -ne $KeepEnglishKeys -and $KeepEnglishKeys.Count -gt 0)
+    if (-not $Replacer -and -not $hasKeepEn) {
         Copy-Item -Force $SrcMo $DstMo
         return 0
     }
@@ -392,13 +446,16 @@ function Export-CustomizedMo {
     $origTblOff = [BitConverter]::ToInt32($raw, 12)
     $transTblOff = [BitConverter]::ToInt32($raw, 16)
     $utf8 = [System.Text.UTF8Encoding]::new($false)
-    $rx = $Replacer.Regex
-    $map = $Replacer.Map
-    $eval = [System.Text.RegularExpressions.MatchEvaluator]({
-        param($m)
-        if ($map.ContainsKey($m.Value)) { return $map[$m.Value] }
-        return $m.Value
-    }.GetNewClosure())
+    $rx = if ($Replacer) { $Replacer.Regex } else { $null }
+    $eval = $null
+    if ($Replacer) {
+        $map = $Replacer.Map
+        $eval = [System.Text.RegularExpressions.MatchEvaluator]({
+            param($m)
+            if ($map.ContainsKey($m.Value)) { return $map[$m.Value] }
+            return $m.Value
+        }.GetNewClosure())
+    }
 
     $origBlobs = [byte[][]]::new($count)
     $transBlobs = [byte[][]]::new($count)
@@ -418,9 +475,13 @@ function Export-CustomizedMo {
             $tb = [byte[]]::new($tLen)
             if ($tLen -gt 0) { [Buffer]::BlockCopy($raw, $tPtr, $tb, 0, $tLen) }
             $transBlobs[$i] = $tb
+        } elseif ($hasKeepEn -and $KeepEnglishKeys.Contains($utf8.GetString($raw, $oPtr, $oLen))) {
+            # Safe Mode (No DLL): keep ImGui-only strings in English so Dear ImGui never renders '????'
+            $transBlobs[$i] = $ob
+            $changedEntries++
         } else {
             $tStr = $utf8.GetString($raw, $tPtr, $tLen)
-            if ($tStr -match "[\u0621-\u064A]") {
+            if ($rx -and $tStr -match "[\u0621-\u064A]") {
                 $newStr = $rx.Replace($tStr, $eval)
                 if ($newStr -ne $tStr) { $changedEntries++ }
                 $transBlobs[$i] = $utf8.GetBytes($newStr)
@@ -491,7 +552,8 @@ function Invoke-InstallCore {
         [bool]$UseHms,
         [bool]$UseLog,
         [bool]$UseEnabled,
-        [string]$KwJsonPath = ""
+        [string]$KwJsonPath = "",
+        [bool]$UseSafeNoDll = $false
     )
 
     if (-not $TargetDir -or -not (Test-Path (Join-Path $TargetDir "bambu-studio.exe"))) {
@@ -507,7 +569,7 @@ function Invoke-InstallCore {
     $webJson  = Resolve-PayloadPath @("translations\web_text_ar.json", "web_text_ar.json")
     $devJson  = Resolve-PayloadPath @("translations\device_page_html_ar.json", "device_page_html_ar.json")
 
-    if (-not $dllSrc -or -not $moSrc) {
+    if (-not $moSrc -or (-not $UseSafeNoDll -and -not $dllSrc)) {
         throw "Required package files (dbgeng.dll / BambuStudio.mo) were not found in '$Root'."
     }
 
@@ -515,14 +577,32 @@ function Invoke-InstallCore {
     $userKw = Read-UserKeywords -Path $KwJsonPath
     $kwReplacer = Build-KeywordReplacer -Glossary $glossaryData -Choices $userKw
 
-    # 1. Runtime hook DLL
+    # 1. Runtime hook DLL (or remove cleanly in Zero-DLL Safe Mode)
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "version.dll")
-    Copy-Item -Force $dllSrc (Join-Path $TargetDir "dbgeng.dll")
+    $dstDll = Join-Path $TargetDir "dbgeng.dll"
+    if ($UseSafeNoDll) {
+        Remove-Item -Force -ErrorAction SilentlyContinue $dstDll
+    } else {
+        Unblock-PathSafe $dllSrc
+        Copy-Item -Force $dllSrc $dstDll
+        Unblock-PathSafe $dstDll
+    }
 
     # 2. Arabic .mo catalog (compiled with user keyword preferences)
     $i18nAr = Join-Path $TargetDir "resources\i18n\ar"
     New-Item -ItemType Directory -Force -Path $i18nAr | Out-Null
     [void](Export-CustomizedMo -SrcMo $moSrc -DstMo (Join-Path $i18nAr "BambuStudio.mo") -Replacer $kwReplacer)
+
+    $i18nTrMo = Join-Path $TargetDir "resources\i18n\tr\BambuStudio.mo"
+    $i18nTrBak = "$i18nTrMo.pre_arabic_bak"
+    if ($UseSafeNoDll) {
+        if ((Test-Path $i18nTrMo) -and -not (Test-Path $i18nTrBak)) { Copy-Item -Force $i18nTrMo $i18nTrBak }
+        $imguiSet = Read-ImGuiAsciiSet
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $i18nTrMo) | Out-Null
+        [void](Export-CustomizedMo -SrcMo $moSrc -DstMo $i18nTrMo -Replacer $kwReplacer -KeepEnglishKeys $imguiSet)
+    } elseif (Test-Path $i18nTrBak) {
+        Move-Item -Force $i18nTrBak $i18nTrMo
+    }
 
     # 3. Bundled Arabic fonts
     if ($fontsSrc) {
@@ -550,6 +630,8 @@ function Invoke-InstallCore {
                 $content = ($content -replace "(?s)\s*$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))\s*", "`n").TrimEnd()
             }
             $arJsonRaw = Invoke-KeywordReplaceText -Text (Get-Content -Raw -Encoding UTF8 $webJson) -Replacer $kwReplacer -JsonSafe
+            $safeMatchJs = if ($UseSafeNoDll) { "|| lang.toLowerCase().indexOf('tr') === 0" } else { "" }
+            $safeLangMap = if ($UseSafeNoDll) { "  LangText['tr'] = merged;`n  LangText['tr_TR'] = merged;" } else { "" }
             $inject = @"
 
 $markerStart
@@ -563,12 +645,13 @@ $markerStart
   LangText['ar'] = merged;
   LangText['ar_SA'] = merged;
   LangText['ar_EG'] = merged;
+$safeLangMap
   if (typeof TranslatePage === 'function' && !TranslatePage.__bambuArWrapped) {
     var origTranslatePage = TranslatePage;
     TranslatePage = function() {
       origTranslatePage.apply(this, arguments);
       var lang = (typeof GetQueryString === 'function' ? GetQueryString('lang') : null) || localStorage.getItem('BambuStudio_Lang') || '';
-      if ($rtlBoolJs && lang && lang.toLowerCase().indexOf('ar') === 0) {
+      if ($rtlBoolJs && lang && (lang.toLowerCase().indexOf('ar') === 0 $safeMatchJs)) {
         document.documentElement.dir = 'rtl';
         document.documentElement.lang = 'ar';
       } else {
@@ -593,6 +676,15 @@ $markerEnd
                 $jsBody = "// Generated by BambuStudio-Arabic.`nwindow.BBL.i18n.register(`"$code`", $devRaw);`n"
                 [System.IO.File]::WriteAllText($outPath, $jsBody, [System.Text.UTF8Encoding]::new($false))
             }
+            $trDev = Join-Path $devLocales "tr_TR.js"
+            $trDevBak = "$trDev.pre_arabic_bak"
+            if ($UseSafeNoDll) {
+                if ((Test-Path $trDev) -and -not (Test-Path $trDevBak)) { Copy-Item -Force $trDev $trDevBak }
+                $jsBody = "// Generated by BambuStudio-Arabic (Safe Mode).`nwindow.BBL.i18n.register(`"tr_TR`", $devRaw);`n"
+                [System.IO.File]::WriteAllText($trDev, $jsBody, [System.Text.UTF8Encoding]::new($false))
+            } elseif (Test-Path $trDevBak) {
+                Move-Item -Force $trDevBak $trDev
+            }
         }
         $devI18nJs = Join-Path $resourcesDir "web\device_page_html\js\i18n.js"
         if (Test-Path $devI18nJs) {
@@ -602,6 +694,7 @@ $markerEnd
             if ($c -match "(?s)$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))") {
                 $c = ($c -replace "(?s)\s*$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))\s*", "`n").TrimEnd()
             }
+            $devSafeCheck = if ($UseSafeNoDll) { "|| l.toLowerCase().indexOf('tr') === 0" } else { "" }
             $rtlHook = @"
 
 $markerStart
@@ -611,7 +704,7 @@ $markerStart
   window.BBL.i18n.init = function() {
     return origInit().then(function() {
       var l = window.BBL.i18n.language || '';
-      if ($rtlBoolJs && l.toLowerCase().indexOf('ar') === 0) {
+      if ($rtlBoolJs && (l.toLowerCase().indexOf('ar') === 0 $devSafeCheck)) {
         document.documentElement.dir = 'rtl';
         document.documentElement.lang = 'ar';
       }
@@ -634,15 +727,24 @@ $markerEnd
                 $patched = $raw -replace '"en"\s*:\s*\{', '"ar":{'
                 [System.IO.File]::WriteAllText($dst, $patched, [System.Text.UTF8Encoding]::new($false))
             }
+            if ($UseSafeNoDll) {
+                $dstTr = Join-Path $hmsDir ($_.Name -replace "^hms_en_", "hms_tr_")
+                if (-not (Test-Path $dstTr)) {
+                    $raw = Get-Content -Raw -Encoding UTF8 $_.FullName
+                    $patched = $raw -replace '"en"\s*:\s*\{', '"tr":{'
+                    [System.IO.File]::WriteAllText($dstTr, $patched, [System.Text.UTF8Encoding]::new($false))
+                }
+            }
         }
     }
 
     # 6. System-wide defaults in <BambuDir>\bambu_arabic.ini + per-user preferences in %APPDATA%
     $pair = Get-FontPairForPreset -Preset $Preset -CustReg $CustReg -CustBold $CustBold
-    Write-AddonIniToPath -IniPath (Join-Path $TargetDir "bambu_arabic.ini") -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl
-    Write-AddonIni -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl
+    Write-AddonIniToPath -IniPath (Join-Path $TargetDir "bambu_arabic.ini") -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl -SafeNoDll $UseSafeNoDll
+    Write-AddonIni -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl -SafeNoDll $UseSafeNoDll
     if ($UseArConf) {
-        Set-BambuLanguageConf -UseArabic $true
+        $confLang = if ($UseSafeNoDll) { "tr_TR" } else { "ar" }
+        Set-BambuLanguageConf -UseArabic $true -LangCode $confLang
     }
 }
 
@@ -657,7 +759,12 @@ function Invoke-UninstallCore {
 
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "version.dll")
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "dbgeng.dll")
+    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "bambu_arabic.ini")
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\i18n\ar")
+    $trMoBak = Join-Path $TargetDir "resources\i18n\tr\BambuStudio.mo.pre_arabic_bak"
+    if (Test-Path $trMoBak) {
+        Move-Item -Force $trMoBak (Join-Path $TargetDir "resources\i18n\tr\BambuStudio.mo")
+    }
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\fonts\NotoSansArabic-Regular.ttf")
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\fonts\NotoSansArabic-Bold.ttf")
 
@@ -669,10 +776,15 @@ function Invoke-UninstallCore {
 
     $devLocales = Join-Path $TargetDir "resources\web\device_page_html\locales"
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $devLocales "ar.js"), (Join-Path $devLocales "ar_SA.js")
+    $trDevBak = Join-Path $devLocales "tr_TR.js.pre_arabic_bak"
+    if (Test-Path $trDevBak) {
+        Move-Item -Force $trDevBak (Join-Path $devLocales "tr_TR.js")
+    }
 
     $hmsDir = Join-Path $TargetDir "resources\hms"
     if (Test-Path $hmsDir) {
         Get-ChildItem $hmsDir -Filter "hms_ar_*.json" | Remove-Item -Force -ErrorAction SilentlyContinue
+        Get-ChildItem $hmsDir -Filter "hms_tr_*.json" | Remove-Item -Force -ErrorAction SilentlyContinue
     }
 
     Set-BambuLanguageConf -UseArabic $false
@@ -691,8 +803,9 @@ $detectedDir = Find-BambuDir -Hint $BambuDir
 if ($Silent -or $Uninstall -or $ConfigOnly) {
     if ($ConfigOnly) {
         $pair = Get-FontPairForPreset -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold
-        Write-AddonIni -Enabled $bAddonEnabled -Logging $bEnableLogging -Bidi $bBidiShaping -Scale $FontScale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $bWebRtl
-        Set-BambuLanguageConf -UseArabic $bSetLanguageConfig
+        Write-AddonIni -Enabled $bAddonEnabled -Logging $bEnableLogging -Bidi $bBidiShaping -Scale $FontScale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $bWebRtl -SafeNoDll $bSafeModeNoDll
+        $confLang = if ($bSafeModeNoDll) { "tr_TR" } else { "ar" }
+        Set-BambuLanguageConf -UseArabic $bSetLanguageConfig -LangCode $confLang
         Write-Host "Preferences saved to $env:APPDATA\BambuStudio\arabic_addon.ini" -ForegroundColor Green
         exit 0
     }
@@ -709,8 +822,9 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
             Set-BambuLanguageConf -UseArabic $false
         } else {
             $pair = Get-FontPairForPreset -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold
-            Write-AddonIni -Enabled $bAddonEnabled -Logging $bEnableLogging -Bidi $bBidiShaping -Scale $FontScale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $bWebRtl
-            if ($bSetLanguageConfig) { Set-BambuLanguageConf -UseArabic $true }
+            Write-AddonIni -Enabled $bAddonEnabled -Logging $bEnableLogging -Bidi $bBidiShaping -Scale $FontScale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $bWebRtl -SafeNoDll $bSafeModeNoDll
+            $confLang = if ($bSafeModeNoDll) { "tr_TR" } else { "ar" }
+            if ($bSetLanguageConfig) { Set-BambuLanguageConf -UseArabic $true -LangCode $confLang }
         }
         $fwd = @("-BambuDir", "`"$detectedDir`"", "-Silent")
         if ($Uninstall) {
@@ -724,7 +838,8 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
                 "-BidiShaping", $(if ($bBidiShaping) { "1" } else { "0" }),
                 "-HmsFallback", $(if ($bHmsFallback) { "1" } else { "0" }),
                 "-EnableLogging", $(if ($bEnableLogging) { "1" } else { "0" }),
-                "-AddonEnabled", $(if ($bAddonEnabled) { "1" } else { "0" })
+                "-AddonEnabled", $(if ($bAddonEnabled) { "1" } else { "0" }),
+                "-SafeModeNoDll", $(if ($bSafeModeNoDll) { "1" } else { "0" })
             )
             if ($CustomFontRegular) { $fwd += @("-CustomFontRegular", "`"$CustomFontRegular`"") }
             if ($CustomFontBold)    { $fwd += @("-CustomFontBold", "`"$CustomFontBold`"") }
@@ -740,7 +855,7 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
     } else {
         Invoke-InstallCore -TargetDir $detectedDir -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold `
             -Scale $FontScale -UseArConf $bSetLanguageConfig -UseWebRtl $bWebRtl -UseBidi $bBidiShaping `
-            -UseHms $bHmsFallback -UseLog $bEnableLogging -UseEnabled $bAddonEnabled -KwJsonPath $KeywordsFile
+            -UseHms $bHmsFallback -UseLog $bEnableLogging -UseEnabled $bAddonEnabled -KwJsonPath $KeywordsFile -UseSafeNoDll $bSafeModeNoDll
         Write-Host "BambuStudio-Arabic installed successfully into $detectedDir" -ForegroundColor Green
     }
     exit 0
@@ -855,7 +970,7 @@ $grpPath.Controls.Add($btnKillApp)
 
 $grpPrefs = New-Object System.Windows.Forms.GroupBox
 $grpPrefs.Location = New-Object System.Drawing.Point(10, 140)
-$grpPrefs.Size = New-Object System.Drawing.Size(602, 288)
+$grpPrefs.Size = New-Object System.Drawing.Size(602, 294)
 $grpPrefs.ForeColor = $fgText
 $tabGeneral.Controls.Add($grpPrefs)
 
@@ -935,41 +1050,48 @@ $cmbScale.SelectedIndex = if ($scaleIdx -ge 0) { $scaleIdx } else { 4 }
 $grpPrefs.Controls.Add($cmbScale)
 
 $chkSetAr = New-Object System.Windows.Forms.CheckBox
-$chkSetAr.Location = New-Object System.Drawing.Point(18, 106)
-$chkSetAr.Size = New-Object System.Drawing.Size(565, 24)
+$chkSetAr.Location = New-Object System.Drawing.Point(18, 102)
+$chkSetAr.Size = New-Object System.Drawing.Size(565, 23)
 $chkSetAr.Checked = $true
 $grpPrefs.Controls.Add($chkSetAr)
 
 $chkWebRtl = New-Object System.Windows.Forms.CheckBox
-$chkWebRtl.Location = New-Object System.Drawing.Point(18, 134)
-$chkWebRtl.Size = New-Object System.Drawing.Size(565, 24)
+$chkWebRtl.Location = New-Object System.Drawing.Point(18, 128)
+$chkWebRtl.Size = New-Object System.Drawing.Size(565, 23)
 $chkWebRtl.Checked = $curIni.web_rtl
 $grpPrefs.Controls.Add($chkWebRtl)
 
 $chkBidi = New-Object System.Windows.Forms.CheckBox
-$chkBidi.Location = New-Object System.Drawing.Point(18, 162)
-$chkBidi.Size = New-Object System.Drawing.Size(565, 24)
+$chkBidi.Location = New-Object System.Drawing.Point(18, 154)
+$chkBidi.Size = New-Object System.Drawing.Size(565, 23)
 $chkBidi.UseMnemonic = $false
 $chkBidi.Checked = $curIni.bidi_shaping
 $grpPrefs.Controls.Add($chkBidi)
 
 $chkHms = New-Object System.Windows.Forms.CheckBox
-$chkHms.Location = New-Object System.Drawing.Point(18, 190)
-$chkHms.Size = New-Object System.Drawing.Size(565, 24)
+$chkHms.Location = New-Object System.Drawing.Point(18, 180)
+$chkHms.Size = New-Object System.Drawing.Size(565, 23)
 $chkHms.Checked = $true
 $grpPrefs.Controls.Add($chkHms)
 
 $chkEnabled = New-Object System.Windows.Forms.CheckBox
-$chkEnabled.Location = New-Object System.Drawing.Point(18, 218)
-$chkEnabled.Size = New-Object System.Drawing.Size(565, 24)
+$chkEnabled.Location = New-Object System.Drawing.Point(18, 206)
+$chkEnabled.Size = New-Object System.Drawing.Size(565, 23)
 $chkEnabled.Checked = $curIni.enabled
 $grpPrefs.Controls.Add($chkEnabled)
 
 $chkLog = New-Object System.Windows.Forms.CheckBox
-$chkLog.Location = New-Object System.Drawing.Point(18, 246)
-$chkLog.Size = New-Object System.Drawing.Size(565, 24)
+$chkLog.Location = New-Object System.Drawing.Point(18, 232)
+$chkLog.Size = New-Object System.Drawing.Size(565, 23)
 $chkLog.Checked = $curIni.logging
 $grpPrefs.Controls.Add($chkLog)
+
+$chkSafeNoDll = New-Object System.Windows.Forms.CheckBox
+$chkSafeNoDll.Location = New-Object System.Drawing.Point(18, 258)
+$chkSafeNoDll.Size = New-Object System.Drawing.Size(565, 24)
+$chkSafeNoDll.ForeColor = [System.Drawing.Color]::FromArgb(255, 214, 102)
+$chkSafeNoDll.Checked = $curIni.safe_mode_nodll
+$grpPrefs.Controls.Add($chkSafeNoDll)
 
 # --- TAB 2: 3D Printing Keywords Customizer ---
 $lblKwHint = New-Object System.Windows.Forms.Label
@@ -1274,25 +1396,37 @@ function Refresh-Status {
     $exeOk = ($d -and (Test-Path (Join-Path $d "bambu-studio.exe")))
     $hookOk = ($d -and (Test-Path (Join-Path $d "dbgeng.dll")))
     $moOk = ($d -and (Test-Path (Join-Path $d "resources\i18n\ar\BambuStudio.mo")))
+    $safeOk = ($d -and (-not $hookOk) -and (Test-Path (Join-Path $d "resources\i18n\tr\BambuStudio.mo.pre_arabic_bak")))
     $running = [bool](Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue)
     $btnKillApp.Visible = $running
+    $sac = Get-SmartAppControlState
 
     if ($uiLang -eq "ar") {
         if (-not $exeOk) {
             $lblStatus.Text = "الحالة: لم يتم العثور على bambu-studio.exe في هذا المسار."
         } elseif ($hookOk -and $moOk) {
-            $lblStatus.Text = "الحالة: التعريب مُثبّت وجاهز. يمكنك التحديث أو تعديل التفضيلات في أي وقت."
+            $lblStatus.Text = "الحالة: التعريب الكامل مُثبّت وجاهز."
+        } elseif ($safeOk) {
+            $lblStatus.Text = "الحالة: التعريب مُثبّت بالوضع الآمن (بدون مكتبة dbgeng.dll)."
         } else {
             $lblStatus.Text = "الحالة: تم العثور على Bambu Studio (التعريب غير مُثبّت بعد)."
+        }
+        if ($sac -eq 1) {
+            $lblStatus.Text += "`r`nتنبيه: Smart App Control مُفعّل على هذا الجهاز — الوضع الآمن يحُل خطأ 0xc0e90002."
         }
         if ($running) { $lblStatus.Text += "`r`nتنبيه: برنامج Bambu Studio قيد التشغيل حالياً — أغلقه قبل التثبيت." }
     } else {
         if (-not $exeOk) {
             $lblStatus.Text = "Status: bambu-studio.exe not found in selected folder."
         } elseif ($hookOk -and $moOk) {
-            $lblStatus.Text = "Status: Arabic UI is installed. You can update or customize preferences anytime."
+            $lblStatus.Text = "Status: Full Arabic UI is installed and ready."
+        } elseif ($safeOk) {
+            $lblStatus.Text = "Status: Arabic UI installed in Safe Mode (No DLL)."
         } else {
             $lblStatus.Text = "Status: Bambu Studio found (Arabic UI not installed yet)."
+        }
+        if ($sac -eq 1) {
+            $lblStatus.Text += "`r`nNotice: Smart App Control is ON — Safe Mode (No DLL) prevents 0xc0e90002."
         }
         if ($running) { $lblStatus.Text += "`r`nNote: Bambu Studio is currently running — close it before installing." }
     }
@@ -1300,7 +1434,7 @@ function Refresh-Status {
 
 function Apply-UiStrings {
     $rtlMode = if ($uiLang -eq "ar") { [System.Windows.Forms.RightToLeft]::Yes } else { [System.Windows.Forms.RightToLeft]::No }
-    foreach ($ctrl in @($lblTitle, $lblSub, $lblStatus, $lblFont, $lblScale, $lblKwHint, $lblFooter, $chkSetAr, $chkWebRtl, $chkBidi, $chkHms, $chkEnabled, $chkLog)) {
+    foreach ($ctrl in @($lblTitle, $lblSub, $lblStatus, $lblFont, $lblScale, $lblKwHint, $lblFooter, $chkSetAr, $chkWebRtl, $chkBidi, $chkHms, $chkEnabled, $chkLog, $chkSafeNoDll)) {
         $ctrl.RightToLeft = $rtlMode
     }
     $kwCount = if ($glossaryData -and $glossaryData.keywords) { $glossaryData.keywords.Count } else { 0 }
@@ -1323,6 +1457,7 @@ function Apply-UiStrings {
         $chkHms.Text = "إنشاء ملفات احتياطية لرموز أخطاء الطابعة (HMS)"
         $chkEnabled.Text = "تفعيل الإضافة العربية عند تشغيل البرنامج"
         $chkLog.Text = "تفعيل ملف سجل التشخيص (arabic_hook.log)"
+        $chkSafeNoDll.Text = "الوضع الآمن بدون مكتبة dbgeng.dll (يحُل خطأ 0xc0e90002 عند تفعيل Smart App Control)"
         $lblKwHint.Text = "اختر النطق العربي (سيم/نوزل/إكسترودر)، أو مرادفاً عربياً، أو الإنجليزية، أو نصاً مخصصاً:"
         $btnKwPresetPhonetic.Text = "نطق عربي للكل (صوتي)"
         $btnKwPresetEnglish.Text = "الإنجليزية للكل"
@@ -1354,6 +1489,7 @@ function Apply-UiStrings {
         $chkHms.Text = "Generate offline HMS printer error fallback files"
         $chkEnabled.Text = "Enable Arabic runtime add-on"
         $chkLog.Text = "Enable diagnostic hook log (arabic_hook.log)"
+        $chkSafeNoDll.Text = "Safe Mode: No DLL (bypasses Windows Smart App Control 0xc0e90002)"
         $lblKwHint.Text = "Choose Phonetic Arabic (سيم/نوزل), Arabic synonym, English, or Custom per term:"
         $btnKwPresetPhonetic.Text = "Phonetic Arabic All"
         $btnKwPresetEnglish.Text = "English All"
@@ -1417,9 +1553,10 @@ $btnSavePrefs.Add_Click({
     }
     $pair = Get-FontPairForPreset -Preset $preset -CustReg $script:pickedCustomTtf -CustBold ""
     Write-AddonIni -Enabled $chkEnabled.Checked -Logging $chkLog.Checked -Bidi $chkBidi.Checked `
-        -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked
+        -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked -SafeNoDll $chkSafeNoDll.Checked
     [void](Save-UserKeywords -Choices (Get-GuiKeywordChoices))
-    Set-BambuLanguageConf -UseArabic $chkSetAr.Checked
+    $confLang = if ($chkSafeNoDll.Checked) { "tr_TR" } else { "ar" }
+    Set-BambuLanguageConf -UseArabic $chkSetAr.Checked -LangCode $confLang
     $msg = if ($uiLang -eq "ar") { "تم حفظ التفضيلات والمصطلحات! لتطبيق تغيير المصطلحات في القوائم، اضغط 'تثبيت / تحديث التعريب'." } else { "Preferences and keywords saved! Click 'Install / Update' to apply keyword changes inside Bambu Studio." }
     [System.Windows.Forms.MessageBox]::Show($msg, "BambuStudio-Arabic", "OK", "Information") | Out-Null
 })
@@ -1438,6 +1575,17 @@ $btnInstall.Add_Click({
         return
     }
 
+    if ((Get-SmartAppControlState) -eq 1 -and -not $chkSafeNoDll.Checked) {
+        $warn = if ($uiLang -eq "ar") {
+            "تم رصد تفعيل ميزة Smart App Control في ويندوز 11.`nقد يمنع النظام تشغيل dbgeng.dll ويُظهر خطأ 0xc0e90002 ما لم تعطل Smart App Control من أمن ويندوز.`n`nهل تريد تفعيل (الوضع الآمن بدون DLL) الآن لتفادي الخطأ؟`n- نعم (Yes): تثبيت بالوضع الآمن بدون DLL.`n- لا (No): متابعة التثبيت الكامل."
+        } else {
+            "Windows 11 Smart App Control is ON. Windows will block unsigned dbgeng.dll (error 0xc0e90002) unless Smart App Control is turned Off.`n`nSwitch to Safe Mode (No DLL) so Bambu Studio opens cleanly?`n- Yes: Install in Safe Mode (No DLL).`n- No: Continue full installation."
+        }
+        $ans = [System.Windows.Forms.MessageBox]::Show($warn, "Smart App Control", "YesNoCancel", "Warning")
+        if ($ans -eq "Cancel") { return }
+        if ($ans -eq "Yes") { $chkSafeNoDll.Checked = $true }
+    }
+
     $preset = Get-SelectedPreset
     $scale = Get-SelectedScale
     if ($preset -eq "Custom" -and -not $script:pickedCustomTtf) {
@@ -1448,9 +1596,10 @@ $btnInstall.Add_Click({
     try {
         $pair = Get-FontPairForPreset -Preset $preset -CustReg $script:pickedCustomTtf -CustBold ""
         Write-AddonIni -Enabled $chkEnabled.Checked -Logging $chkLog.Checked -Bidi $chkBidi.Checked `
-            -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked
+            -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked -SafeNoDll $chkSafeNoDll.Checked
         $savedKwPath = Save-UserKeywords -Choices (Get-GuiKeywordChoices)
-        if ($chkSetAr.Checked) { Set-BambuLanguageConf -UseArabic $true }
+        $confLang = if ($chkSafeNoDll.Checked) { "tr_TR" } else { "ar" }
+        if ($chkSetAr.Checked) { Set-BambuLanguageConf -UseArabic $true -LangCode $confLang }
 
         $needsAdmin = $d.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase)
         if ($needsAdmin -and -not (Test-IsAdmin)) {
@@ -1464,7 +1613,8 @@ $btnInstall.Add_Click({
                 "-BidiShaping", $(if ($chkBidi.Checked) { "1" } else { "0" }),
                 "-HmsFallback", $(if ($chkHms.Checked) { "1" } else { "0" }),
                 "-EnableLogging", $(if ($chkLog.Checked) { "1" } else { "0" }),
-                "-AddonEnabled", $(if ($chkEnabled.Checked) { "1" } else { "0" })
+                "-AddonEnabled", $(if ($chkEnabled.Checked) { "1" } else { "0" }),
+                "-SafeModeNoDll", $(if ($chkSafeNoDll.Checked) { "1" } else { "0" })
             )
             if ($preset -eq "Custom" -and $script:pickedCustomTtf) {
                 $fwd += @("-CustomFontRegular", "`"$($script:pickedCustomTtf)`"")
@@ -1474,7 +1624,7 @@ $btnInstall.Add_Click({
         } else {
             Invoke-InstallCore -TargetDir $d -Preset $preset -CustReg $script:pickedCustomTtf -CustBold "" `
                 -Scale $scale -UseArConf $chkSetAr.Checked -UseWebRtl $chkWebRtl.Checked -UseBidi $chkBidi.Checked `
-                -UseHms $chkHms.Checked -UseLog $chkLog.Checked -UseEnabled $chkEnabled.Checked -KwJsonPath $savedKwPath
+                -UseHms $chkHms.Checked -UseLog $chkLog.Checked -UseEnabled $chkEnabled.Checked -KwJsonPath $savedKwPath -UseSafeNoDll $chkSafeNoDll.Checked
         }
         Refresh-Status
         $okMsg = if ($uiLang -eq "ar") { "تم تثبيت التعريب وتطبيق الخط والمصطلحات بنجاح! يمكنك الآن تشغيل Bambu Studio." } else { "Arabic UI, font settings, and custom keywords installed successfully! You can now launch Bambu Studio." }

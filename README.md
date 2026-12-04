@@ -50,12 +50,16 @@
 ### الطريقة الثانية: النسخ المباشر بدون مثبّت (نسخ ولصق في المجلد)
 لمن يفضّل عدم تشغيل أي ملفات `.bat` أو سكربتات:
 1. أغلق **Bambu Studio** تماماً.
-2. نزّل ملف **`BambuStudio-Arabic-CopyToFolder.zip`** وفك الضغط عنه.
-3. انسخ جميع محتوياته (`dbgeng.dll`، `bambu_arabic.ini`، ومجلد `resources`) والصقها داخل مجلد تثبيت Bambu Studio (عادةً `C:\Program Files\Bambu Studio\`).
-   > لا تستبدل هذه النسخة أي ملف تنفيذي أو ملف برمجي أصلي من ملفات Bambu Studio.
-4. افتح **Bambu Studio** ← **Preferences (التفضيلات)** ← **Language (اللغة)** ← اختر **العربية** ثم أعد تشغيل البرنامج.
+2. نزّل ملف **`BambuStudio-Arabic-CopyToFolder.zip`** (أو **`BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip`** إذا كان جهازك مفعّلاً عليه Smart App Control).
+3. انسخ محتوياته والصقها داخل مجلد تثبيت Bambu Studio (عادةً `C:\Program Files\Bambu Studio\`).
+4. افتح **Bambu Studio** ← **Preferences (التفضيلات)** ← **Language (اللغة)** ← اختر **العربية** (أو **Türkçe** لنسخة الوضع الآمن بدون DLL) ثم أعد تشغيل البرنامج.
 
 *(ملاحظة: الطريقة الأولى تمنحك ميزات إضافية مثل تعديل `text.js` لصفحة البداية باتجاه RTL وتجميع المصطلحات المخصصة في ملف `.mo` تلقائياً).*
+
+### حل خطأ `0xc0e90002` (Smart App Control) على بعض أجهزة ويندوز 11
+إذا ظهرت رسالة `dbgeng.dll ... Error status 0xc0e90002` فهذا يعني أن حماية **Smart App Control** في ويندوز 11 تمنع أي ملف `.dll` غير موقّع تجارياً. لديك حلّان سريعان:
+- **الحل الأسهل (بدون تعديل إعدادات ويندوز):** شغّل `Install-Arabic.bat` وفعّل خيار **«الوضع الآمن بدون مكتبة dbgeng.dll»** (سيكتشفه المثبّت تلقائياً ويُظهر العربية في القوائم والإعدادات والويب مع إبقاء نصوص 3D بالإنجليزية)، أو استخدم حزمة **`BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip`**.
+- **الحل الكامل (لتعريب نصوص 3D أيضاً):** افتح **أمن ويندوز (Windows Security)** ← **التحكم في التطبيقات والمتصفح** ← **Smart App Control** ← اختر **Off** (إيقاف)، وأعد تشغيل الجهاز ثم ثبّت التعريب الكامل.
 
 ---
 
@@ -98,7 +102,7 @@ python tools\package_release.py
 
 Full Arabic UI localization for **Bambu Studio** on Windows:
 - **Non-destructive**: Preserves signed `bambu-studio.exe` and `BambuStudio.dll`; discovers hooks dynamically via `.pdata` and string XREFs.
-- **Zero dependencies for end users**: Both `BambuStudio-Arabic-Windows.zip` (GUI installer + font/keyword customizer) and `BambuStudio-Arabic-CopyToFolder.zip` (drag-and-drop copy) require no Python, gettext, or VC++ Redistributable (`dbgeng.dll` imports only `KERNEL32.dll`).
+- **Zero dependencies for end users**: `BambuStudio-Arabic-Windows.zip` (GUI installer + Safe No-DLL fallback + font/keyword customizer), `BambuStudio-Arabic-CopyToFolder.zip`, and `BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip` (bypasses Smart App Control `0xc0e90002`) require no Python, gettext, or VC++ Redistributable (`dbgeng.dll` imports only `KERNEL32.dll`).
 
 | Path | Purpose |
 | --- | --- |

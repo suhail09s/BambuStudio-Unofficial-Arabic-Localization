@@ -27,6 +27,8 @@ Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "version.
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "dbgeng.dll")
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "bambu_arabic.ini")
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\i18n\ar")
+$trMoBak = Join-Path $TargetDir "resources\i18n\tr\BambuStudio.mo.pre_arabic_bak"
+if (Test-Path $trMoBak) { Move-Item -Force $trMoBak (Join-Path $TargetDir "resources\i18n\tr\BambuStudio.mo") }
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\fonts\NotoSansArabic-Regular.ttf")
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\fonts\NotoSansArabic-Bold.ttf")
 
@@ -40,17 +42,20 @@ foreach ($rel in @("web\data\text.js", "web\device_page_html\js\i18n.js")) {
 
 $DevLocales = Join-Path $TargetDir "resources\web\device_page_html\locales"
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $DevLocales "ar.js"), (Join-Path $DevLocales "ar_SA.js")
+$trDevBak = Join-Path $DevLocales "tr_TR.js.pre_arabic_bak"
+if (Test-Path $trDevBak) { Move-Item -Force $trDevBak (Join-Path $DevLocales "tr_TR.js") }
 
 $HmsDir = Join-Path $TargetDir "resources\hms"
 if (Test-Path $HmsDir) {
     Get-ChildItem $HmsDir -Filter "hms_ar_*.json" | Remove-Item -Force -ErrorAction SilentlyContinue
+    Get-ChildItem $HmsDir -Filter "hms_tr_*.json" | Remove-Item -Force -ErrorAction SilentlyContinue
 }
 
 $ConfPath = Join-Path $env:APPDATA "BambuStudio\BambuStudio.conf"
 if (Test-Path $ConfPath) {
     $confRaw = Get-Content -Raw -Encoding UTF8 $ConfPath
-    if ($confRaw -match '"language"\s*:\s*"ar"') {
-        $confNew = [regex]::Replace($confRaw, '"language"\s*:\s*"ar"', '"language": "en_GB"', 1)
+    if ($confRaw -match '"language"\s*:\s*"(ar|tr|tr_TR)"') {
+        $confNew = [regex]::Replace($confRaw, '"language"\s*:\s*"(ar|tr|tr_TR)"', '"language": "en_GB"', 1)
         [System.IO.File]::WriteAllText($ConfPath, $confNew, [System.Text.UTF8Encoding]::new($false))
     }
 }
