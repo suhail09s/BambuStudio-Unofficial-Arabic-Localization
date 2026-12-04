@@ -34,6 +34,9 @@
 
 ## لقطات شاشة
 
+### دعم كتابة وتجسيم النصوص العربية داخل برنامج بامبو لاب (3D Text Tool)
+![دعم كتابة النصوص العربية ثلاثية الأبعاد — برنامج بامبو لاب](docs/screenshots/arabic-3d-text-label.png)
+
 ### واجهة Bambu Studio باللغة العربية
 ![واجهة Bambu Studio العربية](docs/screenshots/bambu-arabic-ui.png)
 
