@@ -136,6 +136,18 @@ void test_bidi_cases() {
 
     // 5. Brackets around filename inside Arabic
     check_bidi("ملف (model.3mf) جاهز", "(model.3mf)", "3mf.model", "brackets_around_3mf");
+
+    // 6. 3D Text Tool shaping (no color markers): "سهيل" (U+0633 U+0647 U+064A U+0644) -> "ﻞﻴﻬﺳ" (U+FEDE U+FEF4 U+FEEC U+FEB3)
+    std::string emb = bambu_ar::shape_and_reorder_text("\xd8\xb3\xd9\x87\xd9\x8a\xd9\x84", nullptr, false);
+    if (emb != "\xef\xbb\x9e\xef\xbb\xb4\xef\xbb\xac\xef\xba\xb3") {
+        std::fprintf(stderr, "FAIL [emboss] got hex:");
+        for (unsigned char c : emb) std::fprintf(stderr, " %02x", c);
+        std::fprintf(stderr, "\n");
+        std::exit(1);
+    }
+    std::string emb_multi = bambu_ar::shape_and_reorder_text("أهلا بك", nullptr, false);
+    assert(emb_multi.find(" ") != std::string::npos);
+    std::printf("PASS [bidi] emboss_3d_text_shaping\n");
 }
 
 void test_hook_discovery_safety() {
@@ -159,6 +171,8 @@ void test_hook_discovery_safety() {
     assert(!lang_sup.valid());
     auto imgui = bambu_ar::discover_imgui_hooks(m);
     assert(imgui.wrap_rva == 0 && imgui.add_font_rva == 0);
+    auto tt = bambu_ar::discover_text_tool_hooks(m, 0);
+    assert(tt.add_font_mem_rva == 0 && tt.text2vshapes_rva == 0 && tt.create_all_char_mesh_rva == 0);
     std::printf("PASS [pe] declines_missing_unwind_xref_without_crash\n");
 
     // 3. Corrupted chained unwind info extending beyond image bounds

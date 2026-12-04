@@ -26,16 +26,19 @@ if (-not $dir) {
     exit 1
 }
 
-$normDir = [System.IO.Path]::GetFullPath($dir).TrimEnd('\')
-foreach ($proc in (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue)) {
-    try {
-        if (-not $proc.Path -or ([System.IO.Path]::GetFullPath((Split-Path -Parent $proc.Path)).TrimEnd('\') -ieq $normDir)) {
+$exeFile = Join-Path $dir "bambu-studio.exe"
+if (-not ((Test-Path $exeFile) -and ((Get-Item $exeFile).Length -lt 1024))) {
+    $normDir = [System.IO.Path]::GetFullPath($dir).TrimEnd('\')
+    foreach ($proc in (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue)) {
+        try {
+            if (-not $proc.Path -or ([System.IO.Path]::GetFullPath((Split-Path -Parent $proc.Path)).TrimEnd('\') -ieq $normDir)) {
+                Write-Error "Please close Bambu Studio before uninstalling the Arabic UI."
+                exit 1
+            }
+        } catch {
             Write-Error "Please close Bambu Studio before uninstalling the Arabic UI."
             exit 1
         }
-    } catch {
-        Write-Error "Please close Bambu Studio before uninstalling the Arabic UI."
-        exit 1
     }
 }
 

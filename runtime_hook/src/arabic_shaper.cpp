@@ -485,16 +485,16 @@ bool contains_arabic_utf8(const char* begin, const char* end) {
     return false;
 }
 
-std::string shape_and_reorder_for_imgui(const char* begin, const char* end) {
+std::string shape_and_reorder_text(const char* begin, const char* end, bool allow_color_markers) {
+    if (!begin) return {};
     if (!end) {
         end = begin + std::char_traits<char>::length(begin);
     }
     std::string out;
     out.reserve(static_cast<size_t>(end - begin) + 32);
 
-    bool allow_color_markers = true;
     const char* p = begin;
-    if (p < end && *p == '\x01') {
+    if (allow_color_markers && p < end && *p == '\x01') {
         out.push_back('\x01');
         ++p;
         allow_color_markers = false;
@@ -517,6 +517,10 @@ std::string shape_and_reorder_for_imgui(const char* begin, const char* end) {
         }
     }
     return out;
+}
+
+std::string shape_and_reorder_for_imgui(const char* begin, const char* end) {
+    return shape_and_reorder_text(begin, end, true);
 }
 
 } // namespace bambu_ar

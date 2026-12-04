@@ -15,6 +15,7 @@ struct SectionInfo {
 struct ModuleLayout {
     const uint8_t* base = nullptr;
     uint32_t image_size = 0;
+    uint64_t image_base = 0;
     SectionInfo text{};
     SectionInfo data{};
     std::vector<SectionInfo> ro_sections;
@@ -45,6 +46,16 @@ struct LanguageCodeTargets {
     uint32_t imgui_set_lang_rva = 0;
 };
 
+struct TextToolTargets {
+    uint32_t add_font_mem_rva = 0;
+    uint32_t text_create_shape_rva = 0;
+    uint32_t text_get_cfg_rva = 0;
+    uint32_t text2vshapes_rva = 0;
+    uint32_t create_all_char_mesh_rva = 0;
+    uint32_t std_string_assign_rva = 0;
+    uint32_t text_cfg_text_offset = 0x120;
+};
+
 bool is_rva_range_valid(const ModuleLayout& m, uint32_t rva, size_t len);
 bool is_text_rva_valid(const ModuleLayout& m, uint32_t rva, size_t len = 1);
 bool is_data_rva_valid(const ModuleLayout& m, uint32_t rva, size_t len = 1);
@@ -62,5 +73,6 @@ const IMAGE_RUNTIME_FUNCTION_ENTRY* get_top_function(const ModuleLayout& m, uint
 LanguageSupportTargets discover_language_support(const ModuleLayout& m);
 ImGuiHookTargets discover_imgui_hooks(const ModuleLayout& m);
 LanguageCodeTargets discover_language_code_hooks(const ModuleLayout& m);
+TextToolTargets discover_text_tool_hooks(const ModuleLayout& m, uint32_t add_font_file_rva);
 
 } // namespace bambu_ar

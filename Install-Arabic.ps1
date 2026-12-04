@@ -691,7 +691,7 @@ function Read-InstallManifest {
     $mPath = Get-ManifestPath $TargetDir
     $m = @{
         schema_version = 1
-        addon_version  = "1.3.1"
+        addon_version  = "1.3.2"
         bambu_version  = ""
         mode           = ""
         created_files  = @{}
@@ -836,6 +836,8 @@ function Restore-ModifiedFileBackup {
 function Test-BambuRunningInDir {
     param([string]$TargetDir)
     if (-not $TargetDir) { return $false }
+    $exeFile = Join-Path $TargetDir "bambu-studio.exe"
+    if ((Test-Path $exeFile) -and ((Get-Item $exeFile).Length -lt 1024)) { return $false }
     $normTarget = [System.IO.Path]::GetFullPath($TargetDir).TrimEnd('\')
     foreach ($p in (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue)) {
         try {

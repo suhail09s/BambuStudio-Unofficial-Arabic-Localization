@@ -133,6 +133,7 @@ bool parse_module_view(const uint8_t* base, size_t max_bytes, ModuleLayout& out)
     if (nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC) return false;
     if (nt->OptionalHeader.SizeOfImage == 0 || nt->OptionalHeader.SizeOfImage > max_bytes) return false;
     out.image_size = nt->OptionalHeader.SizeOfImage;
+    out.image_base = nt->OptionalHeader.ImageBase;
 
     size_t sec_off = static_cast<size_t>(dos->e_lfanew) + FIELD_OFFSET(IMAGE_NT_HEADERS64, OptionalHeader) + nt->FileHeader.SizeOfOptionalHeader;
     size_t sec_bytes = static_cast<size_t>(nt->FileHeader.NumberOfSections) * sizeof(IMAGE_SECTION_HEADER);
@@ -473,6 +474,243 @@ LanguageCodeTargets discover_language_code_hooks(const ModuleLayout& m) {
         }
     }
 
+    return out;
+}
+
+TextToolTargets discover_text_tool_hooks(const ModuleLayout& m, uint32_t add_font_file_rva) {
+    TextToolTargets out{};
+    if (!is_text_rva_valid(m, m.text.va, m.text.vsize)) return out;
+    uint32_t text_end = m.text.va + m.text.vsize;
+
+    // 1. ImFontAtlas::AddFontFromMemoryTTF via GLGizmoText::draw_text_input ("Embossed text...")
+    if (add_font_file_rva) {
+        uint32_t emb_rva = find_string_rva(m, "Embossed text cannot contain only white spaces.");
+        auto emb_xrefs = find_lea_xrefs(m, emb_rva);
+        for (uint32_t xr : emb_xrefs) {
+            const auto* draw_fn = get_top_function(m, xr);
+            if (!is_valid_fn_entry(m, draw_fn)) continue;
+            for (uint32_t r = draw_fn->BeginAddress; r + 5 <= draw_fn->EndAddress; ++r) {
+                if (m.base[r] != 0xE8) continue;
+                int32_t disp = 0;
+                std::memcpy(&disp, m.base + r + 1, 4);
+                int64_t t64 = static_cast<int64_t>(r) + 5 + disp;
+                if (t64 < 0 || t64 > UINT32_MAX) continue;
+                uint32_t sub = static_cast<uint32_t>(t64);
+                const auto* sub_fn = lookup_rf(m, sub);
+                if (!is_valid_fn_entry(m, sub_fn) || sub_fn->BeginAddress != sub) continue;
+                if ((sub_fn->EndAddress - sub_fn->BeginAddress) < 0x200) continue;
+
+                // StyleManager::create_imgui_font calls AddFontFromMemoryTTF >= 2 times near add_font_file_rva
+                struct MemCand { uint32_t rva; int count; int64_t dist; };
+                std::vector<MemCand> cands;
+                for (uint32_t sr = sub_fn->BeginAddress; sr + 5 <= sub_fn->EndAddress; ++sr) {
+                    if (m.base[sr] != 0xE8) continue;
+                    int32_t sdisp = 0;
+                    std::memcpy(&sdisp, m.base + sr + 1, 4);
+                    int64_t st64 = static_cast<int64_t>(sr) + 5 + sdisp;
+                    if (st64 < 0 || st64 > UINT32_MAX) continue;
+                    uint32_t st = static_cast<uint32_t>(st64);
+                    if (st == add_font_file_rva) continue;
+                    int64_t delta = static_cast<int64_t>(st) - static_cast<int64_t>(add_font_file_rva);
+                    if (delta < 0) delta = -delta;
+                    if (delta >= 0x3000) continue;
+                    const auto* mfn = lookup_rf(m, st);
+                    if (!is_valid_fn_entry(m, mfn) || mfn->BeginAddress != st) continue;
+                    if ((mfn->EndAddress - mfn->BeginAddress) >= 0x300) continue;
+                    bool found = false;
+                    for (auto& c : cands) {
+                        if (c.rva == st) { ++c.count; found = true; break; }
+                    }
+                    if (!found) cands.push_back({st, 1, delta});
+                }
+                int64_t best_dist = INT64_MAX;
+                for (const auto& c : cands) {
+                    if (c.count >= 2 && c.dist < best_dist) {
+                        best_dist = c.dist;
+                        out.add_font_mem_rva = c.rva;
+                    }
+                }
+                if (out.add_font_mem_rva) break;
+            }
+            if (out.add_font_mem_rva) break;
+        }
+    }
+
+    // 2. TextDataBase RTTI -> vtable[1] (create_shape), vtable[3] (get_text_configuration), Emboss::text2vshapes
+    uint32_t td_name_rva = 0;
+    for (const char* td_name : {".?AVTextDataBase@GUI@Slic3r@@", ".?AUTextDataBase@GUI@Slic3r@@"}) {
+        size_t len = std::strlen(td_name) + 1;
+        auto scan_sec = [&](const SectionInfo& s) -> uint32_t {
+            if (!is_rva_range_valid(m, s.va, s.vsize) || s.vsize < len) return 0;
+            const uint8_t* p = m.base + s.va;
+            const uint8_t* end = p + s.vsize - len;
+            for (const uint8_t* cur = p; cur <= end; ++cur) {
+                if (cur[0] == '.' && std::memcmp(cur, td_name, len) == 0) {
+                    return static_cast<uint32_t>(cur - m.base);
+                }
+            }
+            return 0;
+        };
+        if (m.data.va) td_name_rva = scan_sec(m.data);
+        if (!td_name_rva) {
+            for (const auto& s : m.ro_sections) {
+                td_name_rva = scan_sec(s);
+                if (td_name_rva) break;
+            }
+        }
+        if (td_name_rva) break;
+    }
+
+    if (td_name_rva >= 16) {
+        uint32_t td_rva = td_name_rva - 16;
+        uint64_t runtime_base = reinterpret_cast<uint64_t>(m.base);
+        for (const auto& s : m.ro_sections) {
+            if (!is_rva_range_valid(m, s.va, s.vsize) || s.vsize < 20) continue;
+            for (uint32_t off = 12; off + 8 <= s.vsize; off += 4) {
+                uint32_t val = 0;
+                std::memcpy(&val, m.base + s.va + off, 4);
+                if (val != td_rva) continue;
+                uint32_t col_rva = s.va + off - 12;
+                uint32_t sig = 0, mem_off = 0, cd_off = 0;
+                std::memcpy(&sig, m.base + col_rva, 4);
+                std::memcpy(&mem_off, m.base + col_rva + 4, 4);
+                std::memcpy(&cd_off, m.base + col_rva + 8, 4);
+                if (sig != 1 || mem_off != 0 || cd_off != 0) continue;
+
+                // Locate vtable referencing CompleteObjectLocator right before slot[0]
+                for (const auto& vs : m.ro_sections) {
+                    if (!is_rva_range_valid(m, vs.va, vs.vsize) || vs.vsize < 40) continue;
+                    for (uint32_t voff = 0; voff + 40 <= vs.vsize; voff += 8) {
+                        uint64_t q = 0;
+                        std::memcpy(&q, m.base + vs.va + voff, 8);
+                        if (q != runtime_base + col_rva && !(m.image_base && q == m.image_base + col_rva)) continue;
+
+                        auto ptr_to_text_rva = [&](uint64_t pval) -> uint32_t {
+                            uint32_t r = 0;
+                            if (pval >= runtime_base && pval - runtime_base < m.image_size) {
+                                r = static_cast<uint32_t>(pval - runtime_base);
+                            } else if (m.image_base && pval >= m.image_base && pval - m.image_base < m.image_size) {
+                                r = static_cast<uint32_t>(pval - m.image_base);
+                            }
+                            return is_text_rva_valid(m, r, 4) ? r : 0;
+                        };
+
+                        uint64_t s1 = 0, s3 = 0;
+                        std::memcpy(&s1, m.base + vs.va + voff + 16, 8); // vtable[1]
+                        std::memcpy(&s3, m.base + vs.va + voff + 32, 8); // vtable[3]
+                        uint32_t r1 = ptr_to_text_rva(s1);
+                        uint32_t r3 = ptr_to_text_rva(s3);
+                        const auto* fn1 = lookup_rf(m, r1);
+                        const auto* fn3 = lookup_rf(m, r3);
+                        if (is_valid_fn_entry(m, fn1) && fn1->BeginAddress == r1 &&
+                            is_valid_fn_entry(m, fn3) && fn3->BeginAddress == r3) {
+                            out.text_create_shape_rva = r1;
+                            out.text_get_cfg_rva = r3;
+                            break;
+                        }
+                    }
+                    if (out.text_create_shape_rva) break;
+                }
+                if (out.text_create_shape_rva) break;
+            }
+            if (out.text_create_shape_rva) break;
+        }
+    }
+
+    if (out.text_create_shape_rva) {
+        const auto* cfn = lookup_rf(m, out.text_create_shape_rva);
+        if (is_valid_fn_entry(m, cfn)) {
+            struct CallStat { uint32_t rva; uint32_t size; int count; };
+            std::vector<CallStat> stats;
+            for (uint32_t r = cfn->BeginAddress; r + 5 <= cfn->EndAddress; ++r) {
+                if (m.base[r] != 0xE8) continue;
+                int32_t disp = 0;
+                std::memcpy(&disp, m.base + r + 1, 4);
+                int64_t t64 = static_cast<int64_t>(r) + 5 + disp;
+                if (t64 < 0 || t64 > UINT32_MAX) continue;
+                uint32_t target = static_cast<uint32_t>(t64);
+                const auto* trf = lookup_rf(m, target);
+                if (!is_valid_fn_entry(m, trf) || trf->BeginAddress != target) continue;
+                uint32_t sz = trf->EndAddress - trf->BeginAddress;
+                if (sz < 0x600) continue;
+                bool found = false;
+                for (auto& st : stats) {
+                    if (st.rva == target) { ++st.count; found = true; break; }
+                }
+                if (!found) stats.push_back({target, sz, 1});
+            }
+            uint32_t best_size = 0;
+            for (const auto& st : stats) {
+                if (st.count >= 2 && st.size > best_size) {
+                    best_size = st.size;
+                    out.text2vshapes_rva = st.rva;
+                }
+            }
+        }
+    }
+
+    // 3. Emboss::create_all_char_mesh via "error: input_text.size() != shape.shapes_with_ids.size()"
+    uint32_t mismatch_rva = find_string_rva(m, "error: input_text.size() != shape.shapes_with_ids.size()");
+    auto mm_xrefs = find_lea_xrefs(m, mismatch_rva);
+    if (!mm_xrefs.empty()) {
+        const auto* mesh_fn = get_top_function(m, mm_xrefs[0]);
+        if (is_valid_fn_entry(m, mesh_fn)) {
+            out.create_all_char_mesh_rva = mesh_fn->BeginAddress;
+            // Verify text offset inside TextConfiguration right after `call [rax+0x18]` (ff 50 18)
+            for (uint32_t r = mesh_fn->BeginAddress; r + 14 <= mesh_fn->EndAddress; ++r) {
+                if (m.base[r] == 0xFF && m.base[r + 1] == 0x50 && m.base[r + 2] == 0x18) {
+                    for (uint32_t k = r + 3; k + 7 <= r + 16 && k + 7 <= mesh_fn->EndAddress; ++k) {
+                        if (m.base[k] == 0x48 && m.base[k + 1] == 0x8D && (m.base[k + 2] & 0xC7) == 0x80) {
+                            uint32_t disp = 0;
+                            std::memcpy(&disp, m.base + k + 3, 4);
+                            if (disp >= 0x40 && disp <= 0x400) {
+                                out.text_cfg_text_offset = disp;
+                            }
+                            break;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    // 4. BambuStudio.dll std::string::assign(ptr, len) after `mov r8d, 20` + `"support_backup_fonts"`
+    uint32_t sbf_rva = find_string_rva(m, "support_backup_fonts");
+    auto sbf_xrefs = find_lea_xrefs(m, sbf_rva);
+    for (uint32_t xr : sbf_xrefs) {
+        bool has_len20 = false;
+        uint32_t w_start = (xr >= 16) ? (xr - 16) : xr;
+        uint32_t w_end = std::min<uint32_t>(xr + 16, text_end);
+        for (uint32_t p = w_start; p + 6 <= w_end; ++p) {
+            if (m.base[p] == 0x41 && m.base[p + 1] == 0xB8 &&
+                m.base[p + 2] == 0x14 && m.base[p + 3] == 0x00 &&
+                m.base[p + 4] == 0x00 && m.base[p + 5] == 0x00) {
+                has_len20 = true;
+                break;
+            }
+        }
+        if (!has_len20) continue;
+        uint32_t k_end = std::min<uint32_t>(xr + 24, text_end);
+        for (uint32_t k = xr + 7; k + 5 <= k_end; ++k) {
+            if (m.base[k] == 0xE8) {
+                int32_t disp = 0;
+                std::memcpy(&disp, m.base + k + 1, 4);
+                int64_t t64 = static_cast<int64_t>(k) + 5 + disp;
+                if (t64 >= 0 && t64 <= UINT32_MAX) {
+                    uint32_t t = static_cast<uint32_t>(t64);
+                    const auto* afn = lookup_rf(m, t);
+                    if (is_valid_fn_entry(m, afn) && afn->BeginAddress == t && (afn->EndAddress - afn->BeginAddress) <= 0x180) {
+                        out.std_string_assign_rva = t;
+                        break;
+                    }
+                }
+            }
+        }
+        if (out.std_string_assign_rva) break;
+    }
+
+    (void)text_end;
     return out;
 }
 

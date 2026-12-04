@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -155,16 +157,30 @@ struct ImVec2Hook {
 
 // Originals
 using AddFontFromFileTTF_t = void*(__fastcall*)(void* atlas, const char* filename, float size_pixels, const ImFontConfigLayout* cfg, const uint16_t* ranges);
+using AddFontFromMemoryTTF_t = void*(__fastcall*)(void* atlas, void* font_data, int font_data_size, float size_pixels, const ImFontConfigLayout* cfg, const uint16_t* ranges);
 using CalcTextSizeA_t = ImVec2Hook*(__fastcall*)(void* font, ImVec2Hook* out_ret, float size, float max_width, float wrap_width, const char* text_begin, const char* text_end, const char** remaining);
 using RenderText_t = void(__fastcall*)(void* font, void* draw_list, float size, uint64_t pos_packed, uint32_t col, const void* clip_rect, const char* text_begin, const char* text_end, float wrap_width, bool cpu_fine_clip);
 using GetLanguageInfo_t = void*(__fastcall*)(int lang);
 using WxStringAssign_t = void*(__fastcall*)(void* wxstr, const char* cstr);
+using Text2VShapes_t = void(__fastcall*)(void* shape, void* font_file, const std::wstring* text_w, const void* fp, double scale, const void* was_canceled, const void* ft_fn);
+using CreateAllCharMesh_t = void(__fastcall*)(void* input, void* result, void* text_cursors, void* shape);
+using TextDataGetCfg_t = void*(__fastcall*)(void* this_obj, void* out_cfg);
+using StdStringAssign_t = void*(__fastcall*)(void* std_str, const char* ptr, size_t len);
 
 AddFontFromFileTTF_t g_orig_AddFontFromFileTTF = nullptr;
+AddFontFromMemoryTTF_t g_orig_AddFontFromMemoryTTF = nullptr;
 CalcTextSizeA_t g_orig_CalcTextSizeA = nullptr;
 RenderText_t g_orig_RenderText = nullptr;
 GetLanguageInfo_t g_GetLanguageInfo = nullptr;
 WxStringAssign_t g_WxStringAssign = nullptr;
+Text2VShapes_t g_orig_Text2VShapes = nullptr;
+CreateAllCharMesh_t g_orig_CreateAllCharMesh = nullptr;
+TextDataGetCfg_t g_orig_TextDataGetCfg = nullptr;
+StdStringAssign_t g_StdStringAssign = nullptr;
+uint32_t g_text_cfg_text_offset = 0x120;
+thread_local bool t_in_create_all_char_mesh = false;
+std::mutex g_ranges_mutex;
+std::deque<std::vector<uint16_t>> g_persistent_ranges;
 
 // current_language_code_safe hook
 using CurrentLangSafe_t = void*(__fastcall*)(void* this_app, void* out_wxstr);
@@ -241,11 +257,12 @@ std::string find_arabic_font_for(const char* orig_filename) {
     return {};
 }
 
+thread_local bool in_arabic_merge = false;
+
 void* __fastcall Hook_AddFontFromFileTTF(void* atlas, const char* filename, float size_pixels, const ImFontConfigLayout* cfg, const uint16_t* ranges) {
     void* font = g_orig_AddFontFromFileTTF(atlas, filename, size_pixels, cfg, ranges);
     if (!font || !filename) return font;
 
-    thread_local bool in_arabic_merge = false;
     if (in_arabic_merge) return font;
     if (cfg && cfg->MergeMode) return font;
 
@@ -299,6 +316,159 @@ void* __fastcall Hook_AddFontFromFileTTF(void* atlas, const char* filename, floa
     in_arabic_merge = false;
     log_msg("Merged Arabic font %s (base=%s size=%.1f -> %.1f) -> %p", ar_font.c_str(), filename, size_pixels, scaled_size, merged);
     return font;
+}
+
+bool ranges_overlap_arabic(const uint16_t* ranges) {
+    if (!ranges) return false;
+    for (size_t i = 0; i < 4096 && ranges[i] != 0; i += 2) {
+        uint16_t a = ranges[i];
+        uint16_t b = ranges[i + 1];
+        if (b == 0) break;
+        if ((b >= 0x0600 && a <= 0x06FF) || (b >= 0xFB50 && a <= 0xFEFF)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+const uint16_t* extend_ranges_for_arabic(const uint16_t* orig) {
+    std::vector<uint16_t> ext;
+    if (orig) {
+        for (size_t i = 0; i < 4096 && orig[i] != 0; i += 2) {
+            uint16_t a = orig[i];
+            uint16_t b = orig[i + 1];
+            if (b == 0) break;
+            ext.push_back(a);
+            ext.push_back(b);
+        }
+    }
+    static const uint16_t kExtra[] = {
+        0x0600, 0x06FF,
+        0x0750, 0x077F,
+        0x08A0, 0x08FF,
+        0x200C, 0x200F,
+        0xFB50, 0xFDFF,
+        0xFE70, 0xFEFF,
+    };
+    ext.insert(ext.end(), std::begin(kExtra), std::end(kExtra));
+    ext.push_back(0);
+    std::lock_guard<std::mutex> lk(g_ranges_mutex);
+    if (g_persistent_ranges.size() > 64) {
+        g_persistent_ranges.pop_front();
+    }
+    g_persistent_ranges.push_back(std::move(ext));
+    return g_persistent_ranges.back().data();
+}
+
+void* __fastcall Hook_AddFontFromMemoryTTF(
+    void* atlas, void* font_data, int font_data_size, float size_pixels,
+    const ImFontConfigLayout* cfg, const uint16_t* ranges)
+{
+    bool has_ar = g_cfg.enabled && g_cfg.bidi_shaping && ranges_overlap_arabic(ranges);
+    const uint16_t* use_ranges = has_ar ? extend_ranges_for_arabic(ranges) : ranges;
+    ImFontConfigLayout cfg_copy{};
+    const ImFontConfigLayout* use_cfg = cfg;
+    if (has_ar && cfg) {
+        cfg_copy = *cfg;
+        cfg_copy.GlyphRanges = use_ranges;
+        use_cfg = &cfg_copy;
+    }
+
+    void* font = g_orig_AddFontFromMemoryTTF(atlas, font_data, font_data_size, size_pixels, use_cfg, use_ranges);
+    if (has_ar && font && g_orig_AddFontFromFileTTF && (!cfg || !cfg->MergeMode)) {
+        std::string fallback_font = find_arabic_font_for(nullptr);
+        if (!fallback_font.empty()) {
+            static const uint16_t kFallbackRanges[] = {
+                0x0600, 0x06FF,
+                0x0750, 0x077F,
+                0x08A0, 0x08FF,
+                0x200C, 0x200F,
+                0xFB50, 0xFDFF,
+                0xFE70, 0xFEFF,
+                0
+            };
+            ImFontConfigLayout fb_cfg{};
+            if (cfg) {
+                fb_cfg = *cfg;
+            } else {
+                fb_cfg.FontDataOwnedByAtlas = true;
+                fb_cfg.OversampleH = 1;
+                fb_cfg.OversampleV = 1;
+                fb_cfg.GlyphMaxAdvanceX = FLT_MAX;
+                fb_cfg.RasterizerMultiply = 1.0f;
+                fb_cfg.EllipsisChar = 0xFFFF;
+            }
+            fb_cfg.FontData = nullptr;
+            fb_cfg.FontDataSize = 0;
+            fb_cfg.FontNo = 0;
+            fb_cfg.GlyphRanges = nullptr;
+            fb_cfg.MergeMode = true;
+            std::memset(fb_cfg.Name, 0, sizeof(fb_cfg.Name));
+            fb_cfg.DstFont = nullptr;
+
+            in_arabic_merge = true;
+            g_orig_AddFontFromFileTTF(atlas, fallback_font.c_str(), size_pixels, &fb_cfg, kFallbackRanges);
+            in_arabic_merge = false;
+            log_msg("Extended 3D Text ImGui font (size=%.1f) with Arabic Presentation Forms + fallback %s", size_pixels, fallback_font.c_str());
+        }
+    }
+    return font;
+}
+
+bool contains_arabic_wide(const std::wstring& w) {
+    for (wchar_t ch : w) {
+        if ((ch >= 0x0600 && ch <= 0x06FF) || (ch >= 0x0750 && ch <= 0x077F) || (ch >= 0x08A0 && ch <= 0x08FF)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void __fastcall Hook_Text2VShapes(
+    void* shape, void* font_file, const std::wstring* text_w, const void* fp,
+    double scale, const void* was_canceled, const void* ft_fn)
+{
+    if (g_cfg.enabled && g_cfg.bidi_shaping && text_w && contains_arabic_wide(*text_w)) {
+        std::string u8 = wide_to_utf8(*text_w);
+        if (!u8.empty()) {
+            std::string shaped_u8 = shape_and_reorder_text(u8.data(), u8.data() + u8.size(), false);
+            std::wstring shaped_w = utf8_to_wide(shaped_u8);
+            if (!shaped_w.empty()) {
+                log_msg("Shaped 3D text (len=%zu -> %zu) for Emboss::text2vshapes", text_w->size(), shaped_w.size());
+                g_orig_Text2VShapes(shape, font_file, &shaped_w, fp, scale, was_canceled, ft_fn);
+                return;
+            }
+        }
+    }
+    g_orig_Text2VShapes(shape, font_file, text_w, fp, scale, was_canceled, ft_fn);
+}
+
+void __fastcall Hook_CreateAllCharMesh(void* input, void* result, void* text_cursors, void* shape) {
+    struct ScopeFlag {
+        bool prev;
+        ScopeFlag() : prev(t_in_create_all_char_mesh) { t_in_create_all_char_mesh = true; }
+        ~ScopeFlag() { t_in_create_all_char_mesh = prev; }
+    } guard;
+    g_orig_CreateAllCharMesh(input, result, text_cursors, shape);
+}
+
+void* __fastcall Hook_TextDataGetCfg(void* this_obj, void* out_cfg) {
+    void* ret = g_orig_TextDataGetCfg(this_obj, out_cfg);
+    if (t_in_create_all_char_mesh && g_cfg.enabled && g_cfg.bidi_shaping && ret && g_StdStringAssign) {
+        auto* raw = reinterpret_cast<uint8_t*>(ret) + g_text_cfg_text_offset;
+        size_t len = *reinterpret_cast<const size_t*>(raw + 0x10);
+        size_t cap = *reinterpret_cast<const size_t*>(raw + 0x18);
+        if (len > 0 && len < 65536 && cap >= len) {
+            const char* data = (cap >= 16) ? *reinterpret_cast<const char* const*>(raw) : reinterpret_cast<const char*>(raw);
+            if (data && contains_arabic_utf8(data, data + len)) {
+                std::string shaped = shape_and_reorder_text(data, data + len, false);
+                if (!shaped.empty()) {
+                    g_StdStringAssign(raw, shaped.data(), shaped.size());
+                }
+            }
+        }
+    }
+    return ret;
 }
 
 ImVec2Hook* __fastcall Hook_CalcTextSizeA(
@@ -504,6 +674,32 @@ bool setup_imgui_hooks(const ModuleLayout& m) {
         if (MH_CreateHook(pRender, reinterpret_cast<void*>(&Hook_RenderText), reinterpret_cast<void**>(&g_orig_RenderText)) != MH_OK) {
             log_msg("MH_CreateHook failed for RenderText");
         }
+    }
+
+    TextToolTargets tt = discover_text_tool_hooks(m, t.add_font_rva);
+    log_msg("3D Text Tool targets: add_mem=0x%x create_shape=0x%x text2vshapes=0x%x all_char_mesh=0x%x get_cfg=0x%x str_assign=0x%x txt_off=0x%x",
+            tt.add_font_mem_rva, tt.text_create_shape_rva, tt.text2vshapes_rva,
+            tt.create_all_char_mesh_rva, tt.text_get_cfg_rva, tt.std_string_assign_rva, tt.text_cfg_text_offset);
+
+    if (tt.add_font_mem_rva) {
+        void* pMem = const_cast<uint8_t*>(m.base + tt.add_font_mem_rva);
+        if (MH_CreateHook(pMem, reinterpret_cast<void*>(&Hook_AddFontFromMemoryTTF), reinterpret_cast<void**>(&g_orig_AddFontFromMemoryTTF)) != MH_OK) {
+            log_msg("MH_CreateHook failed for AddFontFromMemoryTTF");
+        }
+    }
+    if (tt.text2vshapes_rva) {
+        void* pT2S = const_cast<uint8_t*>(m.base + tt.text2vshapes_rva);
+        if (MH_CreateHook(pT2S, reinterpret_cast<void*>(&Hook_Text2VShapes), reinterpret_cast<void**>(&g_orig_Text2VShapes)) != MH_OK) {
+            log_msg("MH_CreateHook failed for Emboss::text2vshapes");
+        }
+    }
+    if (tt.create_all_char_mesh_rva && tt.text_get_cfg_rva && tt.std_string_assign_rva) {
+        g_text_cfg_text_offset = tt.text_cfg_text_offset;
+        g_StdStringAssign = reinterpret_cast<StdStringAssign_t>(const_cast<uint8_t*>(m.base + tt.std_string_assign_rva));
+        void* pMesh = const_cast<uint8_t*>(m.base + tt.create_all_char_mesh_rva);
+        void* pCfg = const_cast<uint8_t*>(m.base + tt.text_get_cfg_rva);
+        MH_CreateHook(pMesh, reinterpret_cast<void*>(&Hook_CreateAllCharMesh), reinterpret_cast<void**>(&g_orig_CreateAllCharMesh));
+        MH_CreateHook(pCfg, reinterpret_cast<void*>(&Hook_TextDataGetCfg), reinterpret_cast<void**>(&g_orig_TextDataGetCfg));
     }
     return any_hooked;
 }
