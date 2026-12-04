@@ -92,6 +92,12 @@ def main() -> None:
             raise FileNotFoundError(f"Missing required artifact: {src}")
         shutil.copy2(src, dst)
 
+    # Always enforce CRLF without BOM on .bat files so cmd.exe never mis-parses goto/labels
+    bat_dst = os.path.join(stage, "Install-Arabic.bat")
+    bat_raw = open(bat_dst, "rb").read().lstrip(b"\xef\xbb\xbf").replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    with open(bat_dst, "wb") as f:
+        f.write(bat_raw)
+
     zip_installer = os.path.join(root, "dist", "BambuStudio-Arabic-Windows.zip")
     zip_dir(stage, zip_installer, os.path.join(root, "dist"))
 

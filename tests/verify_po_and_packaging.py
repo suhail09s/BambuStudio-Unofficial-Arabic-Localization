@@ -125,6 +125,10 @@ def check_release_zips() -> None:
             names = set(zf.namelist())
             for req in reqs:
                 assert any(n == req or n.endswith("/" + req) for n in names), f"{rel} missing license file {req}"
+            if rel == "dist/BambuStudio-Arabic-Windows.zip":
+                bat_bytes = zf.read("BambuStudio-Arabic/Install-Arabic.bat")
+                assert not bat_bytes.startswith(b"\xef\xbb\xbf"), "Install-Arabic.bat must not have UTF-8 BOM"
+                assert b"\r\n" in bat_bytes and (bat_bytes.count(b"\n") == bat_bytes.count(b"\r\n")), "Install-Arabic.bat must use CRLF line endings"
     print("PASS [zips] integrity + full license files verified across all 3 ZIPs")
 
 

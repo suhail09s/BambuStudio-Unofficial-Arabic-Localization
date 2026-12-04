@@ -691,7 +691,7 @@ function Read-InstallManifest {
     $mPath = Get-ManifestPath $TargetDir
     $m = @{
         schema_version = 1
-        addon_version  = "1.3.2"
+        addon_version  = "1.3.3"
         bambu_version  = ""
         mode           = ""
         created_files  = @{}
