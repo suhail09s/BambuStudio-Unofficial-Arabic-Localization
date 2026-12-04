@@ -320,7 +320,7 @@ void process_line(const char* begin, const char* end, bool allow_color_markers, 
         }
     }
 
-    // 4. Resolve weak types (W1-W7 subset tailored for technical UI strings)
+    // 4. Resolve weak types (W1-W7 subset tailored for technical UI strings, filenames, and units)
     BidiType last_strong = (base_level == 1) ? BidiType::AL : BidiType::L;
     for (size_t i = 0; i < shaped.size(); ++i) {
         BidiType t = shaped[i].type;
@@ -328,23 +328,57 @@ void process_line(const char* begin, const char* end, bool allow_color_markers, 
             last_strong = t;
             if (t == BidiType::AL) shaped[i].type = BidiType::R;
         } else if (t == BidiType::EN) {
-            // Keep EN as EN (so 0-9 stay LTR even after Arabic)
+            // W7: EN following strong L (e.g. "PLA 1", "model.3mf", "v1.2") takes L so labels & paths stay contiguous.
+            if (last_strong == BidiType::L) {
+                shaped[i].type = BidiType::L;
+                continue;
+            }
+            // Identifier/extension leading digits directly attached to Latin letters (e.g. ".3mf", "3D") act as L
+            // when not inside pure decimal-before-unit patterns if preceded by '.' or at token start.
+            size_t j = i;
+            while (j < shaped.size() && shaped[j].type == BidiType::EN) ++j;
+            bool followed_by_L = (j < shaped.size() && shaped[j].type == BidiType::L);
+            bool preceded_by_dot_ext = (i > 0 && shaped[i - 1].cp == '.' &&
+                (i == 1 || shaped[i - 2].type == BidiType::WS || shaped[i - 2].type == BidiType::ON));
+            if (followed_by_L && preceded_by_dot_ext) {
+                shaped[i - 1].type = BidiType::L;
+                for (size_t k = i; k < j; ++k) shaped[k].type = BidiType::L;
+                last_strong = BidiType::L;
+                i = j - 1;
+            }
         }
     }
 
-    // ES / CS between EN/AN -> EN/AN (e.g. 0.20, 10:30, 1/4, -5)
+    // Leading slash of Unix paths attached immediately to L/EN (e.g. /home/user, /dev/null) keeps path contiguous
+    for (size_t i = 0; i + 1 < shaped.size(); ++i) {
+        if (shaped[i].cp == '/' &&
+            (i == 0 || shaped[i - 1].type == BidiType::WS || shaped[i - 1].type == BidiType::ON) &&
+            (shaped[i + 1].type == BidiType::L || shaped[i + 1].type == BidiType::EN)) {
+            shaped[i].type = BidiType::L;
+        }
+    }
+
+    // ES / CS between EN/AN -> EN/AN (e.g. 0.20, 10:30, 1/4, 1-5), and unary +/- before EN (e.g. -5, +0.2)
     for (size_t i = 0; i < shaped.size(); ++i) {
         if (shaped[i].type == BidiType::CS || shaped[i].type == BidiType::ES) {
+            bool resolved_pair = false;
             if (i > 0 && i + 1 < shaped.size()) {
                 BidiType p_t = shaped[i - 1].type;
                 BidiType n_t = shaped[i + 1].type;
                 if (p_t == BidiType::EN && n_t == BidiType::EN) {
                     shaped[i].type = BidiType::EN;
+                    resolved_pair = true;
                 } else if (p_t == BidiType::AN && n_t == BidiType::AN && shaped[i].type == BidiType::CS) {
                     shaped[i].type = BidiType::AN;
+                    resolved_pair = true;
                 }
-            } else if (shaped[i].type == BidiType::ES && i + 1 < shaped.size() && shaped[i + 1].type == BidiType::EN) {
-                shaped[i].type = BidiType::EN;
+            }
+            if (!resolved_pair && shaped[i].type == BidiType::ES && i + 1 < shaped.size() && shaped[i + 1].type == BidiType::EN) {
+                bool at_token_start = (i == 0 || shaped[i - 1].type == BidiType::WS ||
+                                       shaped[i - 1].type == BidiType::ON || shaped[i - 1].type == BidiType::CS);
+                if (at_token_start) {
+                    shaped[i].type = BidiType::EN;
+                }
             }
         }
     }

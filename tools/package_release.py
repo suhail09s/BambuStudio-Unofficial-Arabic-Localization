@@ -73,6 +73,8 @@ def main() -> None:
         ("LICENSE", "LICENSE"),
         ("THIRD_PARTY_LICENSES.md", "THIRD_PARTY_LICENSES.md"),
         ("SECURITY.md", "SECURITY.md"),
+        (os.path.join("runtime_hook", "third_party", "minhook", "LICENSE.txt"), "MINHOOK-LICENSE.txt"),
+        (os.path.join("assets", "fonts", "OFL.txt"), "OFL.txt"),
         (os.path.join("runtime_hook", "build", "dbgeng.dll"), "dbgeng.dll"),
         (os.path.join("translations", "BambuStudio.mo"), "BambuStudio.mo"),
         (os.path.join("translations", "BambuStudio_ar.po"), "BambuStudio_ar.po"),
@@ -103,6 +105,13 @@ def main() -> None:
 
     shutil.copy2(os.path.join(root, "runtime_hook", "build", "dbgeng.dll"), os.path.join(copy_stage, "dbgeng.dll"))
     shutil.copy2(os.path.join(root, "translations", "BambuStudio.mo"), os.path.join(copy_stage, "resources", "i18n", "ar", "BambuStudio.mo"))
+    for src_rel, dst_name in (
+        ("LICENSE", "LICENSE"),
+        ("THIRD_PARTY_LICENSES.md", "THIRD_PARTY_LICENSES.md"),
+        (os.path.join("runtime_hook", "third_party", "minhook", "LICENSE.txt"), "MINHOOK-LICENSE.txt"),
+        (os.path.join("assets", "fonts", "OFL.txt"), "OFL.txt"),
+    ):
+        shutil.copy2(os.path.join(root, src_rel), os.path.join(copy_stage, dst_name))
     for fn in ("NotoSansArabic-Regular.ttf", "NotoSansArabic-Bold.ttf"):
         shutil.copy2(os.path.join(root, "assets", "fonts", fn), os.path.join(copy_stage, "resources", "fonts", fn))
 
@@ -136,11 +145,11 @@ def main() -> None:
             "   (لا يتم استبدال أي ملف تنفيذي أصلي — لن يتأثر التوقيع الرقمي للبرنامج).\n\n"
             "3. افتح Bambu Studio -> التفضيلات (Preferences) -> اللغة (Language) -> اختر 'العربية' ثم أعد التشغيل.\n"
             "   Open Bambu Studio -> Preferences -> Language -> select Arabic, then restart.\n\n"
-            "مهم في حال ظهر خطأ 0xc0e90002 (Smart App Control):\n"
-            "- ويندوز 11 في بعض الأجهزة يمنع أي DLL غير موقّع. إذا ظهر لك خطأ 0xc0e90002، استخدم:\n"
-            "  * BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip (بدون أي ملف DLL إطلاقاً)، أو\n"
-            "  * شغّل Install-Arabic.bat وفعّل خيار 'الوضع الآمن بدون dbgeng.dll'، أو\n"
-            "  * عطّل Smart App Control من: أمن ويندوز -> التحكم في التطبيقات والمتصفح -> Smart App Control -> Off.\n"
+            "مهم في حال ظهر خطأ 0xc0e90002 (Smart App Control في ويندوز 11):\n"
+            "- هذه الميزة في ويندوز 11 تمنع ملفات DLL غير الموقّعة. لحل المشكلة دون تعطيل حماية ويندوز:\n"
+            "  1) احذف dbgeng.dll من C:\\Program Files\\Bambu Studio\\\n"
+            "  2) استخدم الوضع الآمن بدون DLL عبر حزمة BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip\n"
+            "     أو شغّل Install-Arabic.bat مع تفعيل 'الوضع الآمن بدون dbgeng.dll' (مستحسن للإزالة والاسترجاع التلقائي).\n"
         )
 
     zip_copy = os.path.join(root, "dist", "BambuStudio-Arabic-CopyToFolder.zip")
@@ -152,6 +161,13 @@ def main() -> None:
         shutil.rmtree(safe_stage)
     os.makedirs(os.path.join(safe_stage, "resources", "i18n", "tr"), exist_ok=True)
     os.makedirs(os.path.join(safe_stage, "resources", "web", "device_page_html", "locales"), exist_ok=True)
+
+    for src_rel, dst_name in (
+        ("LICENSE", "LICENSE"),
+        ("THIRD_PARTY_LICENSES.md", "THIRD_PARTY_LICENSES.md"),
+        (os.path.join("assets", "fonts", "OFL.txt"), "OFL.txt"),
+    ):
+        shutil.copy2(os.path.join(root, src_rel), os.path.join(safe_stage, dst_name))
 
     imgui_keys = set(json.loads(open(os.path.join(root, "translations", "imgui_ascii_keys.json"), "r", encoding="utf-8").read()))
     base_entries = read_mo(os.path.join(root, "translations", "BambuStudio.mo"))
@@ -165,14 +181,26 @@ def main() -> None:
         f.write(
             "=== BambuStudio-Arabic (الوضع الآمن بدون DLL — حل خطأ 0xc0e90002) ===\n\n"
             "هذه النسخة لا تحتوي على أي ملف DLL ولا تتأثر بحماية Smart App Control في ويندوز 11.\n\n"
+            "تنبيه مهم قبل النسخ:\n"
+            "- إذا كنت قد ثبّت النسخة الكاملة سابقاً وظهر خطأ 0xc0e90002: لن يؤدي لصق هذا المجلد إلى حذف dbgeng.dll تلقائياً!\n"
+            "  احذف ملف dbgeng.dll يدوياً من C:\\Program Files\\Bambu Studio\\ (أو استخدم المثبّت Install-Arabic.bat بالوضع الآمن ليزيله وينشئ نسخاً احتياطية تلقائياً).\n"
+            "- هذه النسخة تستبدل ملفات اللغة التركية (tr) مباشرة دون نسخ احتياطي؛ إذا أردت سهولة التراجع والاسترجاع التلقائي فاستخدم المثبّت.\n\n"
+            "الخطوات:\n"
             "1. أغلق Bambu Studio تماماً.\n"
-            "2. انسخ مجلد resources وألصقه داخل C:\\Program Files\\Bambu Studio\\ ووافق على استبدال ملفات اللغة التركية (tr).\n"
-            "3. افتح Bambu Studio -> التفضيلات (Preferences) -> اللغة (Language) -> اختر 'Türkçe' ثم أعد تشغيل البرنامج.\n"
-            "   ستظهر القوائم والإعدادات والشريط الجانبي باللغة العربية مع بقاء نصوص العرض ثلاثي الأبعاد بالإنجليزية.\n\n"
+            "2. إذا وُجد dbgeng.dll في C:\\Program Files\\Bambu Studio\\ فاحذفه أولاً.\n"
+            "3. انسخ مجلد resources إلى C:\\Program Files\\Bambu Studio\\ ووافق على الاستبدال.\n"
+            "4. افتح Bambu Studio -> التفضيلات (Preferences) -> اللغة (Language) -> اختر 'Türkçe' ثم أعد التشغيل.\n\n"
             "Safe Mode (No DLL — works with Windows 11 Smart App Control ON):\n"
-            "1. Close Bambu Studio.\n"
-            "2. Copy 'resources' into C:\\Program Files\\Bambu Studio\\ (overwrites 'tr' slot).\n"
-            "3. Open Bambu Studio -> Preferences -> Language -> pick 'Türkçe', then restart.\n"
+            "IMPORTANT Migration / Recovery Note:\n"
+            "- If upgrading from Full Mode or fixing 0xc0e90002, manually DELETE any existing dbgeng.dll\n"
+            "  from C:\\Program Files\\Bambu Studio\\ first (copying 'resources' alone will NOT remove an existing DLL).\n"
+            "- This copy package overwrites Turkish (tr) slot files directly without creating backups.\n"
+            "  For automatic backups, cleanup, and clean uninstall, prefer Install-Arabic.bat -> Safe Mode (No DLL).\n\n"
+            "Steps:\n"
+            "1. Close Bambu Studio completely.\n"
+            "2. Delete any existing dbgeng.dll inside C:\\Program Files\\Bambu Studio\\.\n"
+            "3. Copy 'resources' into C:\\Program Files\\Bambu Studio\\.\n"
+            "4. Open Bambu Studio -> Preferences -> Language -> select 'Türkçe', then restart.\n"
         )
 
     zip_safe = os.path.join(root, "dist", "BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip")

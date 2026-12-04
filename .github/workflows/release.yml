@@ -2,8 +2,13 @@ name: Build & Package Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -29,19 +34,40 @@ jobs:
           cl /nologo /O2 /MT /EHsc /std:c++20 /DWIN32_LEAN_AND_MEAN /DNOMINMAX /LD ^
             ..\..\runtime_hook\src\dbgeng_proxy.cpp ^
             ..\..\runtime_hook\src\bambu_hook.cpp ^
+            ..\..\runtime_hook\src\hook_discovery.cpp ^
             ..\..\runtime_hook\src\arabic_shaper.cpp ^
             ..\..\runtime_hook\third_party\minhook\buffer.c ^
             ..\..\runtime_hook\third_party\minhook\hook.c ^
             ..\..\runtime_hook\third_party\minhook\trampoline.c ^
             ..\..\runtime_hook\third_party\minhook\hde\hde64.c ^
             /Fe:dbgeng.dll ^
-            /link /DEF:..\..\runtime_hook\src\dbgeng.def
+            /link /DEF:..\..\runtime_hook\src\dbgeng.def || exit /b 1
+
+      - name: Run C++ BiDi & Hook-Safety Tests
+        shell: cmd
+        run: |
+          cd runtime_hook\build
+          cl /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /DWIN32_LEAN_AND_MEAN /DNOMINMAX ^
+            ..\..\runtime_hook\tests\test_arabic_runtime.cpp ^
+            ..\..\runtime_hook\src\hook_discovery.cpp ^
+            ..\..\runtime_hook\src\arabic_shaper.cpp ^
+            /Fe:test_arabic_runtime.exe || exit /b 1
+          test_arabic_runtime.exe || exit /b 1
 
       - name: Compile BambuStudio.mo from PO
         run: python tools/mo_compiler.py compile translations/BambuStudio_ar.po translations/BambuStudio.mo
 
-      - name: Package Release ZIP
+      - name: Package Release ZIPs
         run: python tools/package_release.py
+
+      - name: Verify PO/MO Quality, Plurals, Patch & Release Licenses
+        run: python tests/verify_po_and_packaging.py
+
+      - name: Run Installer, Recovery & Preferences Fixture Tests
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_installer_fixtures.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Generate SHA-256 Checksums
         shell: pwsh

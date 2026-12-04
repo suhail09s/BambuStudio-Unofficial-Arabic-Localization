@@ -12,8 +12,9 @@
 
 ## المميزات الرئيسية
 
-- **تعريب كامل للقوائم والإعدادات (6,517 نصاً)**: القوائم الرئيسية، التفضيلات، شريط العمليات، نوافذ الطابعة والأخطاء (HMS)، وصفحة البداية والأجهزة.
-- **دعم العربية داخل واجهة العرض ثلاثي الأبعاد (Dear ImGui)**: ربط الحروف العربية واتجاه اليمين إلى اليسار (BiDi + RTL) في لوحات معاينة التقطيع والتلميحات والأدوات.
+- **تغطية شاملة لواجهة Bambu Studio (`6,516` سلسلة نصية — منها `6,467` مترجمة، و`49` رموز ووحدات واختصارات لوحة مفاتيح مُبقاة بالإنجليزية عمداً، مع `0` نصوص شرح غير مترجمة، وصيغ الجمع العربية الست)**: تشمل القوائم الرئيسية، التفضيلات، شريط العمليات، نوافذ الطابعة والأخطاء (HMS)، وصفحة البداية والأجهزة.
+- **دعم العربية داخل واجهة العرض ثلاثي الأبعاد (Dear ImGui)**: ربط الحروف العربية واتجاه اليمين إلى اليسار (BiDi + RTL) مع الحفاظ على تماسك المسارات، أسماء الملفات (`.3mf`)، التسميات المختلطة (`PLA 1`)، والأرقام العشرية والنسب المئوية.
+- **نسخة البرنامج المختبرة**: مُختبر ومتوافق مع **Bambu Studio `02.09.01.70` (Windows x64)** مع آلية اكتشاف آمنة ترفض التفعيل دون تعارض إذا تغيرت بنية الإصدار.
 - **قراءة أوضح للخطوط**: ضبط **`Segoe UI` بحجم `110%`** كخيار افتراضي، مع مقاسات مرنة من **`75%` إلى `160%`** أو اختيار خط مخصص (مثل `Noto Sans Arabic` أو `Tahoma` أو أي ملف `.ttf`).
 - **تخصيص 36 مصطلح طباعة ثلاثية الأبعاد + النطق الصوتي**:
   - حافظ على الترجمة العربية الافتراضية، أو اختر **النطق الصوتي العربي** (مثل: `سيم` لـ *Seam*، `إكسترودر` لـ *Extruder*، `فيلامنت` لـ *Filament*، `نوزل` لـ *Nozzle*)، أو مرادفاً شائعاً (مثل `غرزة / غرز` أو `حشو`)، أو الإبقاء بالإنجليزية، أو إدخال **نص مخصص (مفرد / جمع)** مع دعم البحث الفوري وأزرار التبديل الجماعي.
@@ -50,16 +51,17 @@
 ### الطريقة الثانية: النسخ المباشر بدون مثبّت (نسخ ولصق في المجلد)
 لمن يفضّل عدم تشغيل أي ملفات `.bat` أو سكربتات:
 1. أغلق **Bambu Studio** تماماً.
-2. نزّل ملف **`BambuStudio-Arabic-CopyToFolder.zip`** (أو **`BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip`** إذا كان جهازك مفعّلاً عليه Smart App Control).
-3. انسخ محتوياته والصقها داخل مجلد تثبيت Bambu Studio (عادةً `C:\Program Files\Bambu Studio\`).
-4. افتح **Bambu Studio** ← **Preferences (التفضيلات)** ← **Language (اللغة)** ← اختر **العربية** (أو **Türkçe** لنسخة الوضع الآمن بدون DLL) ثم أعد تشغيل البرنامج.
+2. نزّل ملف **`BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip`** *(للوضع الآمن المتوافق مع Smart App Control)* أو **`BambuStudio-Arabic-CopyToFolder.zip`** *(للتعريب الكامل بما يشمل العرض ثلاثي الأبعاد)*.
+3. **تنبيه مهم عند الانتقال من النسخة الكاملة إلى `SafeNoDLL`:** لصق حزمة `SafeNoDLL` لا يحذف ملف `dbgeng.dll` القديم تلقائياً؛ احذف `dbgeng.dll` يدوياً من مجلد Bambu Studio أولاً، كما أن النسخ اليدوي يستبدل ملفات اللغة التركية (`tr`) دون إنشاء نسخ احتياطية *(للإزالة والاسترجاع التلقائي يُنصح باستخدام `Install-Arabic.bat`)*.
+4. انسخ محتويات المجلد والصقها داخل مجلد تثبيت Bambu Studio (عادةً `C:\Program Files\Bambu Studio\`).
+5. افتح **Bambu Studio** ← **Preferences (التفضيلات)** ← **Language (اللغة)** ← اختر **العربية** (أو **Türkçe** لنسخة الوضع الآمن بدون DLL) ثم أعد تشغيل البرنامج.
 
-*(ملاحظة: الطريقة الأولى تمنحك ميزات إضافية مثل تعديل `text.js` لصفحة البداية باتجاه RTL وتجميع المصطلحات المخصصة في ملف `.mo` تلقائياً).*
+*(ملاحظة: الطريقة الأولى عبر `Install-Arabic.bat` تمنحك التخصيص الكامل للخطوط والمصطلحات، وتدير سجل الملكية `arabic_manifest.json` والنسخ الاحتياطية الواعية بالإصدار للاسترجاع النظيف).*
 
-### حل خطأ `0xc0e90002` (Smart App Control) على بعض أجهزة ويندوز 11
-إذا ظهرت رسالة `dbgeng.dll ... Error status 0xc0e90002` فهذا يعني أن حماية **Smart App Control** في ويندوز 11 تمنع أي ملف `.dll` غير موقّع تجارياً. لديك حلّان سريعان:
-- **الحل الأسهل (بدون تعديل إعدادات ويندوز):** شغّل `Install-Arabic.bat` وفعّل خيار **«الوضع الآمن بدون مكتبة dbgeng.dll»** (سيكتشفه المثبّت تلقائياً ويُظهر العربية في القوائم والإعدادات والويب مع إبقاء نصوص 3D بالإنجليزية)، أو استخدم حزمة **`BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip`**.
-- **الحل الكامل (لتعريب نصوص 3D أيضاً):** افتح **أمن ويندوز (Windows Security)** ← **التحكم في التطبيقات والمتصفح** ← **Smart App Control** ← اختر **Off** (إيقاف)، وأعد تشغيل الجهاز ثم ثبّت التعريب الكامل.
+### حل خطأ `0xc0e90002` (Smart App Control) على ويندوز 11
+إذا ظهرت رسالة `dbgeng.dll ... Error status 0xc0e90002` فهذا يعني أن حماية **Smart App Control** في ويندوز 11 تمنع ملفات DLL غير الموقّعة تجارياً. للحفاظ على حماية نظامك دون تعطيل إعدادات الأمان:
+- شغّل `Install-Arabic.bat` وفعّل خيار **«الوضع الآمن بدون مكتبة dbgeng.dll»** (سيزيل المثبّت `dbgeng.dll` تلقائياً، ويكتشف الحالة، ويعرّب القوائم والإعدادات والويب مع إبقاء نصوص 3D بالإنجليزية دون ظهور `????`).
+- أو استخدم حزمة **`BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip`** بعد حذف أي ملف `dbgeng.dll` سابق من مجلد Bambu Studio.
 
 ---
 
@@ -100,20 +102,21 @@ python tools\package_release.py
 <details>
 <summary>English Overview & Repository Structure</summary>
 
-Full Arabic UI localization for **Bambu Studio** on Windows:
-- **Non-destructive**: Preserves signed `bambu-studio.exe` and `BambuStudio.dll`; discovers hooks dynamically via `.pdata` and string XREFs.
-- **Zero dependencies for end users**: `BambuStudio-Arabic-Windows.zip` (GUI installer + Safe No-DLL fallback + font/keyword customizer), `BambuStudio-Arabic-CopyToFolder.zip`, and `BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip` (bypasses Smart App Control `0xc0e90002`) require no Python, gettext, or VC++ Redistributable (`dbgeng.dll` imports only `KERNEL32.dll`).
+Full Arabic UI localization for **Bambu Studio** on Windows (tested on **Bambu Studio `02.09.01.70` x64**):
+- **Non-destructive & ownership-aware**: Preserves signed `bambu-studio.exe` and `BambuStudio.dll`; tracks created files and versioned backups via `arabic_manifest.json`; discovers runtime hooks dynamically via `.pdata` and string XREFs and declines gracefully when targets are absent.
+- **Zero dependencies for end users**: `BambuStudio-Arabic-Windows.zip` (GUI installer + Safe No-DLL fallback + font/keyword customizer), `BambuStudio-Arabic-CopyToFolder.zip`, and `BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip` (works with Smart App Control ON without modifying Windows security settings) require no Python, gettext, or VC++ Redistributable (`dbgeng.dll` imports only `KERNEL32.dll`).
 
 | Path | Purpose |
 | --- | --- |
-| `Install-Arabic.bat` / `Install-Arabic.ps1` | Zero-dependency 2-tab GUI Installer, Font & 36-Keyword customizer, pure-PS `.mo` compiler |
-| `Uninstall-Arabic.ps1` | Clean uninstaller and backup restorer |
-| `translations/BambuStudio_ar.po` & `.mo` | Full Arabic translation catalog (6,517 entries, UTF-8) |
+| `Install-Arabic.bat` / `Install-Arabic.ps1` | Zero-dependency 2-tab GUI Installer, `arabic_manifest.json` recovery, Font & 36-Keyword customizer |
+| `Uninstall-Arabic.ps1` | Ownership-aware clean uninstaller and version-checked backup/language restorer |
+| `translations/BambuStudio_ar.po` & `.mo` | Arabic catalog (6,516 strings: 6,467 translated, 49 intentionally English tokens/units, 0 untranslated prose; 6 Arabic plural forms) |
 | `translations/keywords_glossary.json` | 36 curated 3D printing terms + Phonetic Arabic & clitic rules |
 | `translations/web_text_ar.json` & `device_page_html_ar.json` | Arabic strings for Home, Wizard & Device pages |
-| `assets/fonts/` | Google `NotoSansArabic-Regular.ttf` & `NotoSansArabic-Bold.ttf` (OFL) |
-| `runtime_hook/` | C++20 source + MinHook + `build.bat` for `dbgeng.dll` |
+| `assets/fonts/` | Google `NotoSansArabic-Regular.ttf` & `NotoSansArabic-Bold.ttf` (`OFL.txt`) |
+| `runtime_hook/` | C++20 source + MinHook (`LICENSE.txt`) + `build.bat` + `test_arabic_runtime.cpp` |
 | `tools/` | `mo_compiler.py`, `patch_web_resources.py`, `update_for_new_version.py`, `package_release.py` |
-| `upstream_patch/` | Upstream C++ patch proposal for `bambulab/BambuStudio` |
+| `tests/` | Automated C++, PO/MO/patch/license, and PowerShell install/update/uninstall fixture suites |
+| `upstream_patch/` | Verified C++ patch proposal (`git apply --check` clean) for `bambulab/BambuStudio` |
 
 </details>

@@ -259,18 +259,66 @@ function Get-FontPairForPreset {
     return @("segoeui.ttf", "segoeuib.ttf")
 }
 
+function Get-BambuConfPath {
+    return (Join-Path $env:APPDATA "BambuStudio\BambuStudio.conf")
+}
+
 function Set-BambuLanguageConf {
     param([bool]$UseArabic = $true, [string]$LangCode = "")
-    $confPath = Join-Path $env:APPDATA "BambuStudio\BambuStudio.conf"
+    if (-not $UseArabic) { return }
+    $confPath = Get-BambuConfPath
     if (-not (Test-Path $confPath)) { return }
-    $bak = "$confPath.pre_arabic_bak"
-    if ($UseArabic -and -not (Test-Path $bak)) { Copy-Item $confPath $bak }
+
     $raw = Get-Content -Raw -Encoding UTF8 $confPath
-    $targetLang = if ($LangCode) { $LangCode } elseif ($UseArabic) { "ar" } else { "en_GB" }
+    $langStatePath = "$confPath.pre_arabic_lang"
+    $bak = "$confPath.pre_arabic_bak"
+    if ($raw -match '"language"\s*:\s*"([^"]*)"') {
+        $curLang = $Matches[1]
+        if (-not (Test-Path $langStatePath) -and $curLang -and $curLang -ne "ar" -and $curLang -notmatch '^ar_') {
+            [System.IO.File]::WriteAllText($langStatePath, $curLang, [System.Text.UTF8Encoding]::new($false))
+        }
+    }
+    if (-not (Test-Path $bak)) { Copy-Item $confPath $bak }
+
+    $targetLang = if ($LangCode) { $LangCode } else { "ar" }
     if ($raw -match '"language"\s*:\s*"[^"]*"') {
         $newRaw = [regex]::Replace($raw, '"language"\s*:\s*"[^"]*"', "`"language`": `"$targetLang`"", 1)
         [System.IO.File]::WriteAllText($confPath, $newRaw, [System.Text.UTF8Encoding]::new($false))
     }
+}
+
+function Restore-BambuLanguageConf {
+    $confPath = Get-BambuConfPath
+    if (-not (Test-Path $confPath)) { return }
+    $langStatePath = "$confPath.pre_arabic_lang"
+    $bak = "$confPath.pre_arabic_bak"
+
+    $origLang = ""
+    if (Test-Path $langStatePath) {
+        $origLang = (Get-Content -Raw -Encoding UTF8 $langStatePath).Trim()
+    } elseif (Test-Path $bak) {
+        $bakRaw = Get-Content -Raw -Encoding UTF8 $bak
+        if ($bakRaw -match '"language"\s*:\s*"([^"]*)"') {
+            $cand = $Matches[1]
+            if ($cand -and $cand -ne "ar" -and $cand -notmatch '^ar_') { $origLang = $cand }
+        }
+    }
+
+    $raw = Get-Content -Raw -Encoding UTF8 $confPath
+    if ($raw -match '"language"\s*:\s*"([^"]*)"') {
+        $curLang = $Matches[1]
+        $isArabicSlot = ($curLang -eq "ar" -or $curLang -match '^ar_' -or $curLang -eq "tr_TR" -or $curLang -eq "tr")
+        if ($origLang) {
+            if ($isArabicSlot) {
+                $newRaw = [regex]::Replace($raw, '"language"\s*:\s*"[^"]*"', "`"language`": `"$origLang`"", 1)
+                [System.IO.File]::WriteAllText($confPath, $newRaw, [System.Text.UTF8Encoding]::new($false))
+            }
+        } elseif ($isArabicSlot) {
+            $newRaw = [regex]::Replace($raw, '"language"\s*:\s*"[^"]*"', '"language": "en_GB"', 1)
+            [System.IO.File]::WriteAllText($confPath, $newRaw, [System.Text.UTF8Encoding]::new($false))
+        }
+    }
+    Remove-Item -Force -ErrorAction SilentlyContinue $langStatePath, $bak
 }
 
 function Read-ImGuiAsciiSet {
@@ -591,6 +639,217 @@ function Export-CustomizedMo {
     return $changedEntries
 }
 
+function Get-FileSha256 {
+    param([string]$Path)
+    if (-not $Path -or -not (Test-Path $Path)) { return "" }
+    return (Get-FileHash -Algorithm SHA256 -Path $Path).Hash.ToLowerInvariant()
+}
+
+function Get-BambuAppVersion {
+    param([string]$TargetDir)
+    $exe = Join-Path $TargetDir "bambu-studio.exe"
+    if (-not (Test-Path $exe)) { return "unknown" }
+    try {
+        $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+        if ($vi.ProductVersion -and $vi.ProductVersion.Trim()) { return $vi.ProductVersion.Trim() }
+        if ($vi.FileVersion -and $vi.FileVersion.Trim())       { return $vi.FileVersion.Trim() }
+    } catch {}
+    return "unknown"
+}
+
+function Test-IsOurHookDll {
+    param([string]$Path)
+    if (-not (Test-Path $Path)) { return $false }
+    try {
+        $bytes = [System.IO.File]::ReadAllBytes($Path)
+        $sig = [System.Text.Encoding]::ASCII.GetBytes("BambuStudio-Arabic runtime hook")
+        if ($bytes.Length -lt $sig.Length) { return $false }
+        $hay = [System.Text.Encoding]::ASCII.GetString($bytes)
+        return $hay.Contains("BambuStudio-Arabic runtime hook")
+    } catch {
+        return $false
+    }
+}
+
+function Get-ManifestPath {
+    param([string]$TargetDir)
+    return (Join-Path $TargetDir "arabic_manifest.json")
+}
+
+function Convert-PsObjToHashtable {
+    param($Obj)
+    $ht = @{}
+    if ($null -eq $Obj) { return $ht }
+    foreach ($p in $Obj.PSObject.Properties) {
+        $ht[$p.Name] = $p.Value
+    }
+    return $ht
+}
+
+function Read-InstallManifest {
+    param([string]$TargetDir)
+    $mPath = Get-ManifestPath $TargetDir
+    $m = @{
+        schema_version = 1
+        addon_version  = "1.3.0"
+        bambu_version  = ""
+        mode           = ""
+        created_files  = @{}
+        modified_files = @{}
+    }
+    if (Test-Path $mPath) {
+        try {
+            $raw = (Get-Content -Raw -Encoding UTF8 $mPath) | ConvertFrom-Json
+            if ($raw.bambu_version) { $m.bambu_version = [string]$raw.bambu_version }
+            if ($raw.mode)          { $m.mode = [string]$raw.mode }
+            if ($raw.created_files) { $m.created_files = Convert-PsObjToHashtable $raw.created_files }
+            if ($raw.modified_files) {
+                $modHt = @{}
+                foreach ($p in $raw.modified_files.PSObject.Properties) {
+                    $modHt[$p.Name] = Convert-PsObjToHashtable $p.Value
+                }
+                $m.modified_files = $modHt
+            }
+        } catch {}
+    }
+    return $m
+}
+
+function Write-InstallManifest {
+    param([string]$TargetDir, [hashtable]$Manifest)
+    $mPath = Get-ManifestPath $TargetDir
+    $json = $Manifest | ConvertTo-Json -Depth 6
+    [System.IO.File]::WriteAllText($mPath, $json + "`r`n", [System.Text.UTF8Encoding]::new($false))
+}
+
+function Remove-OwnedFileIfSafe {
+    param(
+        [string]$TargetDir,
+        [string]$RelPath,
+        [hashtable]$Manifest,
+        [bool]$RequireHashMatch = $false,
+        [bool]$AllowHookSignature = $false
+    )
+    $full = Join-Path $TargetDir $RelPath
+    if (-not (Test-Path $full)) {
+        if ($Manifest.created_files.ContainsKey($RelPath)) { $Manifest.created_files.Remove($RelPath) }
+        return
+    }
+    $owned = $false
+    if ($Manifest.created_files.ContainsKey($RelPath)) {
+        if ($RequireHashMatch) {
+            $recHash = [string]$Manifest.created_files[$RelPath]
+            $curHash = Get-FileSha256 $full
+            if ($recHash -and $curHash -eq $recHash) { $owned = $true }
+        } else {
+            $owned = $true
+        }
+    } elseif ($AllowHookSignature -and (Test-IsOurHookDll $full)) {
+        $owned = $true
+    }
+    if ($owned) {
+        Remove-Item -Force -ErrorAction SilentlyContinue $full
+        if ($Manifest.created_files.ContainsKey($RelPath)) { $Manifest.created_files.Remove($RelPath) }
+    }
+}
+
+function Prepare-ModifiedFileBackup {
+    param(
+        [string]$TargetDir,
+        [string]$RelPath,
+        [string]$BackupSuffix,
+        [hashtable]$Manifest,
+        [string]$BambuVersion,
+        [bool]$IsMarkerFile = $false
+    )
+    $target = Join-Path $TargetDir $RelPath
+    $bak = "$target$BackupSuffix"
+    $res = @{ target = $target; bak = $bak; existed = $false; backup_rel = ($RelPath + $BackupSuffix); backup_sha = "" }
+    if (-not (Test-Path $target)) { return $res }
+
+    $res.existed = $true
+    $curSha = Get-FileSha256 $target
+    $prev = if ($Manifest.modified_files.ContainsKey($RelPath)) { $Manifest.modified_files[$RelPath] } else { $null }
+
+    $isOurPrevPatch = $false
+    if ($prev -and $prev.patched_sha256 -and ($curSha -eq [string]$prev.patched_sha256)) {
+        $isOurPrevPatch = $true
+    } elseif (-not $prev -and $IsMarkerFile) {
+        $raw = Get-Content -Raw -Encoding UTF8 $target
+        if ($raw -match 'BEGIN_BAMBU_ARABIC') { $isOurPrevPatch = $true }
+    }
+
+    if (-not $isOurPrevPatch -or -not (Test-Path $bak)) {
+        Copy-Item -Force $target $bak
+        $res.backup_sha = Get-FileSha256 $bak
+    } else {
+        $res.backup_sha = if ($prev -and $prev.backup_sha256) { [string]$prev.backup_sha256 } else { Get-FileSha256 $bak }
+    }
+    return $res
+}
+
+function Restore-ModifiedFileBackup {
+    param(
+        [string]$TargetDir,
+        [string]$RelPath,
+        [string]$BackupSuffix,
+        [hashtable]$Manifest,
+        [string]$CurrentBambuVersion,
+        [bool]$StripMarkersFallback = $false
+    )
+    $target = Join-Path $TargetDir $RelPath
+    $bak = "$target$BackupSuffix"
+    $prev = if ($Manifest.modified_files.ContainsKey($RelPath)) { $Manifest.modified_files[$RelPath] } else { $null }
+
+    if (Test-Path $bak) {
+        $shouldRestore = $false
+        if (Test-Path $target) {
+            $curSha = Get-FileSha256 $target
+            if ($prev -and $prev.patched_sha256) {
+                $samePatch = ($curSha -eq [string]$prev.patched_sha256)
+                $sameVer = (-not $prev.bambu_version -or $prev.bambu_version -eq "unknown" -or $CurrentBambuVersion -eq [string]$prev.bambu_version)
+                if ($samePatch -and $sameVer) { $shouldRestore = $true }
+            } elseif ($StripMarkersFallback) {
+                $raw = Get-Content -Raw -Encoding UTF8 $target
+                if ($raw -match 'BEGIN_BAMBU_ARABIC') { $shouldRestore = $true }
+            }
+        }
+        if ($shouldRestore) {
+            Move-Item -Force $bak $target
+        } else {
+            if ($StripMarkersFallback -and (Test-Path $target)) {
+                $raw = Get-Content -Raw -Encoding UTF8 $target
+                $ms = "// BEGIN_BAMBU_ARABIC"; $me = "// END_BAMBU_ARABIC"
+                if ($raw -match "(?s)$([regex]::Escape($ms)).*?$([regex]::Escape($me))") {
+                    $cleaned = ($raw -replace "(?s)\s*$([regex]::Escape($ms)).*?$([regex]::Escape($me))\s*", "`n").TrimEnd()
+                    [System.IO.File]::WriteAllText($target, $cleaned + "`n", [System.Text.UTF8Encoding]::new($false))
+                }
+            }
+            Remove-Item -Force -ErrorAction SilentlyContinue $bak
+        }
+        if ($Manifest.modified_files.ContainsKey($RelPath)) { $Manifest.modified_files.Remove($RelPath) }
+    } elseif ($Manifest.created_files.ContainsKey($RelPath)) {
+        Remove-OwnedFileIfSafe -TargetDir $TargetDir -RelPath $RelPath -Manifest $Manifest -RequireHashMatch $true
+    }
+}
+
+function Test-BambuRunningInDir {
+    param([string]$TargetDir)
+    if (-not $TargetDir) { return $false }
+    $normTarget = [System.IO.Path]::GetFullPath($TargetDir).TrimEnd('\')
+    foreach ($p in (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue)) {
+        try {
+            $exePath = $p.Path
+            if (-not $exePath) { return $true }
+            $procDir = [System.IO.Path]::GetFullPath((Split-Path -Parent $exePath)).TrimEnd('\')
+            if ($procDir -ieq $normTarget) { return $true }
+        } catch {
+            return $true
+        }
+    }
+    return $false
+}
+
 function Invoke-InstallCore {
     param(
         [string]$TargetDir,
@@ -611,7 +870,7 @@ function Invoke-InstallCore {
     if (-not $TargetDir -or -not (Test-Path (Join-Path $TargetDir "bambu-studio.exe"))) {
         throw "Bambu Studio installation was not found at '$TargetDir'."
     }
-    if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
+    if (Test-BambuRunningInDir $TargetDir) {
         throw "Bambu Studio is currently running. Please close it before installing."
     }
 
@@ -625,38 +884,60 @@ function Invoke-InstallCore {
         throw "Required package files (dbgeng.dll / BambuStudio.mo) were not found in '$Root'."
     }
 
+    $bambuVersion = Get-BambuAppVersion -TargetDir $TargetDir
+    $manifest = Read-InstallManifest -TargetDir $TargetDir
+    $manifest.bambu_version = $bambuVersion
+    $manifest.mode = if ($UseSafeNoDll) { "safe_nodll" } else { "full" }
+
     $glossaryData = Read-GlossaryData
     $userKw = Read-UserKeywords -Path $KwJsonPath
     $kwReplacer = Build-KeywordReplacer -Glossary $glossaryData -Choices $userKw
 
-    # 1. Runtime hook DLL (or remove cleanly in Zero-DLL Safe Mode)
-    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "version.dll")
+    # 1. Runtime hook DLL (ownership-safe cleanup of legacy version.dll or owned dbgeng.dll)
+    Remove-OwnedFileIfSafe -TargetDir $TargetDir -RelPath "version.dll" -Manifest $manifest -AllowHookSignature $true
     $dstDll = Join-Path $TargetDir "dbgeng.dll"
     if ($UseSafeNoDll) {
-        Remove-Item -Force -ErrorAction SilentlyContinue $dstDll
+        Remove-OwnedFileIfSafe -TargetDir $TargetDir -RelPath "dbgeng.dll" -Manifest $manifest -AllowHookSignature $true
     } else {
+        if ((Test-Path $dstDll) -and -not $manifest.created_files.ContainsKey("dbgeng.dll") -and -not (Test-IsOurHookDll $dstDll)) {
+            throw "An unrelated dbgeng.dll already exists in '$TargetDir'. Remove it manually or choose Safe Mode (No DLL)."
+        }
         Unblock-PathSafe $dllSrc
         Copy-Item -Force $dllSrc $dstDll
         Unblock-PathSafe $dstDll
         if (-not (Test-Path $dstDll)) {
             throw "dbgeng.dll was removed immediately after copying (likely by Antivirus / Windows Defender). Please enable Safe Mode (No DLL) or add an exclusion for '$TargetDir'."
         }
+        $manifest.created_files["dbgeng.dll"] = Get-FileSha256 $dstDll
     }
 
     # 2. Arabic .mo catalog (compiled with user keyword preferences)
+    $i18nArRel = "resources\i18n\ar\BambuStudio.mo"
     $i18nAr = Join-Path $TargetDir "resources\i18n\ar"
     New-Item -ItemType Directory -Force -Path $i18nAr | Out-Null
-    [void](Export-CustomizedMo -SrcMo $moSrc -DstMo (Join-Path $i18nAr "BambuStudio.mo") -Replacer $kwReplacer)
+    $arMoPath = Join-Path $TargetDir $i18nArRel
+    [void](Export-CustomizedMo -SrcMo $moSrc -DstMo $arMoPath -Replacer $kwReplacer)
+    $manifest.created_files[$i18nArRel] = Get-FileSha256 $arMoPath
 
-    $i18nTrMo = Join-Path $TargetDir "resources\i18n\tr\BambuStudio.mo"
-    $i18nTrBak = "$i18nTrMo.pre_arabic_bak"
+    $trMoRel = "resources\i18n\tr\BambuStudio.mo"
+    $i18nTrMo = Join-Path $TargetDir $trMoRel
     if ($UseSafeNoDll) {
-        if ((Test-Path $i18nTrMo) -and -not (Test-Path $i18nTrBak)) { Copy-Item -Force $i18nTrMo $i18nTrBak }
+        $trBakInfo = Prepare-ModifiedFileBackup -TargetDir $TargetDir -RelPath $trMoRel -BackupSuffix ".pre_arabic_bak" -Manifest $manifest -BambuVersion $bambuVersion
         $imguiSet = Read-ImGuiAsciiSet
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $i18nTrMo) | Out-Null
         [void](Export-CustomizedMo -SrcMo $moSrc -DstMo $i18nTrMo -Replacer $kwReplacer -KeepEnglishKeys $imguiSet)
-    } elseif (Test-Path $i18nTrBak) {
-        Move-Item -Force $i18nTrBak $i18nTrMo
+        if ($trBakInfo.existed) {
+            $manifest.modified_files[$trMoRel] = @{
+                backup_rel     = $trBakInfo.backup_rel
+                backup_sha256  = $trBakInfo.backup_sha
+                patched_sha256 = Get-FileSha256 $i18nTrMo
+                bambu_version  = $bambuVersion
+            }
+        } else {
+            $manifest.created_files[$trMoRel] = Get-FileSha256 $i18nTrMo
+        }
+    } else {
+        Restore-ModifiedFileBackup -TargetDir $TargetDir -RelPath $trMoRel -BackupSuffix ".pre_arabic_bak" -Manifest $manifest -CurrentBambuVersion $bambuVersion
     }
 
     # 3. Bundled Arabic fonts
@@ -665,7 +946,12 @@ function Invoke-InstallCore {
         New-Item -ItemType Directory -Force -Path $targetFonts | Out-Null
         foreach ($fn in @("NotoSansArabic-Regular.ttf", "NotoSansArabic-Bold.ttf")) {
             $fp = Join-Path $fontsSrc $fn
-            if (Test-Path $fp) { Copy-Item -Force $fp (Join-Path $targetFonts $fn) }
+            if (Test-Path $fp) {
+                $relFont = "resources\fonts\$fn"
+                $dstFont = Join-Path $targetFonts $fn
+                Copy-Item -Force $fp $dstFont
+                $manifest.created_files[$relFont] = Get-FileSha256 $dstFont
+            }
         }
     }
 
@@ -676,11 +962,12 @@ function Invoke-InstallCore {
     $rtlBoolJs   = if ($UseWebRtl) { "true" } else { "false" }
 
     if ($webJson) {
-        $textJs = Join-Path $resourcesDir "web\data\text.js"
+        $textJsRel = "resources\web\data\text.js"
+        $textJs = Join-Path $TargetDir $textJsRel
         if (Test-Path $textJs) {
-            $bak = "$textJs.bak"
-            if (-not (Test-Path $bak)) { Copy-Item $textJs $bak }
-            $content = Get-Content -Raw -Encoding UTF8 $textJs
+            $bakInfo = Prepare-ModifiedFileBackup -TargetDir $TargetDir -RelPath $textJsRel -BackupSuffix ".bak" -Manifest $manifest -BambuVersion $bambuVersion -IsMarkerFile $true
+            $baseFile = if (Test-Path $bakInfo.bak) { $bakInfo.bak } else { $textJs }
+            $content = Get-Content -Raw -Encoding UTF8 $baseFile
             if ($content -match "(?s)$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))") {
                 $content = ($content -replace "(?s)\s*$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))\s*", "`n").TrimEnd()
             }
@@ -719,6 +1006,12 @@ $safeLangMap
 $markerEnd
 "@
             [System.IO.File]::WriteAllText($textJs, ($content.TrimEnd() + "`n" + $inject), [System.Text.UTF8Encoding]::new($false))
+            $manifest.modified_files[$textJsRel] = @{
+                backup_rel     = $bakInfo.backup_rel
+                backup_sha256  = $bakInfo.backup_sha
+                patched_sha256 = Get-FileSha256 $textJs
+                bambu_version  = $bambuVersion
+            }
         }
     }
 
@@ -727,25 +1020,38 @@ $markerEnd
         if (Test-Path $devLocales) {
             $devRaw = Invoke-KeywordReplaceText -Text (Get-Content -Raw -Encoding UTF8 $devJson) -Replacer $kwReplacer -JsonSafe
             foreach ($code in @("ar", "ar_SA")) {
-                $outPath = Join-Path $devLocales "$code.js"
+                $relLoc = "resources\web\device_page_html\locales\$code.js"
+                $outPath = Join-Path $TargetDir $relLoc
                 $jsBody = "// Generated by BambuStudio-Arabic.`nwindow.BBL.i18n.register(`"$code`", $devRaw);`n"
                 [System.IO.File]::WriteAllText($outPath, $jsBody, [System.Text.UTF8Encoding]::new($false))
+                $manifest.created_files[$relLoc] = Get-FileSha256 $outPath
             }
-            $trDev = Join-Path $devLocales "tr_TR.js"
-            $trDevBak = "$trDev.pre_arabic_bak"
+            $trDevRel = "resources\web\device_page_html\locales\tr_TR.js"
+            $trDev = Join-Path $TargetDir $trDevRel
             if ($UseSafeNoDll) {
-                if ((Test-Path $trDev) -and -not (Test-Path $trDevBak)) { Copy-Item -Force $trDev $trDevBak }
+                $trDevBakInfo = Prepare-ModifiedFileBackup -TargetDir $TargetDir -RelPath $trDevRel -BackupSuffix ".pre_arabic_bak" -Manifest $manifest -BambuVersion $bambuVersion
                 $jsBody = "// Generated by BambuStudio-Arabic (Safe Mode).`nwindow.BBL.i18n.register(`"tr_TR`", $devRaw);`n"
                 [System.IO.File]::WriteAllText($trDev, $jsBody, [System.Text.UTF8Encoding]::new($false))
-            } elseif (Test-Path $trDevBak) {
-                Move-Item -Force $trDevBak $trDev
+                if ($trDevBakInfo.existed) {
+                    $manifest.modified_files[$trDevRel] = @{
+                        backup_rel     = $trDevBakInfo.backup_rel
+                        backup_sha256  = $trDevBakInfo.backup_sha
+                        patched_sha256 = Get-FileSha256 $trDev
+                        bambu_version  = $bambuVersion
+                    }
+                } else {
+                    $manifest.created_files[$trDevRel] = Get-FileSha256 $trDev
+                }
+            } else {
+                Restore-ModifiedFileBackup -TargetDir $TargetDir -RelPath $trDevRel -BackupSuffix ".pre_arabic_bak" -Manifest $manifest -CurrentBambuVersion $bambuVersion
             }
         }
-        $devI18nJs = Join-Path $resourcesDir "web\device_page_html\js\i18n.js"
+        $devI18nRel = "resources\web\device_page_html\js\i18n.js"
+        $devI18nJs = Join-Path $TargetDir $devI18nRel
         if (Test-Path $devI18nJs) {
-            $bak = "$devI18nJs.bak"
-            if (-not (Test-Path $bak)) { Copy-Item $devI18nJs $bak }
-            $c = Get-Content -Raw -Encoding UTF8 $devI18nJs
+            $bakInfo = Prepare-ModifiedFileBackup -TargetDir $TargetDir -RelPath $devI18nRel -BackupSuffix ".bak" -Manifest $manifest -BambuVersion $bambuVersion -IsMarkerFile $true
+            $baseFile = if (Test-Path $bakInfo.bak) { $bakInfo.bak } else { $devI18nJs }
+            $c = Get-Content -Raw -Encoding UTF8 $baseFile
             if ($c -match "(?s)$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))") {
                 $c = ($c -replace "(?s)\s*$([regex]::Escape($markerStart)).*?$([regex]::Escape($markerEnd))\s*", "`n").TrimEnd()
             }
@@ -769,34 +1075,58 @@ $markerStart
 $markerEnd
 "@
             [System.IO.File]::WriteAllText($devI18nJs, ($c.TrimEnd() + "`n" + $rtlHook), [System.Text.UTF8Encoding]::new($false))
+            $manifest.modified_files[$devI18nRel] = @{
+                backup_rel     = $bakInfo.backup_rel
+                backup_sha256  = $bakInfo.backup_sha
+                patched_sha256 = Get-FileSha256 $devI18nJs
+                bambu_version  = $bambuVersion
+            }
         }
     }
 
-    # 5. HMS fallback JSONs
+    # 5. HMS fallback JSONs (only own newly created files; preserve pre-existing stock hms_tr_*.json)
     $hmsDir = Join-Path $resourcesDir "hms"
     if ($UseHms -and (Test-Path $hmsDir)) {
         Get-ChildItem $hmsDir -Filter "hms_en_*.json" | ForEach-Object {
-            $dst = Join-Path $hmsDir ($_.Name -replace "^hms_en_", "hms_ar_")
-            if (-not (Test-Path $dst)) {
+            $arName = $_.Name -replace "^hms_en_", "hms_ar_"
+            $dstRel = "resources\hms\$arName"
+            $dst = Join-Path $TargetDir $dstRel
+            if (-not (Test-Path $dst) -or $manifest.created_files.ContainsKey($dstRel)) {
                 $raw = Get-Content -Raw -Encoding UTF8 $_.FullName
                 $patched = $raw -replace '"en"\s*:\s*\{', '"ar":{'
                 [System.IO.File]::WriteAllText($dst, $patched, [System.Text.UTF8Encoding]::new($false))
+                $manifest.created_files[$dstRel] = Get-FileSha256 $dst
             }
+            $trName = $_.Name -replace "^hms_en_", "hms_tr_"
+            $trRel = "resources\hms\$trName"
+            $dstTr = Join-Path $TargetDir $trRel
             if ($UseSafeNoDll) {
-                $dstTr = Join-Path $hmsDir ($_.Name -replace "^hms_en_", "hms_tr_")
-                if (-not (Test-Path $dstTr)) {
+                if (-not (Test-Path $dstTr) -or $manifest.created_files.ContainsKey($trRel)) {
                     $raw = Get-Content -Raw -Encoding UTF8 $_.FullName
                     $patched = $raw -replace '"en"\s*:\s*\{', '"tr":{'
                     [System.IO.File]::WriteAllText($dstTr, $patched, [System.Text.UTF8Encoding]::new($false))
+                    $manifest.created_files[$trRel] = Get-FileSha256 $dstTr
                 }
+            } else {
+                Remove-OwnedFileIfSafe -TargetDir $TargetDir -RelPath $trRel -Manifest $manifest -RequireHashMatch $true
+            }
+        }
+    } elseif (-not $UseSafeNoDll -and (Test-Path $hmsDir)) {
+        foreach ($k in @($manifest.created_files.Keys)) {
+            if ($k -like "resources\hms\hms_tr_*.json") {
+                Remove-OwnedFileIfSafe -TargetDir $TargetDir -RelPath $k -Manifest $manifest -RequireHashMatch $true
             }
         }
     }
 
     # 6. System-wide defaults in <BambuDir>\bambu_arabic.ini + per-user preferences in %APPDATA%
     $pair = Get-FontPairForPreset -Preset $Preset -CustReg $CustReg -CustBold $CustBold
-    Write-AddonIniToPath -IniPath (Join-Path $TargetDir "bambu_arabic.ini") -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl -SafeNoDll $UseSafeNoDll
+    $iniPath = Join-Path $TargetDir "bambu_arabic.ini"
+    Write-AddonIniToPath -IniPath $iniPath -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl -SafeNoDll $UseSafeNoDll
+    $manifest.created_files["bambu_arabic.ini"] = Get-FileSha256 $iniPath
     Write-AddonIni -Enabled $UseEnabled -Logging $UseLog -Bidi $UseBidi -Scale $Scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $UseWebRtl -SafeNoDll $UseSafeNoDll
+    Write-InstallManifest -TargetDir $TargetDir -Manifest $manifest
+
     if ($UseArConf) {
         $confLang = if ($UseSafeNoDll) { "tr_TR" } else { "ar" }
         Set-BambuLanguageConf -UseArabic $true -LangCode $confLang
@@ -808,41 +1138,41 @@ function Invoke-UninstallCore {
     if (-not $TargetDir -or -not (Test-Path (Join-Path $TargetDir "bambu-studio.exe"))) {
         throw "Bambu Studio not found at '$TargetDir'."
     }
-    if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
+    if (Test-BambuRunningInDir $TargetDir) {
         throw "Bambu Studio is currently running. Please close it before uninstalling."
     }
 
-    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "version.dll")
-    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "dbgeng.dll")
+    $bambuVersion = Get-BambuAppVersion -TargetDir $TargetDir
+    $manifest = Read-InstallManifest -TargetDir $TargetDir
+
+    # Remove only hook DLLs we own (manifest or verified signature), never arbitrary unrelated DLLs
+    Remove-OwnedFileIfSafe -TargetDir $TargetDir -RelPath "version.dll" -Manifest $manifest -AllowHookSignature $true
+    Remove-OwnedFileIfSafe -TargetDir $TargetDir -RelPath "dbgeng.dll"  -Manifest $manifest -AllowHookSignature $true
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "bambu_arabic.ini")
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\i18n\ar")
-    $trMoBak = Join-Path $TargetDir "resources\i18n\tr\BambuStudio.mo.pre_arabic_bak"
-    if (Test-Path $trMoBak) {
-        Move-Item -Force $trMoBak (Join-Path $TargetDir "resources\i18n\tr\BambuStudio.mo")
-    }
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\fonts\NotoSansArabic-Regular.ttf")
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $TargetDir "resources\fonts\NotoSansArabic-Bold.ttf")
 
-    foreach ($rel in @("web\data\text.js", "web\device_page_html\js\i18n.js")) {
-        $p = Join-Path $TargetDir "resources\$rel"
-        $bak = "$p.bak"
-        if (Test-Path $bak) { Move-Item -Force $bak $p }
-    }
+    Restore-ModifiedFileBackup -TargetDir $TargetDir -RelPath "resources\i18n\tr\BambuStudio.mo" -BackupSuffix ".pre_arabic_bak" -Manifest $manifest -CurrentBambuVersion $bambuVersion
+    Restore-ModifiedFileBackup -TargetDir $TargetDir -RelPath "resources\web\data\text.js" -BackupSuffix ".bak" -Manifest $manifest -CurrentBambuVersion $bambuVersion -StripMarkersFallback $true
+    Restore-ModifiedFileBackup -TargetDir $TargetDir -RelPath "resources\web\device_page_html\js\i18n.js" -BackupSuffix ".bak" -Manifest $manifest -CurrentBambuVersion $bambuVersion -StripMarkersFallback $true
+    Restore-ModifiedFileBackup -TargetDir $TargetDir -RelPath "resources\web\device_page_html\locales\tr_TR.js" -BackupSuffix ".pre_arabic_bak" -Manifest $manifest -CurrentBambuVersion $bambuVersion
 
     $devLocales = Join-Path $TargetDir "resources\web\device_page_html\locales"
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $devLocales "ar.js"), (Join-Path $devLocales "ar_SA.js")
-    $trDevBak = Join-Path $devLocales "tr_TR.js.pre_arabic_bak"
-    if (Test-Path $trDevBak) {
-        Move-Item -Force $trDevBak (Join-Path $devLocales "tr_TR.js")
-    }
 
     $hmsDir = Join-Path $TargetDir "resources\hms"
     if (Test-Path $hmsDir) {
         Get-ChildItem $hmsDir -Filter "hms_ar_*.json" | Remove-Item -Force -ErrorAction SilentlyContinue
-        Get-ChildItem $hmsDir -Filter "hms_tr_*.json" | Remove-Item -Force -ErrorAction SilentlyContinue
+        foreach ($k in @($manifest.created_files.Keys)) {
+            if ($k -like "resources\hms\hms_tr_*.json") {
+                Remove-OwnedFileIfSafe -TargetDir $TargetDir -RelPath $k -Manifest $manifest -RequireHashMatch $true
+            }
+        }
     }
 
-    Set-BambuLanguageConf -UseArabic $false
+    Remove-Item -Force -ErrorAction SilentlyContinue (Get-ManifestPath $TargetDir)
+    Restore-BambuLanguageConf
 }
 
 function Run-ElevatedAction {
@@ -859,8 +1189,10 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
     if ($ConfigOnly) {
         $pair = Get-FontPairForPreset -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold
         Write-AddonIni -Enabled $bAddonEnabled -Logging $bEnableLogging -Bidi $bBidiShaping -Scale $FontScale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $bWebRtl -SafeNoDll $bSafeModeNoDll
-        $confLang = if ($bSafeModeNoDll) { "tr_TR" } else { "ar" }
-        Set-BambuLanguageConf -UseArabic $bSetLanguageConfig -LangCode $confLang
+        if ($bSetLanguageConfig) {
+            $confLang = if ($bSafeModeNoDll) { "tr_TR" } else { "ar" }
+            Set-BambuLanguageConf -UseArabic $true -LangCode $confLang
+        }
         Write-Host "Preferences saved to $env:APPDATA\BambuStudio\arabic_addon.ini" -ForegroundColor Green
         exit 0
     }
@@ -874,7 +1206,7 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
     if ($needsAdmin -and -not (Test-IsAdmin)) {
         # Persist user-level preferences in invoking user's %APPDATA% before UAC elevation
         if ($Uninstall) {
-            Set-BambuLanguageConf -UseArabic $false
+            Restore-BambuLanguageConf
         } else {
             $pair = Get-FontPairForPreset -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold
             Write-AddonIni -Enabled $bAddonEnabled -Logging $bEnableLogging -Bidi $bBidiShaping -Scale $FontScale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $bWebRtl -SafeNoDll $bSafeModeNoDll
@@ -1618,8 +1950,10 @@ $btnSavePrefs.Add_Click({
     Write-AddonIni -Enabled $chkEnabled.Checked -Logging $chkLog.Checked -Bidi $chkBidi.Checked `
         -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked -SafeNoDll $chkSafeNoDll.Checked
     [void](Save-UserKeywords -Choices (Get-GuiKeywordChoices))
-    $confLang = if ($chkSafeNoDll.Checked) { "tr_TR" } else { "ar" }
-    Set-BambuLanguageConf -UseArabic $chkSetAr.Checked -LangCode $confLang
+    if ($chkSetAr.Checked) {
+        $confLang = if ($chkSafeNoDll.Checked) { "tr_TR" } else { "ar" }
+        Set-BambuLanguageConf -UseArabic $true -LangCode $confLang
+    }
     $msg = if ($uiLang -eq "ar") { "تم حفظ التفضيلات والمصطلحات! لتطبيق تغيير المصطلحات في القوائم، اضغط 'تثبيت / تحديث التعريب'." } else { "Preferences and keywords saved! Click 'Install / Update' to apply keyword changes inside Bambu Studio." }
     [System.Windows.Forms.MessageBox]::Show($msg, "BambuStudio-Arabic", "OK", "Information") | Out-Null
 })

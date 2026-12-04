@@ -1,5 +1,6 @@
 #include "bambu_hook.hpp"
 #include "arabic_shaper.hpp"
+#include "hook_discovery.hpp"
 #include "../third_party/minhook/MinHook.h"
 
 #include <algorithm>
@@ -119,138 +120,6 @@ void log_msg(const char* fmt, ...) {
     va_end(args);
     fprintf(g_log_file, "\n");
     fflush(g_log_file);
-}
-
-struct SectionInfo {
-    uint32_t va;
-    uint32_t vsize;
-};
-
-struct ModuleLayout {
-    const uint8_t* base = nullptr;
-    uint32_t image_size = 0;
-    SectionInfo text{};
-    SectionInfo data{};
-    std::vector<SectionInfo> ro_sections;
-    const IMAGE_RUNTIME_FUNCTION_ENTRY* pdata = nullptr;
-    size_t pdata_count = 0;
-};
-
-bool parse_module(HMODULE mod, ModuleLayout& out) {
-    out.base = reinterpret_cast<const uint8_t*>(mod);
-    auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(out.base);
-    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return false;
-    auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(out.base + dos->e_lfanew);
-    if (nt->Signature != IMAGE_NT_SIGNATURE) return false;
-    out.image_size = nt->OptionalHeader.SizeOfImage;
-
-    auto* sec = IMAGE_FIRST_SECTION(nt);
-    for (WORD i = 0; i < nt->FileHeader.NumberOfSections; ++i) {
-        char name[9] = {};
-        std::memcpy(name, sec[i].Name, 8);
-        SectionInfo si{sec[i].VirtualAddress, sec[i].Misc.VirtualSize};
-        if (std::strcmp(name, ".text") == 0) {
-            out.text = si;
-        } else if (std::strcmp(name, ".data") == 0) {
-            out.data = si;
-        } else if ((sec[i].Characteristics & IMAGE_SCN_MEM_READ) &&
-                   !(sec[i].Characteristics & IMAGE_SCN_MEM_WRITE)) {
-            out.ro_sections.push_back(si);
-        }
-    }
-
-    const auto& exc = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
-    if (exc.VirtualAddress && exc.Size) {
-        out.pdata = reinterpret_cast<const IMAGE_RUNTIME_FUNCTION_ENTRY*>(out.base + exc.VirtualAddress);
-        out.pdata_count = exc.Size / sizeof(IMAGE_RUNTIME_FUNCTION_ENTRY);
-    }
-    return out.text.va != 0 && out.pdata != nullptr;
-}
-
-uint32_t find_string_rva(const ModuleLayout& m, const char* needle) {
-    size_t len = std::strlen(needle) + 1; // include NUL
-    for (const auto& s : m.ro_sections) {
-        if (s.vsize < len) continue;
-        const uint8_t* p = m.base + s.va;
-        const uint8_t* end = p + s.vsize - len;
-        for (const uint8_t* cur = p; cur <= end; ++cur) {
-            if (cur[0] == static_cast<uint8_t>(needle[0]) &&
-                (cur == p || cur[-1] == 0) &&
-                std::memcmp(cur, needle, len) == 0) {
-                return static_cast<uint32_t>(cur - m.base);
-            }
-        }
-    }
-    return 0;
-}
-
-std::vector<uint32_t> find_lea_xrefs(const ModuleLayout& m, uint32_t target_rva) {
-    std::vector<uint32_t> hits;
-    if (!target_rva) return hits;
-    const uint8_t* p = m.base + m.text.va;
-    uint32_t n = m.text.vsize;
-    for (uint32_t i = 0; i + 7 <= n; ++i) {
-        uint8_t b0 = p[i];
-        uint8_t b1 = p[i + 1];
-        if ((b0 == 0x48 || b0 == 0x4C) && b1 == 0x8D) {
-            uint8_t modrm = p[i + 2];
-            if ((modrm & 0xC7) == 0x05) {
-                int32_t disp = 0;
-                std::memcpy(&disp, p + i + 3, 4);
-                uint32_t insn_rva = m.text.va + i;
-                if (insn_rva + 7 + disp == target_rva) {
-                    hits.push_back(insn_rva);
-                }
-            }
-        }
-    }
-    return hits;
-}
-
-const IMAGE_RUNTIME_FUNCTION_ENTRY* lookup_rf(const ModuleLayout& m, uint32_t rva) {
-    size_t lo = 0, hi = m.pdata_count;
-    while (lo < hi) {
-        size_t mid = lo + (hi - lo) / 2;
-        const auto& e = m.pdata[mid];
-        if (rva < e.BeginAddress) hi = mid;
-        else if (rva >= e.EndAddress) lo = mid + 1;
-        else return &e;
-    }
-    return nullptr;
-}
-
-// Walks UNW_FLAG_CHAININFO unwind entries to recover the true function entry RVA.
-const IMAGE_RUNTIME_FUNCTION_ENTRY* get_top_function(const ModuleLayout& m, uint32_t rva) {
-    const IMAGE_RUNTIME_FUNCTION_ENTRY* rf = lookup_rf(m, rva);
-    int guard = 0;
-    while (rf && guard++ < 16) {
-        const uint8_t* uw = m.base + rf->UnwindInfoAddress;
-        uint8_t flags = uw[0] >> 3;
-        if (!(flags & 0x04)) {
-            return rf;
-        }
-        uint8_t count_of_codes = uw[2];
-        size_t chain_off = 4 + ((static_cast<size_t>(count_of_codes) + 1) & ~size_t(1)) * 2;
-        rf = reinterpret_cast<const IMAGE_RUNTIME_FUNCTION_ENTRY*>(uw + chain_off);
-    }
-    return rf;
-}
-
-std::vector<uint32_t> find_call_xrefs(const ModuleLayout& m, uint32_t target_rva) {
-    std::vector<uint32_t> hits;
-    const uint8_t* p = m.base + m.text.va;
-    uint32_t n = m.text.vsize;
-    for (uint32_t i = 0; i + 5 <= n; ++i) {
-        if (p[i] == 0xE8) {
-            int32_t disp = 0;
-            std::memcpy(&disp, p + i + 1, 4);
-            uint32_t insn_rva = m.text.va + i;
-            if (insn_rva + 5 + disp == target_rva) {
-                hits.push_back(insn_rva);
-            }
-        }
-    }
-    return hits;
 }
 
 // Exact layout matching upstream_BambuStudio/src/imgui/imgui.h (ImWchar = unsigned short)
@@ -529,70 +398,23 @@ bool append_arabic_to_vec(VecInt32* vec, int32_t ar_lang_id) {
 }
 
 bool setup_language_support(const ModuleLayout& m) {
-    uint32_t gs_rva = find_string_rva(m, "General Settings");
-    auto xrefs = find_lea_xrefs(m, gs_rva);
-    if (xrefs.empty()) {
-        log_msg("Failed to find 'General Settings' XREF");
+    LanguageSupportTargets targets = discover_language_support(m);
+    if (!targets.valid()) {
+        log_msg("Failed to locate Preferences s_supported_languages or GetLanguageInfo");
         return false;
     }
 
-    const IMAGE_RUNTIME_FUNCTION_ENTRY* pref_fn = nullptr;
-    VecInt32* prefs_vec = nullptr;
-    uint32_t sar_rva = 0;
-    const uint8_t* p = m.base;
-    for (uint32_t xr : xrefs) {
-        const IMAGE_RUNTIME_FUNCTION_ENTRY* cand_fn = get_top_function(m, xr);
-        if (!cand_fn) continue;
-        // Find: mov rdx, [rip+disp]; mov rcx, [rip+disp]; sub rdx, rcx; sar rdx, 2
-        for (uint32_t rva = cand_fn->BeginAddress; rva + 20 < cand_fn->EndAddress; ++rva) {
-            if (p[rva] == 0x48 && p[rva + 1] == 0x8B && p[rva + 2] == 0x15 &&
-                p[rva + 7] == 0x48 && p[rva + 8] == 0x8B && p[rva + 9] == 0x0D) {
-                for (uint32_t k = rva + 14; k + 4 <= rva + 28 && k + 4 <= cand_fn->EndAddress; ++k) {
-                    if (p[k] == 0x48 && p[k + 1] == 0xC1 && p[k + 2] == 0xFA && p[k + 3] == 0x02) {
-                        int32_t d_last = 0, d_first = 0;
-                        std::memcpy(&d_last, p + rva + 3, 4);
-                        std::memcpy(&d_first, p + rva + 10, 4);
-                        uint32_t addr_last = rva + 7 + d_last;
-                        uint32_t addr_first = rva + 14 + d_first;
-                        if (addr_last == addr_first + 8) {
-                            pref_fn = cand_fn;
-                            prefs_vec = reinterpret_cast<VecInt32*>(const_cast<uint8_t*>(p + addr_first));
-                            sar_rva = k;
-                            break;
-                        }
-                    }
-                }
-                if (prefs_vec) break;
-            }
-        }
-        if (prefs_vec) break;
-    }
-    if (!pref_fn) return false;
-    log_msg("PreferencesDialog::create_general_tab: 0x%x - 0x%x", pref_fn->BeginAddress, pref_fn->EndAddress);
-
-    if (!prefs_vec || !prefs_vec->first || prefs_vec->last <= prefs_vec->first) {
-        log_msg("Failed to locate Preferences s_supported_languages vector");
+    log_msg("PreferencesDialog::create_general_tab: 0x%x - 0x%x", targets.pref_fn_begin, targets.pref_fn_end);
+    VecInt32* prefs_vec = reinterpret_cast<VecInt32*>(const_cast<uint8_t*>(m.base + targets.prefs_vec_rva));
+    if (!prefs_vec->first || prefs_vec->last <= prefs_vec->first) {
+        log_msg("Preferences s_supported_languages vector is not initialized yet");
         return false;
     }
     size_t vec_count = static_cast<size_t>(prefs_vec->last - prefs_vec->first);
-    log_msg("Found prefs s_supported_languages (%zu entries) at RVA 0x%zx",
-            vec_count, reinterpret_cast<const uint8_t*>(prefs_vec) - m.base);
+    log_msg("Found prefs s_supported_languages (%zu entries) at RVA 0x%x", vec_count, targets.prefs_vec_rva);
 
-    // Find wxLocale::GetLanguageInfo right after sar_rva
-    for (uint32_t rva = sar_rva; rva + 32 < pref_fn->EndAddress; ++rva) {
-        if (p[rva] == 0xE8) {
-            int32_t disp = 0;
-            std::memcpy(&disp, p + rva + 1, 4);
-            uint32_t target = rva + 5 + disp;
-            g_GetLanguageInfo = reinterpret_cast<GetLanguageInfo_t>(const_cast<uint8_t*>(p + target));
-            log_msg("Found wxLocale::GetLanguageInfo at RVA 0x%x", target);
-            break;
-        }
-    }
-    if (!g_GetLanguageInfo) {
-        log_msg("Failed to find wxLocale::GetLanguageInfo");
-        return false;
-    }
+    g_GetLanguageInfo = reinterpret_cast<GetLanguageInfo_t>(const_cast<uint8_t*>(m.base + targets.get_lang_info_rva));
+    log_msg("Found wxLocale::GetLanguageInfo at RVA 0x%x", targets.get_lang_info_rva);
 
     // wxLANGUAGE_ARABIC == 7; verify via GetLanguageInfo(7)
     constexpr int kWxLanguageArabic = 7;
@@ -602,17 +424,14 @@ bool setup_language_support(const ModuleLayout& m) {
         return false;
     }
     // Patch LayoutDirection (+0x70) from wxLayout_RightToLeft (2) -> wxLayout_LeftToRight (1)
-    // This allows GUI_App::load_language to load Arabic without rejecting RTL or mirroring OpenGL/custom widgets.
     int* layout_dir = reinterpret_cast<int*>(reinterpret_cast<uint8_t*>(ar_info) + 0x70);
     log_msg("wxLANGUAGE_ARABIC LayoutDirection was %d -> setting to 1 (LTR frame, native RTL text)", *layout_dir);
     *layout_dir = 1;
 
-    // Also clear RTL flag on regional Arabic variants (7..28) just in case OS locale is ar_SA / ar_EG etc.
+    // Also clear RTL flag on regional Arabic variants (7..30) where WinLang (at +0x38) == 1 (LANG_ARABIC)
     for (int id = 7; id <= 30; ++id) {
         void* info = g_GetLanguageInfo(id);
         if (info && *reinterpret_cast<int*>(reinterpret_cast<uint8_t*>(info) + 0x70) == 2) {
-            // Check if Description or CanonicalName starts with "ar" or "Arabic"
-            // Safer: only patch IDs 7..25 where WinLang (at +0x38) == 1 (LANG_ARABIC)
             int win_lang = *reinterpret_cast<int*>(reinterpret_cast<uint8_t*>(info) + 0x38);
             if (win_lang == 1) {
                 *reinterpret_cast<int*>(reinterpret_cast<uint8_t*>(info) + 0x70) = 1;
@@ -620,7 +439,7 @@ bool setup_language_support(const ModuleLayout& m) {
         }
     }
 
-    // Snapshot original elements before mutating prefs_vec, then find GUI_App's copy in .data!
+    // Snapshot original elements before mutating prefs_vec, then find GUI_App's copy in .data
     std::vector<int32_t> snapshot(prefs_vec->first, prefs_vec->last);
     std::vector<VecInt32*> matching_vecs;
     if (m.data.va && m.data.vsize >= sizeof(VecInt32)) {
@@ -630,7 +449,6 @@ bool setup_language_support(const ModuleLayout& m) {
                 static_cast<size_t>(cand->last - cand->first) == snapshot.size() &&
                 reinterpret_cast<uintptr_t>(cand->first) > 0x10000 &&
                 cand->end >= cand->last) {
-                // Probe safely with IsBadReadPtr-free VirtualQuery check or compare if reasonable heap ptr
                 MEMORY_BASIC_INFORMATION mbi{};
                 uintptr_t ptr_addr = reinterpret_cast<uintptr_t>(cand->first);
                 size_t byte_len = snapshot.size() * sizeof(int32_t);
@@ -654,153 +472,35 @@ bool setup_language_support(const ModuleLayout& m) {
     return !matching_vecs.empty();
 }
 
-uint32_t find_add_font_rva(const ModuleLayout& m, uint32_t hint_near_rva) {
-    auto is_valid_text_rva = [&](uint32_t rva) -> bool {
-        return rva >= m.text.va && rva + 8 < m.text.va + m.text.vsize;
-    };
-
-    auto collect_calls_after_string = [&](const char* str) -> std::vector<uint32_t> {
-        std::vector<uint32_t> targets;
-        uint32_t srva = find_string_rva(m, str);
-        auto xrefs = find_lea_xrefs(m, srva);
-        for (uint32_t xr : xrefs) {
-            for (uint32_t r = xr; r < xr + 0x160 && r + 5 <= m.text.va + m.text.vsize; ++r) {
-                if (m.base[r] == 0xE8) {
-                    int32_t disp = 0;
-                    std::memcpy(&disp, m.base + r + 1, 4);
-                    uint32_t t = r + 5 + disp;
-                    if (is_valid_text_rva(t)) targets.push_back(t);
-                }
-            }
-        }
-        return targets;
-    };
-
-    // Strategy 1: Scan forward from font string XREFs for xmm2 float argument + call rel32 (movaps or movss)
-    for (const char* fname : {"HarmonyOS_Sans_SC_Regular.ttf", "HarmonyOS_Sans_SC_Bold.ttf", "NanumGothic-Regular.ttf"}) {
-        uint32_t harm_rva = find_string_rva(m, fname);
-        auto harm_xrefs = find_lea_xrefs(m, harm_rva);
-        for (uint32_t xr : harm_xrefs) {
-            for (uint32_t r = xr; r < xr + 0x160 && r + 12 < m.text.va + m.text.vsize; ++r) {
-                bool is_xmm2_movaps = (m.base[r] == 0x0F && m.base[r + 1] == 0x28 && (m.base[r + 2] & 0xF8) == 0xD0);
-                // F3 0F 10 modrm (movss xmm2, ...) or F3 4? 0F 10 modrm where reg field == 2 ((modrm & 0x38) == 0x10)
-                bool is_xmm2_movss = (m.base[r] == 0xF3 && m.base[r + 1] == 0x0F && m.base[r + 2] == 0x10 && ((m.base[r + 3] & 0x38) == 0x10)) ||
-                                     (m.base[r] == 0xF3 && (m.base[r + 1] & 0xF0) == 0x40 && m.base[r + 2] == 0x0F && m.base[r + 3] == 0x10 && ((m.base[r + 4] & 0x38) == 0x10));
-                if (is_xmm2_movaps || is_xmm2_movss) {
-                    for (uint32_t k = r + 3; k < r + 24 && k + 5 <= m.text.va + m.text.vsize; ++k) {
-                        if (m.base[k] == 0xE8) {
-                            int32_t disp = 0;
-                            std::memcpy(&disp, m.base + k + 1, 4);
-                            uint32_t t = k + 5 + disp;
-                            if (is_valid_text_rva(t) && lookup_rf(m, t) != nullptr) {
-                                return t;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Strategy 2 (Opcode-agnostic fallback): intersection of call targets after Regular + Bold + NanumGothic
-    auto reg_calls = collect_calls_after_string("HarmonyOS_Sans_SC_Regular.ttf");
-    auto bold_calls = collect_calls_after_string("HarmonyOS_Sans_SC_Bold.ttf");
-    auto nan_calls = collect_calls_after_string("NanumGothic-Regular.ttf");
-    uint32_t best = 0;
-    uint32_t best_dist = UINT32_MAX;
-    for (uint32_t t : reg_calls) {
-        const auto* rf = lookup_rf(m, t);
-        if (!rf || (rf->EndAddress - rf->BeginAddress) < 0x45) continue;
-        bool in_bold = std::find(bold_calls.begin(), bold_calls.end(), t) != bold_calls.end();
-        bool in_nan = std::find(nan_calls.begin(), nan_calls.end(), t) != nan_calls.end();
-        if (in_bold && in_nan) {
-            if (hint_near_rva) {
-                uint32_t dist = (t > hint_near_rva) ? (t - hint_near_rva) : (hint_near_rva - t);
-                if (dist < best_dist) {
-                    best_dist = dist;
-                    best = t;
-                }
-            } else {
-                best = t;
-            }
-        }
-    }
-    return best;
-}
-
 bool setup_imgui_hooks(const ModuleLayout& m) {
     bool any_hooked = false;
-
-    // 1. Find ImFont::CalcWordWrapPositionA via unique 64-bit wordwrap mask 0x8800500600000000
-    static const uint8_t kWrapMask[8] = {0x00, 0x00, 0x00, 0x00, 0x06, 0x50, 0x00, 0x88};
-    uint32_t mask_rva = 0;
-    const uint8_t* tp = m.base + m.text.va;
-    for (uint32_t i = 0; i + 8 <= m.text.vsize; ++i) {
-        if (tp[i] == 0x00 && tp[i + 4] == 0x06 && std::memcmp(tp + i, kWrapMask, 8) == 0) {
-            mask_rva = m.text.va + i;
-            break;
-        }
-    }
-    uint32_t wrap_rva = 0;
-    uint32_t calc_rva = 0;
-    uint32_t render_rva = 0;
-    if (mask_rva) {
-        const auto* wrap_fn = get_top_function(m, mask_rva);
-        if (wrap_fn) {
-            wrap_rva = wrap_fn->BeginAddress;
-            log_msg("ImFont::CalcWordWrapPositionA: 0x%x", wrap_rva);
-            auto callers = find_call_xrefs(m, wrap_rva);
-            std::vector<uint32_t> unique_fns;
-            for (uint32_t crva : callers) {
-                const auto* cfn = get_top_function(m, crva);
-                if (!cfn) continue;
-                if (std::find(unique_fns.begin(), unique_fns.end(), cfn->BeginAddress) == unique_fns.end()) {
-                    unique_fns.push_back(cfn->BeginAddress);
-                }
-            }
-            auto has_10000 = [&](uint32_t b) {
-                for (uint32_t r = b; r + 5 < b + 0x800 && r + 5 < m.text.va + m.text.vsize; ++r) {
-                    if (m.base[r] == 0x3D && m.base[r + 1] == 0x10 && m.base[r + 2] == 0x27 &&
-                        m.base[r + 3] == 0x00 && m.base[r + 4] == 0x00) {
-                        return true;
-                    }
-                }
-                return false;
-            };
-            for (uint32_t b : unique_fns) {
-                if (has_10000(b)) {
-                    if (!render_rva) render_rva = b;
-                } else {
-                    if (!calc_rva) calc_rva = b;
-                }
-            }
-            log_msg("CalcWordWrap callers=%zu unique=%zu -> CalcTextSizeA=0x%x RenderText=0x%x",
-                    callers.size(), unique_fns.size(), calc_rva, render_rva);
-        }
+    ImGuiHookTargets t = discover_imgui_hooks(m);
+    if (t.wrap_rva) {
+        log_msg("ImFont::CalcWordWrapPositionA: 0x%x", t.wrap_rva);
+        log_msg("CalcWordWrap callers=%zu unique=%zu -> CalcTextSizeA=0x%x RenderText=0x%x",
+                t.wrap_caller_count, t.wrap_unique_fn_count, t.calc_rva, t.render_rva);
     } else {
         log_msg("Warning: CalcWordWrapPositionA mask not found");
     }
 
-    // 2. Independently locate ImFontAtlas::AddFontFromFileTTF so font merging always hooks
-    uint32_t add_font_rva = find_add_font_rva(m, wrap_rva);
-    log_msg("ImFontAtlas::AddFontFromFileTTF: 0x%x", add_font_rva);
+    log_msg("ImFontAtlas::AddFontFromFileTTF: 0x%x", t.add_font_rva);
 
-    if (add_font_rva) {
-        void* pAddFont = const_cast<uint8_t*>(m.base + add_font_rva);
+    if (t.add_font_rva) {
+        void* pAddFont = const_cast<uint8_t*>(m.base + t.add_font_rva);
         if (MH_CreateHook(pAddFont, reinterpret_cast<void*>(&Hook_AddFontFromFileTTF), reinterpret_cast<void**>(&g_orig_AddFontFromFileTTF)) == MH_OK) {
             any_hooked = true;
         } else {
             log_msg("MH_CreateHook failed for AddFontFromFileTTF");
         }
     }
-    if (calc_rva) {
-        void* pCalc = const_cast<uint8_t*>(m.base + calc_rva);
+    if (t.calc_rva) {
+        void* pCalc = const_cast<uint8_t*>(m.base + t.calc_rva);
         if (MH_CreateHook(pCalc, reinterpret_cast<void*>(&Hook_CalcTextSizeA), reinterpret_cast<void**>(&g_orig_CalcTextSizeA)) != MH_OK) {
             log_msg("MH_CreateHook failed for CalcTextSizeA");
         }
     }
-    if (render_rva) {
-        void* pRender = const_cast<uint8_t*>(m.base + render_rva);
+    if (t.render_rva) {
+        void* pRender = const_cast<uint8_t*>(m.base + t.render_rva);
         if (MH_CreateHook(pRender, reinterpret_cast<void*>(&Hook_RenderText), reinterpret_cast<void**>(&g_orig_RenderText)) != MH_OK) {
             log_msg("MH_CreateHook failed for RenderText");
         }
@@ -809,76 +509,18 @@ bool setup_imgui_hooks(const ModuleLayout& m) {
 }
 
 void setup_language_code_hooks(const ModuleLayout& m) {
-    // 1. Hook GUI_App::current_language_code_safe via "th_TH" XREF
-    uint32_t th_rva = find_string_rva(m, "th_TH");
-    auto th_xrefs = find_lea_xrefs(m, th_rva);
-    if (!th_xrefs.empty()) {
-        const auto* fn = get_top_function(m, th_xrefs[0]);
-        uint32_t en_us_rva = find_string_rva(m, "en_US");
-        auto en_xrefs = find_lea_xrefs(m, en_us_rva);
-        for (uint32_t xr : en_xrefs) {
-            if (xr >= fn->BeginAddress && xr < fn->EndAddress + 0x800) {
-                for (uint32_t k = xr + 7; k < xr + 24; ++k) {
-                    if (m.base[k] == 0xE8) {
-                        int32_t disp = 0;
-                        std::memcpy(&disp, m.base + k + 1, 4);
-                        g_WxStringAssign = reinterpret_cast<WxStringAssign_t>(const_cast<uint8_t*>(m.base + k + 5 + disp));
-                        break;
-                    }
-                }
-                if (g_WxStringAssign) break;
-            }
-        }
-        if (fn && g_WxStringAssign) {
-            void* target = const_cast<uint8_t*>(m.base + fn->BeginAddress);
-            if (MH_CreateHook(target, reinterpret_cast<void*>(&Hook_CurrentLangSafe), reinterpret_cast<void**>(&g_orig_CurrentLangSafe)) == MH_OK) {
-                log_msg("Hooked GUI_App::current_language_code_safe at 0x%x", fn->BeginAddress);
-            }
+    LanguageCodeTargets t = discover_language_code_hooks(m);
+    if (t.wx_string_assign_rva && t.current_lang_safe_rva) {
+        g_WxStringAssign = reinterpret_cast<WxStringAssign_t>(const_cast<uint8_t*>(m.base + t.wx_string_assign_rva));
+        void* target = const_cast<uint8_t*>(m.base + t.current_lang_safe_rva);
+        if (MH_CreateHook(target, reinterpret_cast<void*>(&Hook_CurrentLangSafe), reinterpret_cast<void**>(&g_orig_CurrentLangSafe)) == MH_OK) {
+            log_msg("Hooked GUI_App::current_language_code_safe at 0x%x", t.current_lang_safe_rva);
         }
     }
-
-    // 2. Hook ImGuiWrapper::set_language via call inside GUI_App::load_language after "Switching wxLocales to %1%"
-    uint32_t sw_rva = find_string_rva(m, "Switching wxLocales to %1%");
-    auto sw_xrefs = find_lea_xrefs(m, sw_rva);
-    if (!sw_xrefs.empty()) {
-        const auto* load_fn = get_top_function(m, sw_xrefs[0]);
-        if (load_fn) {
-            // Find the call right before `"*"` (`_L("*")`) or right after AddCatalog
-            // Actually, in load_language, `m_imgui->set_language(...)` is called right after `AddCatalog`,
-            // which is the call taking `into_u8(...)`! Even simpler: look for `ImGuiWrapper::set_language`
-            // by checking the `ImGuiWrapper` function that contains `"ja"` or `GetGlyphRangesThai`!
-            // Let's check for `0x1EA0` (Vietnamese glyph range) in `.rdata` or `0x0E00` in `.rdata`?
-            // Even easier: read `app_config` / `Switching wxLocales to %1%` -> or look at `NotoSansThai-Regular.ttf`?
-            // Wait: in `ImGuiWrapper::set_language`, `ranges_vietnamese` has `0x1EA0` and `ranges_greek` has `0x0370`!
-            // Let's search `.rdata` for the 16-bit sequence `0x0370, 0x03FF, 0x2000, 0x206F` (unique to ranges_greek in set_language)!
-            static const uint16_t kGreekSeq[] = {0x0370, 0x03FF, 0x2000, 0x206F};
-            uint32_t greek_rva = 0;
-            for (const auto& s : m.ro_sections) {
-                if (s.vsize < sizeof(kGreekSeq)) continue;
-                for (uint32_t off = 0; off + sizeof(kGreekSeq) <= s.vsize; off += 2) {
-                    if (std::memcmp(m.base + s.va + off, kGreekSeq, sizeof(kGreekSeq)) == 0) {
-                        greek_rva = s.va + off;
-                        break;
-                    }
-                }
-                if (greek_rva) break;
-            }
-            if (greek_rva) {
-                // ranges_greek starts 12 bytes earlier (0x0020, 0x00FF, 0x0100, 0x017F, 0x0180, 0x024F)
-                for (uint32_t back = 0; back <= 16; back += 2) {
-                    auto gxrefs = find_lea_xrefs(m, greek_rva - back);
-                    if (!gxrefs.empty()) {
-                        const auto* setlang_fn = get_top_function(m, gxrefs[0]);
-                        if (setlang_fn) {
-                            void* target = const_cast<uint8_t*>(m.base + setlang_fn->BeginAddress);
-                            if (MH_CreateHook(target, reinterpret_cast<void*>(&Hook_ImGuiSetLanguage), reinterpret_cast<void**>(&g_orig_SetLanguage)) == MH_OK) {
-                                log_msg("Hooked ImGuiWrapper::set_language at 0x%x", setlang_fn->BeginAddress);
-                            }
-                        }
-                        break;
-                    }
-                }
-            }
+    if (t.imgui_set_lang_rva) {
+        void* target = const_cast<uint8_t*>(m.base + t.imgui_set_lang_rva);
+        if (MH_CreateHook(target, reinterpret_cast<void*>(&Hook_ImGuiSetLanguage), reinterpret_cast<void**>(&g_orig_SetLanguage)) == MH_OK) {
+            log_msg("Hooked ImGuiWrapper::set_language at 0x%x", t.imgui_set_lang_rva);
         }
     }
 }

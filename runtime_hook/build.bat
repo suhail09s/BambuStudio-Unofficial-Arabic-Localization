@@ -9,6 +9,7 @@ cd /d "%~dp0build"
 cl /nologo /O2 /MT /EHsc /std:c++20 /DWIN32_LEAN_AND_MEAN /DNOMINMAX /LD ^
   "%~dp0src\dbgeng_proxy.cpp" ^
   "%~dp0src\bambu_hook.cpp" ^
+  "%~dp0src\hook_discovery.cpp" ^
   "%~dp0src\arabic_shaper.cpp" ^
   "%~dp0third_party\minhook\buffer.c" ^
   "%~dp0third_party\minhook\hook.c" ^
@@ -19,3 +20,12 @@ cl /nologo /O2 /MT /EHsc /std:c++20 /DWIN32_LEAN_AND_MEAN /DNOMINMAX /LD ^
 
 if errorlevel 1 exit /b 1
 echo Built "%~dp0build\dbgeng.dll" successfully.
+
+cl /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /DWIN32_LEAN_AND_MEAN /DNOMINMAX ^
+  "%~dp0tests\test_arabic_runtime.cpp" ^
+  "%~dp0src\hook_discovery.cpp" ^
+  "%~dp0src\arabic_shaper.cpp" ^
+  /Fe:"%~dp0build\test_arabic_runtime.exe"
+
+if errorlevel 1 exit /b 1
+"%~dp0build\test_arabic_runtime.exe" || exit /b 1
