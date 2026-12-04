@@ -112,8 +112,8 @@ void test_bidi_cases() {
     // 1. Filenames with numeric extension (.3mf)
     check_bidi("تم فتح model.3mf بنجاح", "model.3mf", "3mf.model", "filename_3mf_in_arabic");
     check_bidi("ملف .3mf مدعوم", ".3mf", "3mf.", "leading_dot_3mf");
-    check_bidi("حفظ في C:\\Users\\suhai\\model_v1.2.3mf الآن",
-               "C:\\Users\\suhai\\model_v1.2.3mf", nullptr, "windows_path_3mf");
+    check_bidi("حفظ في C:\\Users\\user\\model_v1.2.3mf الآن",
+               "C:\\Users\\user\\model_v1.2.3mf", nullptr, "windows_path_3mf");
     check_bidi("المسار /home/user/print-1.3mf جاهز",
                "/home/user/print-1.3mf", nullptr, "unix_path_3mf");
 
