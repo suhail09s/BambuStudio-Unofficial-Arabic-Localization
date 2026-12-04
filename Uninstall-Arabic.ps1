@@ -13,7 +13,17 @@ if (-not (Test-Path (Join-Path $TargetDir "bambu-studio.exe"))) {
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator
 )
-if ($TargetDir.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase) -and -not $isAdmin) {
+$needsAdmin = $false
+if (-not $isAdmin) {
+    $probe = Join-Path $TargetDir (".ar_uninst_probe_" + [guid]::NewGuid().ToString("N"))
+    try {
+        [System.IO.File]::WriteAllText($probe, "")
+        Remove-Item -Force -ErrorAction SilentlyContinue $probe
+    } catch {
+        $needsAdmin = $true
+    }
+}
+if ($needsAdmin) {
     Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -BambuDir `"$TargetDir`"" -Wait
     exit $LASTEXITCODE
 }

@@ -36,13 +36,46 @@ std::string trim_ascii(const std::string& s) {
     return s.substr(a, b - a);
 }
 
-void parse_config_file(const std::string& path, AddonConfig& cfg) {
+std::wstring utf8_to_wide(const std::string& s) {
+    if (s.empty()) return {};
+    int needed = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
+    if (needed <= 0) return {};
+    std::wstring w(static_cast<size_t>(needed), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), &w[0], needed);
+    return w;
+}
+
+std::string wide_to_utf8(const std::wstring& w) {
+    if (w.empty()) return {};
+    int needed = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+    if (needed <= 0) return {};
+    std::string s(static_cast<size_t>(needed), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), &s[0], needed, nullptr, nullptr);
+    return s;
+}
+
+std::wstring get_appdata_w() {
+    DWORD len = GetEnvironmentVariableW(L"APPDATA", nullptr, 0);
+    if (len == 0) return {};
+    std::wstring buf(len, L'\0');
+    DWORD got = GetEnvironmentVariableW(L"APPDATA", &buf[0], len);
+    if (got == 0) return {};
+    buf.resize(got);
+    return buf;
+}
+
+void parse_config_file(const std::wstring& path, AddonConfig& cfg) {
     FILE* f = nullptr;
-    if (fopen_s(&f, path.c_str(), "r") != 0 || !f) return;
+    if (_wfopen_s(&f, path.c_str(), L"r") != 0 || !f) return;
     char line_buf[1024];
     while (std::fgets(line_buf, sizeof(line_buf), f)) {
         std::string line = trim_ascii(line_buf);
         if (line.empty() || line[0] == '#' || line[0] == ';' || line[0] == '[') continue;
+        // Strip UTF-8 BOM if present on first line
+        if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
+            static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF) {
+            line.erase(0, 3);
+        }
         size_t eq = line.find('=');
         if (eq == std::string::npos) continue;
         std::string k = trim_ascii(line.substr(0, eq));
@@ -60,23 +93,23 @@ void parse_config_file(const std::string& path, AddonConfig& cfg) {
     std::fclose(f);
 }
 
-void load_addon_config(const std::string& exe_dir) {
-    if (!exe_dir.empty()) {
-        parse_config_file(exe_dir + "\\bambu_arabic.ini", g_cfg);
+void load_addon_config(const std::wstring& exe_dir_w) {
+    if (!exe_dir_w.empty()) {
+        parse_config_file(exe_dir_w + L"\\bambu_arabic.ini", g_cfg);
     }
-    char appdata[MAX_PATH] = {};
-    if (GetEnvironmentVariableA("APPDATA", appdata, MAX_PATH) > 0) {
-        parse_config_file(std::string(appdata) + "\\BambuStudio\\arabic_addon.ini", g_cfg);
+    std::wstring appdata = get_appdata_w();
+    if (!appdata.empty()) {
+        parse_config_file(appdata + L"\\BambuStudio\\arabic_addon.ini", g_cfg);
     }
 }
 
 void log_msg(const char* fmt, ...) {
     if (!g_cfg.logging) return;
     if (!g_log_file) {
-        char appdata[MAX_PATH] = {};
-        if (GetEnvironmentVariableA("APPDATA", appdata, MAX_PATH) > 0) {
-            std::string path = std::string(appdata) + "\\BambuStudio\\arabic_hook.log";
-            fopen_s(&g_log_file, path.c_str(), "w");
+        std::wstring appdata = get_appdata_w();
+        if (!appdata.empty()) {
+            std::wstring path = appdata + L"\\BambuStudio\\arabic_hook.log";
+            _wfopen_s(&g_log_file, path.c_str(), L"w");
         }
     }
     if (!g_log_file) return;
@@ -272,8 +305,17 @@ bool g_arabic_active = false;
 std::string g_exe_dir;
 
 bool file_exists(const std::string& p) {
-    DWORD attr = GetFileAttributesA(p.c_str());
+    std::wstring wp = utf8_to_wide(p);
+    if (wp.empty()) return false;
+    DWORD attr = GetFileAttributesW(wp.c_str());
     return attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+std::string get_windows_fonts_utf8() {
+    wchar_t win_dir[MAX_PATH] = {};
+    UINT n = GetWindowsDirectoryW(win_dir, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH) return {};
+    return wide_to_utf8(std::wstring(win_dir) + L"\\Fonts\\");
 }
 
 std::string resolve_custom_font(const std::string& spec, const std::string& dir) {
@@ -283,10 +325,9 @@ std::string resolve_custom_font(const std::string& spec, const std::string& dir)
     if (!g_exe_dir.empty() && file_exists(g_exe_dir + "\\resources\\fonts\\" + spec)) {
         return g_exe_dir + "\\resources\\fonts\\" + spec;
     }
-    char win_dir[MAX_PATH] = {};
-    if (GetWindowsDirectoryA(win_dir, MAX_PATH) > 0) {
-        std::string wf = std::string(win_dir) + "\\Fonts\\" + spec;
-        if (file_exists(wf)) return wf;
+    std::string wf_dir = get_windows_fonts_utf8();
+    if (!wf_dir.empty() && file_exists(wf_dir + spec)) {
+        return wf_dir + spec;
     }
     return {};
 }
@@ -308,9 +349,9 @@ std::string find_arabic_font_for(const char* orig_filename) {
         if (!custom_reg.empty()) return custom_reg;
     }
 
-    char win_dir[MAX_PATH] = {};
-    if (GetWindowsDirectoryA(win_dir, MAX_PATH) > 0) {
-        std::string segoe = std::string(win_dir) + "\\Fonts\\" + (is_bold ? "segoeuib.ttf" : "segoeui.ttf");
+    std::string wf_dir = get_windows_fonts_utf8();
+    if (!wf_dir.empty()) {
+        std::string segoe = wf_dir + (is_bold ? "segoeuib.ttf" : "segoeui.ttf");
         if (file_exists(segoe)) return segoe;
     }
 
@@ -324,8 +365,8 @@ std::string find_arabic_font_for(const char* orig_filename) {
         std::string cand = g_exe_dir + "\\resources\\fonts\\" + (is_bold ? "NotoSansArabic-Bold.ttf" : "NotoSansArabic-Regular.ttf");
         if (file_exists(cand)) return cand;
     }
-    if (win_dir[0]) {
-        std::string tahoma = std::string(win_dir) + "\\Fonts\\" + (is_bold ? "tahomabd.ttf" : "tahoma.ttf");
+    if (!wf_dir.empty()) {
+        std::string tahoma = wf_dir + (is_bold ? "tahomabd.ttf" : "tahoma.ttf");
         if (file_exists(tahoma)) return tahoma;
     }
     return {};
@@ -495,35 +536,39 @@ bool setup_language_support(const ModuleLayout& m) {
         return false;
     }
 
-    const IMAGE_RUNTIME_FUNCTION_ENTRY* pref_fn = get_top_function(m, xrefs[0]);
-    if (!pref_fn) return false;
-    log_msg("PreferencesDialog::create_general_tab: 0x%x - 0x%x", pref_fn->BeginAddress, pref_fn->EndAddress);
-
-    // Find: mov rdx, [rip+disp]; mov rcx, [rip+disp]; sub rdx, rcx; sar rdx, 2
+    const IMAGE_RUNTIME_FUNCTION_ENTRY* pref_fn = nullptr;
     VecInt32* prefs_vec = nullptr;
     uint32_t sar_rva = 0;
     const uint8_t* p = m.base;
-    for (uint32_t rva = pref_fn->BeginAddress; rva + 20 < pref_fn->EndAddress; ++rva) {
-        // 48 8B 15 [disp32] 48 8B 0D [disp32] ... 48 C1 FA 02
-        if (p[rva] == 0x48 && p[rva + 1] == 0x8B && p[rva + 2] == 0x15 &&
-            p[rva + 7] == 0x48 && p[rva + 8] == 0x8B && p[rva + 9] == 0x0D) {
-            for (uint32_t k = rva + 14; k + 4 <= rva + 28 && k + 4 <= pref_fn->EndAddress; ++k) {
-                if (p[k] == 0x48 && p[k + 1] == 0xC1 && p[k + 2] == 0xFA && p[k + 3] == 0x02) {
-                    int32_t d_last = 0, d_first = 0;
-                    std::memcpy(&d_last, p + rva + 3, 4);
-                    std::memcpy(&d_first, p + rva + 10, 4);
-                    uint32_t addr_last = rva + 7 + d_last;
-                    uint32_t addr_first = rva + 14 + d_first;
-                    if (addr_last == addr_first + 8) {
-                        prefs_vec = reinterpret_cast<VecInt32*>(const_cast<uint8_t*>(p + addr_first));
-                        sar_rva = k;
-                        break;
+    for (uint32_t xr : xrefs) {
+        const IMAGE_RUNTIME_FUNCTION_ENTRY* cand_fn = get_top_function(m, xr);
+        if (!cand_fn) continue;
+        // Find: mov rdx, [rip+disp]; mov rcx, [rip+disp]; sub rdx, rcx; sar rdx, 2
+        for (uint32_t rva = cand_fn->BeginAddress; rva + 20 < cand_fn->EndAddress; ++rva) {
+            if (p[rva] == 0x48 && p[rva + 1] == 0x8B && p[rva + 2] == 0x15 &&
+                p[rva + 7] == 0x48 && p[rva + 8] == 0x8B && p[rva + 9] == 0x0D) {
+                for (uint32_t k = rva + 14; k + 4 <= rva + 28 && k + 4 <= cand_fn->EndAddress; ++k) {
+                    if (p[k] == 0x48 && p[k + 1] == 0xC1 && p[k + 2] == 0xFA && p[k + 3] == 0x02) {
+                        int32_t d_last = 0, d_first = 0;
+                        std::memcpy(&d_last, p + rva + 3, 4);
+                        std::memcpy(&d_first, p + rva + 10, 4);
+                        uint32_t addr_last = rva + 7 + d_last;
+                        uint32_t addr_first = rva + 14 + d_first;
+                        if (addr_last == addr_first + 8) {
+                            pref_fn = cand_fn;
+                            prefs_vec = reinterpret_cast<VecInt32*>(const_cast<uint8_t*>(p + addr_first));
+                            sar_rva = k;
+                            break;
+                        }
                     }
                 }
+                if (prefs_vec) break;
             }
-            if (prefs_vec) break;
         }
+        if (prefs_vec) break;
     }
+    if (!pref_fn) return false;
+    log_msg("PreferencesDialog::create_general_tab: 0x%x - 0x%x", pref_fn->BeginAddress, pref_fn->EndAddress);
 
     if (!prefs_vec || !prefs_vec->first || prefs_vec->last <= prefs_vec->first) {
         log_msg("Failed to locate Preferences s_supported_languages vector");
@@ -841,14 +886,19 @@ void setup_language_code_hooks(const ModuleLayout& m) {
 } // namespace
 
 void install_runtime_hooks(HMODULE bambu_dll) {
-    char exe_path[MAX_PATH] = {};
-    if (GetModuleFileNameA(nullptr, exe_path, MAX_PATH) > 0) {
-        char* last = std::strrchr(exe_path, '\\');
-        if (last) *last = '\0';
-        g_exe_dir = exe_path;
+    wchar_t exe_w[MAX_PATH] = {};
+    std::wstring exe_dir_w;
+    DWORD n = GetModuleFileNameW(nullptr, exe_w, MAX_PATH);
+    if (n > 0 && n < MAX_PATH) {
+        std::wstring full(exe_w, n);
+        size_t pos = full.find_last_of(L"\\/");
+        if (pos != std::wstring::npos) {
+            exe_dir_w = full.substr(0, pos);
+            g_exe_dir = wide_to_utf8(exe_dir_w);
+        }
     }
 
-    load_addon_config(g_exe_dir);
+    load_addon_config(exe_dir_w);
     if (!g_cfg.enabled) {
         return;
     }

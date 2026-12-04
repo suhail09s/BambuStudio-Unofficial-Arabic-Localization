@@ -68,6 +68,13 @@ function Find-BambuDir {
     if ($Hint -and (Test-Path (Join-Path $Hint "bambu-studio.exe"))) {
         return (Resolve-Path $Hint).Path
     }
+    try {
+        $proc = Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($proc -and $proc.Path) {
+            $pd = Split-Path -Parent $proc.Path
+            if (Test-Path (Join-Path $pd "bambu-studio.exe")) { return $pd }
+        }
+    } catch {}
     $candidates = @(
         "C:\Program Files\Bambu Studio",
         "C:\Program Files (x86)\Bambu Studio",
@@ -89,7 +96,52 @@ function Find-BambuDir {
             return $hit.InstallLocation
         }
     }
+    foreach ($ap in @(
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\bambu-studio.exe",
+        "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\bambu-studio.exe"
+    )) {
+        try {
+            $val = (Get-ItemProperty $ap -ErrorAction SilentlyContinue).'(default)'
+            if ($val) {
+                $ad = Split-Path -Parent ($val.Trim('"'))
+                if (Test-Path (Join-Path $ad "bambu-studio.exe")) { return $ad }
+            }
+        } catch {}
+    }
+    try {
+        $wsh = New-Object -ComObject WScript.Shell
+        foreach ($scRoot in @(
+            [Environment]::GetFolderPath("Desktop"),
+            [Environment]::GetFolderPath("CommonDesktopDirectory"),
+            (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"),
+            (Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs")
+        )) {
+            if (-not $scRoot -or -not (Test-Path $scRoot)) { continue }
+            $lnk = Get-ChildItem -Path $scRoot -Filter "*Bambu*.lnk" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($lnk) {
+                $tp = $wsh.CreateShortcut($lnk.FullName).TargetPath
+                if ($tp -and (Test-Path $tp)) {
+                    $sd = Split-Path -Parent $tp
+                    if (Test-Path (Join-Path $sd "bambu-studio.exe")) { return $sd }
+                }
+            }
+        }
+    } catch {}
     return ""
+}
+
+function Test-DirNeedsAdmin {
+    param([string]$Dir)
+    if (-not $Dir -or -not (Test-Path $Dir)) { return $false }
+    if (Test-IsAdmin) { return $false }
+    $probe = Join-Path $Dir (".ar_write_probe_" + [guid]::NewGuid().ToString("N"))
+    try {
+        [System.IO.File]::WriteAllText($probe, "")
+        Remove-Item -Force -ErrorAction SilentlyContinue $probe
+        return $false
+    } catch {
+        return $true
+    }
 }
 
 function Test-IsAdmin {
@@ -586,6 +638,9 @@ function Invoke-InstallCore {
         Unblock-PathSafe $dllSrc
         Copy-Item -Force $dllSrc $dstDll
         Unblock-PathSafe $dstDll
+        if (-not (Test-Path $dstDll)) {
+            throw "dbgeng.dll was removed immediately after copying (likely by Antivirus / Windows Defender). Please enable Safe Mode (No DLL) or add an exclusion for '$TargetDir'."
+        }
     }
 
     # 2. Arabic .mo catalog (compiled with user keyword preferences)
@@ -815,7 +870,7 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
         exit 1
     }
 
-    $needsAdmin = $detectedDir.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase)
+    $needsAdmin = Test-DirNeedsAdmin $detectedDir
     if ($needsAdmin -and -not (Test-IsAdmin)) {
         # Persist user-level preferences in invoking user's %APPDATA% before UAC elevation
         if ($Uninstall) {
@@ -865,6 +920,14 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
+
+if (-not (Resolve-PayloadPath @("translations\BambuStudio.mo", "BambuStudio.mo"))) {
+    [System.Windows.Forms.MessageBox]::Show(
+        "يرجى فك ضغط جميع ملفات الحزمة (Extract All) إلى مجلد عادي قبل تشغيل المثبّت.`r`n`r`nPlease extract all files from the ZIP archive before running Install-Arabic.",
+        "BambuStudio-Arabic", "OK", "Warning"
+    ) | Out-Null
+    exit 1
+}
 
 $curIni = Read-AddonIni
 $glossaryData = Read-GlossaryData
@@ -1569,10 +1632,19 @@ $btnInstall.Add_Click({
         return
     }
     if (Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue) {
-        $err = if ($uiLang -eq "ar") { "أغلق Bambu Studio أولاً ثم أعد المحاولة." } else { "Please close Bambu Studio first." }
-        [System.Windows.Forms.MessageBox]::Show($err, "BambuStudio-Arabic", "OK", "Warning") | Out-Null
+        $qRun = if ($uiLang -eq "ar") {
+            "برنامج Bambu Studio قيد التشغيل حالياً.`nهل تريد إغلاقه الآن وإكمال التثبيت تلقائياً؟"
+        } else {
+            "Bambu Studio is currently running.`nClose it now and continue installing?"
+        }
+        $closeAns = [System.Windows.Forms.MessageBox]::Show($qRun, "BambuStudio-Arabic", "YesNo", "Question")
+        if ($closeAns -ne "Yes") {
+            Refresh-Status
+            return
+        }
+        Get-Process -Name "bambu-studio" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 700
         Refresh-Status
-        return
     }
 
     if ((Get-SmartAppControlState) -eq 1 -and -not $chkSafeNoDll.Checked) {
@@ -1601,7 +1673,7 @@ $btnInstall.Add_Click({
         $confLang = if ($chkSafeNoDll.Checked) { "tr_TR" } else { "ar" }
         if ($chkSetAr.Checked) { Set-BambuLanguageConf -UseArabic $true -LangCode $confLang }
 
-        $needsAdmin = $d.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase)
+        $needsAdmin = Test-DirNeedsAdmin $d
         if ($needsAdmin -and -not (Test-IsAdmin)) {
             $fwd = @(
                 "-BambuDir", "`"$d`"", "-Silent",
@@ -1643,7 +1715,7 @@ $btnUninstall.Add_Click({
         return
     }
     try {
-        $needsAdmin = $d.StartsWith($env:ProgramFiles, [System.StringComparison]::OrdinalIgnoreCase)
+        $needsAdmin = Test-DirNeedsAdmin $d
         if ($needsAdmin -and -not (Test-IsAdmin)) {
             $rc = Run-ElevatedAction -ExtraArgs @("-BambuDir", "`"$d`"", "-Silent", "-Uninstall")
             if ($rc -ne 0) { throw "Uninstaller exited with code $rc" }
