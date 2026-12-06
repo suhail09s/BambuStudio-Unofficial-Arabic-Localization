@@ -26,7 +26,7 @@ function Get-AddonDiagnostics {
     param([string]$TargetDir)
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add('BambuStudio-Arabic local diagnostics (schema 1)')
-    $lines.Add('Add-on: 1.3.4-local / uncommitted testing build')
+    $lines.Add('Add-on: 1.4.0')
     $lines.Add('No account details, document text, custom terms, logs, or absolute paths are included.')
     $lines.Add('Latest recorded tested version: ' + (Get-CompatibilityInfo).latest_tested_version)
     if (-not $TargetDir -or -not (Test-Path -LiteralPath (Join-Path $TargetDir 'bambu-studio.exe'))) {
@@ -35,7 +35,7 @@ function Get-AddonDiagnostics {
     $versionInfo = Get-BambuVersionSummary $TargetDir
     $lines.Add('Installed Bambu Studio: ' + $versionInfo.installed)
     $lines.Add('Version compatibility: ' + $versionInfo.state)
-    $lines.Add('This local revision still requires manual acceptance testing.')
+    $lines.Add('Compatibility scope: ' + (Get-CompatibilityInfo).scope)
     $dll = Join-Path $TargetDir 'BambuStudio.dll'
     $lines.Add('BambuStudio.dll SHA256: ' + $(if (Test-Path -LiteralPath $dll) { Get-FileSha256 $dll } else { 'missing' }))
     $hook = Join-Path $TargetDir 'dbgeng.dll'

@@ -213,6 +213,6 @@ python tools\package_release.py
 - الإصدارات المسجلة / Recorded tested builds: `02.09.01.70`, `02.09.02.62`, `02.09.02.63`.
 - يكشف المثبّت إصدار البرنامج من مجلد التثبيت المحدد ويقارنه بهذه القائمة؛ إصدار أحدث أو غير مسجل لا يُعد مختبرًا تلقائيًا.
 - The installer displays the installed version beside the latest tested version. Newer or unlisted builds are marked **untested**, not automatically supported.
-- هذه التغييرات المحلية تحتاج اختبار قبولك قبل النشر. / This local revision awaits your manual acceptance tests before publishing.
+- حالة التحقق / Verification status (`2026-12-06`): تم اعتماد التوافق لإصدار `02.09.02.63` على `Windows x64` — Verified release compatibility for Bambu Studio 02.09.02.63 on Windows x64.
 - مصدر المعلومات / Source of truth: [`compatibility.json`](compatibility.json). Detecting an installed version never updates the tested list.
 <!-- END_COMPATIBILITY -->

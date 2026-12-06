@@ -15,7 +15,7 @@ def main():
 - الإصدارات المسجلة / Recorded tested builds: {versions}.
 - يكشف المثبّت إصدار البرنامج من مجلد التثبيت المحدد ويقارنه بهذه القائمة؛ إصدار أحدث أو غير مسجل لا يُعد مختبرًا تلقائيًا.
 - The installer displays the installed version beside the latest tested version. Newer or unlisted builds are marked **untested**, not automatically supported.
-- هذه التغييرات المحلية تحتاج اختبار قبولك قبل النشر. / This local revision awaits your manual acceptance tests before publishing.
+- حالة التحقق / Verification status (`{info['recorded_on']}`): تم اعتماد التوافق لإصدار `{latest}` على `{info['platform']}` — {info['scope']}
 - مصدر المعلومات / Source of truth: [`compatibility.json`](compatibility.json). Detecting an installed version never updates the tested list.
 {END}'''
     path=ROOT/'README.md';original=path.read_text(encoding='utf-8')
