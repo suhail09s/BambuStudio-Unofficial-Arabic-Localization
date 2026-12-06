@@ -35,19 +35,6 @@ Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio**
 
 ---
 
-<!-- BEGIN_COMPATIBILITY -->
-## توافق إصدارات Bambu Studio / Bambu Studio compatibility
-
-- **آخر إصدار Bambu Studio مختبر / Latest recorded tested version: `02.09.02.63` — Windows x64**.
-- الإصدارات المسجلة / Recorded tested builds: `02.09.01.70`, `02.09.02.62`, `02.09.02.63`.
-- يكشف المثبّت إصدار البرنامج من مجلد التثبيت المحدد ويقارنه بهذه القائمة؛ إصدار أحدث أو غير مسجل لا يُعد مختبرًا تلقائيًا.
-- The installer displays the installed version beside the latest tested version. Newer or unlisted builds are marked **untested**, not automatically supported.
-- هذه التغييرات المحلية تحتاج اختبار قبولك قبل النشر. / This local revision awaits your manual acceptance tests before publishing.
-- مصدر المعلومات / Source of truth: [`compatibility.json`](compatibility.json). Detecting an installed version never updates the tested list.
-<!-- END_COMPATIBILITY -->
-
----
-
 ## المميزات الرئيسية
 
 - **دعم كتابة وتجسيم النصوص العربية داخل برنامج بامبو لاب (3D Text Tool)**:
@@ -108,21 +95,13 @@ Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio**
 ---
 
 ### الطريقة الأولى: المثبّت الرسومي بنقرة واحدة (مُوصى به)
-1. استخرج ملف **`BambuStudio-Arabic-Windows.zip`** بالكامل داخل مجلد مستقل.
-2. شغّل **`Install-Arabic.vbs`** بالنقر المزدوج لفتح المثبّت دون نافذة PowerShell، أو استخدم `Install-Arabic.bat`.
-   - تظهر حالة العملية وشريط التقدم داخل المثبّت، بما في ذلك أثناء تشغيل المثبّت بصلاحيات المسؤول، مع ظهور نافذة موافقة ويندوز (UAC) عند الحاجة.
-   - للتثبيت الصامت أو الأتمتة عبر سطر الأوامر: استخدم `Install-Arabic.bat -Silent ...` أو `powershell -File Install-Arabic.ps1 -Silent ...` (أو الخيار `-UpdateIfChanged` بعد ترقية Bambu Studio لإعادة تطبيق تفضيلاتك المحفوظة تلقائيًا عند تغيّر `BambuStudio.dll`). وإذا كان مشغّل Windows Script Host معطلًا لديك، نفّذ: `powershell -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File .\Install-Arabic.ps1`.
-   - *(إن ظهرت نافذة Windows SmartScreen: اضغط **More info / مزيد من المعلومات** ← **Run anyway / تشغيل على أي حال**).*
-3. من تبويب **التثبيت والخطوط**:
-   - تأكد من مسار تثبيت **Bambu Studio** (يُكتشف تلقائيًا في `C:\Program Files\Bambu Studio`).
-   - اختر الخط العربي وحجمه (`75%`–`160%`، والافتراضي `Segoe UI 110%`) مع المعاينة الفورية للخط.
-   - فعّل أو عطّل خيار **تفعيل ربط الحروف العربية واتجاه النص في واجهة العرض ثلاثي الأبعاد** واتجاه **RTL** في الصفحة الرئيسية وصفحة الجهاز.
-   - إذا كان جهازك يفعّل **Smart App Control** وظهرت سابقًا رسالة خطأ `0xc0e90002`، فعّل خيار **«الوضع الآمن بدون مكتبة `dbgeng.dll`»**.
-4. من تبويب **مصطلحات الطباعة (48)** *(اختياري)*:
-   - ابحث عن أي مصطلح وعدّله بين الافتراضي أو **النطق العربي الصوتي** أو مرادف عربي أو الإنجليزية أو نص مخصص (`مفرد / جمع`)، أو استخدم أزرار التبديل الجماعي.
-5. من تبويب **محضّر النص ثلاثي الأبعاد** *(اختياري)*:
-   - اكتب النص العربي للحصول على نسخة مشكّلة ومتصلة الحروف وجاهزة للنسخ مباشرةً إلى أداة `3D Text` (مفيد خصوصًا عند استخدام الوضع الآمن بدون DLL).
-6. اضغط **تثبيت / تحديث التعريب** ووافق على نافذة صلاحيات المسؤول (UAC)، ثم شغّل **Bambu Studio**.
+1. استخرج ملف **`BambuStudio-Arabic-Windows.zip`** بالكامل إلى مجلد عادي.
+2. انقر نقرًا مزدوجًا على **`Install-Arabic.vbs`** لتشغيل المثبّت مباشرةً دون نافذة أوامر *(أو استخدم `Install-Arabic.bat`)*.
+   - *(إن ظهرت نافذة حماية Windows SmartScreen: اضغط **مزيد من المعلومات ← تشغيل على أي حال**).*
+3. تأكد من مجلد **Bambu Studio** المكتشف تلقائيًا (`C:\Program Files\Bambu Studio`)، واختر الخط والحجم المناسبين (`Segoe UI 110%` افتراضيًا).
+   - *(إذا كان جهازك يفعّل Smart App Control وظهرت سابقًا رسالة خطأ `0xc0e90002`، فعّل خيار **«الوضع الآمن بدون مكتبة `dbgeng.dll`»**).*
+4. *(اختياري)* من تبويب **مصطلحات الطباعة (48)** يمكنك تغيير أي مصطلح بين العربي الافتراضي أو النطق الصوتي أو الإنجليزية أو نص مخصص.
+5. اضغط **تثبيت / تحديث التعريب** ووافق على نافذة الصلاحيات (UAC)، ثم شغّل **Bambu Studio**.
 
 ---
 
@@ -158,6 +137,26 @@ Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio**
 - **الإزالة الكاملة واسترجاع اللغة الأصلية:** اضغط **إلغاء التثبيت** داخل المثبّت أو شغّل **`Uninstall-Arabic.ps1`** (سيزيل فقط الملفات المملوكة للإضافة ويستعيد النسخ الاحتياطية وإعداد اللغة السابق).
 - **خطأ `'exist' is not recognized` عند تشغيل `Install-Arabic.bat`:** يعني أن الملف شُغّل مباشرةً من داخل عارض الـ ZIP دون استخراج؛ فك الضغط عن جميع الملفات إلى مجلد عادي أولًا ثم أعد التشغيل.
 - **خطأ `dbgeng.dll ... Error status 0xc0e90002`:** حماية **Smart App Control** في ويندوز 11 تمنع مكتبة غير موقّعة تجاريًا؛ شغّل **`Install-Arabic.vbs`** (أو `Install-Arabic.bat`) وفعّل **«الوضع الآمن بدون مكتبة `dbgeng.dll`»** دون تعطيل أمان النظام.
+
+---
+
+### التثبيت الصامت والأتمتة عبر سطر الأوامر
+
+للمستخدمين المتقدمين أو للأتمتة بعد تحديث البرنامج:
+- **تثبيت صامت:** `Install-Arabic.bat -Silent ...` أو `powershell -File Install-Arabic.ps1 -Silent ...`
+- **مزامنة تلقائية بعد تحديث Bambu Studio:** أضف الخيار `-UpdateIfChanged` لإعادة تطبيق تفضيلاتك المحفوظة تلقائيًا عند تغيّر `BambuStudio.dll` فقط.
+- **في حال تعذّر تشغيل `.vbs` (Windows Script Host معطّل):** شغّل المثبّت الرسومي مباشرةً عبر PowerShell:
+  ```powershell
+  powershell -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File .\Install-Arabic.ps1
+  ```
+
+---
+
+## أداة محضّر النص ثلاثي الأبعاد (ميزة مستقلة)
+
+تبويب مستقل داخل المثبّت (لا يتطلب إعادة التثبيت) يساعدك على تجهيز النصوص العربية قبل لصقها في أداة النص ثلاثي الأبعاد (`3D Text`) أو أي برنامج آخر لا يدعم ربط الحروف العربية:
+- اكتب النص العربي ليُحوَّل تلقائيًا إلى نص متصل الحروف ومضبوط الاتجاه (مع خيار عكس الاتجاه البصري والاحتفاظ بالتشكيل أو إزالته).
+- انسخ الناتج بضغطة زر والصقه مباشرةً داخل **برنامج بامبو لاب** *(مفيد خصوصًا عند استخدام الوضع الآمن بدون `dbgeng.dll`)*.
 
 ---
 
@@ -204,3 +203,16 @@ Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio**
 python tools\update_for_new_version.py
 python tools\package_release.py
 ```
+
+---
+
+<!-- BEGIN_COMPATIBILITY -->
+## توافق إصدارات Bambu Studio / Bambu Studio compatibility
+
+- **آخر إصدار Bambu Studio مختبر / Latest recorded tested version: `02.09.02.63` — Windows x64**.
+- الإصدارات المسجلة / Recorded tested builds: `02.09.01.70`, `02.09.02.62`, `02.09.02.63`.
+- يكشف المثبّت إصدار البرنامج من مجلد التثبيت المحدد ويقارنه بهذه القائمة؛ إصدار أحدث أو غير مسجل لا يُعد مختبرًا تلقائيًا.
+- The installer displays the installed version beside the latest tested version. Newer or unlisted builds are marked **untested**, not automatically supported.
+- هذه التغييرات المحلية تحتاج اختبار قبولك قبل النشر. / This local revision awaits your manual acceptance tests before publishing.
+- مصدر المعلومات / Source of truth: [`compatibility.json`](compatibility.json). Detecting an installed version never updates the tested list.
+<!-- END_COMPATIBILITY -->
