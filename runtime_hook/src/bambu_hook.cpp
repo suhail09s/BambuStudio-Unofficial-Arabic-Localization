@@ -1,6 +1,8 @@
 #include "bambu_hook.hpp"
 #include "arabic_shaper.hpp"
 #include "hook_discovery.hpp"
+#include "hook_group.hpp"
+#include "native_fonts.hpp"
 #include "../third_party/minhook/MinHook.h"
 
 #include <algorithm>
@@ -12,6 +14,7 @@
 #include <cstring>
 #include <deque>
 #include <mutex>
+#include <share.h>
 #include <string>
 #include <vector>
 
@@ -24,12 +27,72 @@ struct AddonConfig {
     bool logging = false;
     bool bidi_shaping = true;
     float font_scale = 1.10f;
+    bool native_fonts = true;
+    float native_min_points = 12.0f;
     std::string font_regular; // filename in resources/fonts or Windows/Fonts, or full path
     std::string font_bold;
 };
 
 AddonConfig g_cfg;
 FILE* g_log_file = nullptr;
+std::mutex g_log_mutex;
+
+struct RuntimeCapabilities {
+    bool language = false;
+    bool ui = false;
+    bool native_fonts = false;
+    bool text_tool = false;
+    bool hooks_enabled = false;
+    bool rollback_failed = false;
+};
+RuntimeCapabilities g_capabilities;
+std::mutex g_status_mutex;
+
+// Minimal capability report, independent of optional text/path diagnostic logging.
+// No document text, account data, custom terminology, or filesystem paths are saved.
+void write_runtime_status(HMODULE bambu) {
+    std::lock_guard<std::mutex> status_lock(g_status_mutex);
+    wchar_t appdata[32768] = {};
+    DWORD n = GetEnvironmentVariableW(L"APPDATA", appdata, 32768);
+    if (!n || n >= 32768) return;
+    std::wstring dir = std::wstring(appdata) + L"\\BambuStudio";
+    CreateDirectoryW(dir.c_str(), nullptr);
+    std::wstring dest = dir + L"\\arabic_runtime_status.ini";
+    std::wstring temp = dest + L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
+    DWORD timestamp = 0, image_size = 0;
+    if (bambu) {
+        const auto* base = reinterpret_cast<const uint8_t*>(bambu);
+        const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+        const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
+        timestamp = nt->FileHeader.TimeDateStamp;
+        image_size = nt->OptionalHeader.SizeOfImage;
+    }
+    FILETIME time{};
+    GetSystemTimeAsFileTime(&time);
+    ULARGE_INTEGER ticks{}; ticks.LowPart = time.dwLowDateTime; ticks.HighPart = time.dwHighDateTime;
+    FILE* file = nullptr;
+    if (_wfopen_s(&file, temp.c_str(), L"wb") != 0 || !file) return;
+    std::fprintf(file,
+        "schema_version=1\naddon_version=1.3.4-local\nprocess_id=%lu\ntime_utc_filetime=%llu\n"
+        "module_timestamp=%lu\nmodule_size=%lu\nenabled=%d\nhooks_enabled=%d\n"
+        "language_support=%d\nui_shaping=%d\ntext_tool=%d\nnative_fonts=%d\nnative_font_replacements=%llu\nnative_dialog_reflows=%llu\n",
+        GetCurrentProcessId(), static_cast<unsigned long long>(ticks.QuadPart), timestamp, image_size,
+        g_cfg.enabled ? 1 : 0, g_capabilities.hooks_enabled ? 1 : 0,
+        g_capabilities.language ? 1 : 0, g_capabilities.ui ? 1 : 0, g_capabilities.text_tool ? 1 : 0,
+        g_capabilities.native_fonts && native_fonts_requested() ? 1 : 0,
+        static_cast<unsigned long long>(native_font_replacements()), static_cast<unsigned long long>(native_dialog_reflows()));
+    std::fclose(file);
+    if (!MoveFileExW(temp.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) DeleteFileW(temp.c_str());
+}
+
+bool install_hook_group(const HookRequest* requests, size_t count) {
+    auto result = create_hook_group(requests, count,
+        [](const HookRequest& request) {
+            return MH_CreateHook(request.target, request.detour, request.original) == MH_OK;
+        }, [](void* target) { return MH_RemoveHook(target) == MH_OK; });
+    if (result == HookGroupResult::rollback_failed) g_capabilities.rollback_failed = true;
+    return result == HookGroupResult::installed;
+}
 
 std::string trim_ascii(const std::string& s) {
     size_t a = 0;
@@ -90,6 +153,11 @@ void parse_config_file(const std::wstring& path, AddonConfig& cfg) {
             float sc = static_cast<float>(std::atof(v.c_str()));
             if (sc >= 0.65f && sc <= 1.80f) cfg.font_scale = sc;
         }
+        else if (k == "native_fonts") cfg.native_fonts = (v != "0" && v != "false");
+        else if (k == "native_min_points") {
+            float value = static_cast<float>(std::atof(v.c_str()));
+            if (value >= 9.0f && value <= 18.0f) cfg.native_min_points = value;
+        }
         else if (k == "font_regular") cfg.font_regular = v;
         else if (k == "font_bold") cfg.font_bold = v;
     }
@@ -108,11 +176,12 @@ void load_addon_config(const std::wstring& exe_dir_w) {
 
 void log_msg(const char* fmt, ...) {
     if (!g_cfg.logging) return;
+    std::lock_guard<std::mutex> log_lock(g_log_mutex);
     if (!g_log_file) {
         std::wstring appdata = get_appdata_w();
         if (!appdata.empty()) {
             std::wstring path = appdata + L"\\BambuStudio\\arabic_hook.log";
-            _wfopen_s(&g_log_file, path.c_str(), L"w");
+            g_log_file = _wfsopen(path.c_str(), L"w", _SH_DENYNO);
         }
     }
     if (!g_log_file) return;
@@ -177,7 +246,7 @@ Text2VShapes_t g_orig_Text2VShapes = nullptr;
 CreateAllCharMesh_t g_orig_CreateAllCharMesh = nullptr;
 TextDataGetCfg_t g_orig_TextDataGetCfg = nullptr;
 StdStringAssign_t g_StdStringAssign = nullptr;
-uint32_t g_text_cfg_text_offset = 0x120;
+uint32_t g_text_cfg_text_offset = 0;
 thread_local bool t_in_create_all_char_mesh = false;
 std::mutex g_ranges_mutex;
 std::deque<std::vector<uint16_t>> g_persistent_ranges;
@@ -353,9 +422,9 @@ const uint16_t* extend_ranges_for_arabic(const uint16_t* orig) {
     ext.insert(ext.end(), std::begin(kExtra), std::end(kExtra));
     ext.push_back(0);
     std::lock_guard<std::mutex> lk(g_ranges_mutex);
-    if (g_persistent_ranges.size() > 64) {
-        g_persistent_ranges.pop_front();
-    }
+    // ImGui retains these pointers until atlas build/rebuild. Cache identical
+    // ranges, and never evict a vector while an atlas may still reference it.
+    for (const auto& cached : g_persistent_ranges) if (cached == ext) return cached.data();
     g_persistent_ranges.push_back(std::move(ext));
     return g_persistent_ranges.back().data();
 }
@@ -540,9 +609,11 @@ std::string read_msvc_std_string(const void* s_ptr) {
 
 void __fastcall Hook_ImGuiSetLanguage(void* imgui_wrapper, const void* std_string_ptr) {
     std::string language = read_msvc_std_string(std_string_ptr);
-    g_arabic_active = (language == "ar" || language.rfind("ar_", 0) == 0);
+    g_arabic_active = native_arabic_language(language);
     log_msg("ImGuiWrapper::set_language('%s') -> g_arabic_active=%d", language.c_str(), g_arabic_active ? 1 : 0);
+    set_native_arabic_language(g_arabic_active);
     g_orig_SetLanguage(imgui_wrapper, std_string_ptr);
+    write_runtime_status(GetModuleHandleW(L"BambuStudio.dll"));
 }
 
 struct VecInt32 {
@@ -655,52 +726,30 @@ bool setup_imgui_hooks(const ModuleLayout& m) {
 
     log_msg("ImFontAtlas::AddFontFromFileTTF: 0x%x", t.add_font_rva);
 
-    if (t.add_font_rva) {
-        void* pAddFont = const_cast<uint8_t*>(m.base + t.add_font_rva);
-        if (MH_CreateHook(pAddFont, reinterpret_cast<void*>(&Hook_AddFontFromFileTTF), reinterpret_cast<void**>(&g_orig_AddFontFromFileTTF)) == MH_OK) {
-            any_hooked = true;
-        } else {
-            log_msg("MH_CreateHook failed for AddFontFromFileTTF");
-        }
-    }
-    if (t.calc_rva) {
-        void* pCalc = const_cast<uint8_t*>(m.base + t.calc_rva);
-        if (MH_CreateHook(pCalc, reinterpret_cast<void*>(&Hook_CalcTextSizeA), reinterpret_cast<void**>(&g_orig_CalcTextSizeA)) != MH_OK) {
-            log_msg("MH_CreateHook failed for CalcTextSizeA");
-        }
-    }
-    if (t.render_rva) {
-        void* pRender = const_cast<uint8_t*>(m.base + t.render_rva);
-        if (MH_CreateHook(pRender, reinterpret_cast<void*>(&Hook_RenderText), reinterpret_cast<void**>(&g_orig_RenderText)) != MH_OK) {
-            log_msg("MH_CreateHook failed for RenderText");
-        }
-    }
+    auto address = [&](uint32_t rva) -> void* { return rva ? const_cast<uint8_t*>(m.base + rva) : nullptr; };
+    const HookRequest ui[] = {
+        {address(t.add_font_rva), reinterpret_cast<void*>(&Hook_AddFontFromFileTTF), reinterpret_cast<void**>(&g_orig_AddFontFromFileTTF)},
+        {address(t.calc_rva), reinterpret_cast<void*>(&Hook_CalcTextSizeA), reinterpret_cast<void**>(&g_orig_CalcTextSizeA)},
+        {address(t.render_rva), reinterpret_cast<void*>(&Hook_RenderText), reinterpret_cast<void**>(&g_orig_RenderText)},
+    };
+    g_capabilities.ui = install_hook_group(ui, std::size(ui));
+    any_hooked = g_capabilities.ui;
 
     TextToolTargets tt = discover_text_tool_hooks(m, t.add_font_rva);
-    log_msg("3D Text Tool targets: add_mem=0x%x create_shape=0x%x text2vshapes=0x%x all_char_mesh=0x%x get_cfg=0x%x str_assign=0x%x txt_off=0x%x",
-            tt.add_font_mem_rva, tt.text_create_shape_rva, tt.text2vshapes_rva,
-            tt.create_all_char_mesh_rva, tt.text_get_cfg_rva, tt.std_string_assign_rva, tt.text_cfg_text_offset);
-
-    if (tt.add_font_mem_rva) {
-        void* pMem = const_cast<uint8_t*>(m.base + tt.add_font_mem_rva);
-        if (MH_CreateHook(pMem, reinterpret_cast<void*>(&Hook_AddFontFromMemoryTTF), reinterpret_cast<void**>(&g_orig_AddFontFromMemoryTTF)) != MH_OK) {
-            log_msg("MH_CreateHook failed for AddFontFromMemoryTTF");
+    if (g_capabilities.ui && tt.ready()) {
+        const HookRequest text[] = {
+            {address(tt.add_font_mem_rva), reinterpret_cast<void*>(&Hook_AddFontFromMemoryTTF), reinterpret_cast<void**>(&g_orig_AddFontFromMemoryTTF)},
+            {address(tt.text2vshapes_rva), reinterpret_cast<void*>(&Hook_Text2VShapes), reinterpret_cast<void**>(&g_orig_Text2VShapes)},
+            {address(tt.create_all_char_mesh_rva), reinterpret_cast<void*>(&Hook_CreateAllCharMesh), reinterpret_cast<void**>(&g_orig_CreateAllCharMesh)},
+            {address(tt.text_get_cfg_rva), reinterpret_cast<void*>(&Hook_TextDataGetCfg), reinterpret_cast<void**>(&g_orig_TextDataGetCfg)},
+        };
+        g_capabilities.text_tool = install_hook_group(text, std::size(text));
+        if (g_capabilities.text_tool) {
+            g_text_cfg_text_offset = tt.text_cfg_text_offset;
+            g_StdStringAssign = reinterpret_cast<StdStringAssign_t>(address(tt.std_string_assign_rva));
         }
     }
-    if (tt.text2vshapes_rva) {
-        void* pT2S = const_cast<uint8_t*>(m.base + tt.text2vshapes_rva);
-        if (MH_CreateHook(pT2S, reinterpret_cast<void*>(&Hook_Text2VShapes), reinterpret_cast<void**>(&g_orig_Text2VShapes)) != MH_OK) {
-            log_msg("MH_CreateHook failed for Emboss::text2vshapes");
-        }
-    }
-    if (tt.create_all_char_mesh_rva && tt.text_get_cfg_rva && tt.std_string_assign_rva) {
-        g_text_cfg_text_offset = tt.text_cfg_text_offset;
-        g_StdStringAssign = reinterpret_cast<StdStringAssign_t>(const_cast<uint8_t*>(m.base + tt.std_string_assign_rva));
-        void* pMesh = const_cast<uint8_t*>(m.base + tt.create_all_char_mesh_rva);
-        void* pCfg = const_cast<uint8_t*>(m.base + tt.text_get_cfg_rva);
-        MH_CreateHook(pMesh, reinterpret_cast<void*>(&Hook_CreateAllCharMesh), reinterpret_cast<void**>(&g_orig_CreateAllCharMesh));
-        MH_CreateHook(pCfg, reinterpret_cast<void*>(&Hook_TextDataGetCfg), reinterpret_cast<void**>(&g_orig_TextDataGetCfg));
-    }
+    log_msg("Capability setup: ui=%d text_tool=%d verified_text_offset=0x%x", g_capabilities.ui, g_capabilities.text_tool, tt.text_cfg_text_offset);
     return any_hooked;
 }
 
@@ -737,9 +786,7 @@ void install_runtime_hooks(HMODULE bambu_dll) {
     }
 
     load_addon_config(exe_dir_w);
-    if (!g_cfg.enabled) {
-        return;
-    }
+    if (!g_cfg.enabled) { write_runtime_status(bambu_dll); return; }
 
     log_msg("BambuStudio-Arabic runtime hook initializing (base=%p, scale=%.2f, bidi=%d)...",
             bambu_dll, g_cfg.font_scale, g_cfg.bidi_shaping ? 1 : 0);
@@ -747,22 +794,51 @@ void install_runtime_hooks(HMODULE bambu_dll) {
     ModuleLayout m;
     if (!parse_module(bambu_dll, m)) {
         log_msg("Failed to parse BambuStudio.dll PE headers");
+        write_runtime_status(nullptr);
         return;
     }
 
     if (MH_Initialize() != MH_OK) {
         log_msg("MH_Initialize failed");
+        write_runtime_status(bambu_dll);
         return;
+    }
+
+    // Read the persisted language before wx creates its cached Label fonts.
+    // ImGui language notifications subsequently keep this opt-in synchronized.
+    g_arabic_active = native_startup_language(get_appdata_w() + L"\\BambuStudio\\BambuStudio.conf");
+    set_native_arabic_language(g_arabic_active);
+    if (g_cfg.native_fonts) {
+        NativeFontOptions options;
+        options.scale = g_cfg.font_scale;
+        options.minimum_points = g_cfg.native_min_points;
+        options.status_changed = [] { write_runtime_status(GetModuleHandleW(L"BambuStudio.dll")); };
+        options.regular_file = utf8_to_wide(find_arabic_font_for("HarmonyOS_Sans_SC_Regular.ttf"));
+        options.bold_file = utf8_to_wide(find_arabic_font_for("HarmonyOS_Sans_SC_Bold.ttf"));
+        HookRequest requests[3]{};
+        if (prepare_native_font_hooks(bambu_dll, options, requests)) {
+            g_capabilities.native_fonts = install_hook_group(requests, std::size(requests));
+            log_msg("Native fonts: hooks=%d Arabic=%d regular=%s bold=%s min_pt=%.1f scale=%.2f",
+                g_capabilities.native_fonts ? 1 : 0, g_arabic_active ? 1 : 0,
+                wide_to_utf8(native_regular_family()).c_str(), wide_to_utf8(native_bold_family()).c_str(),
+                options.minimum_points, options.scale);
+        }
     }
 
     bool ok_lang = setup_language_support(m);
     bool ok_imgui = setup_imgui_hooks(m);
     setup_language_code_hooks(m);
 
-    if (MH_EnableHook(MH_ALL_HOOKS) != MH_OK) {
-        log_msg("MH_EnableHook failed");
+    if (g_capabilities.rollback_failed || MH_EnableHook(MH_ALL_HOOKS) != MH_OK) {
+        log_msg("Hook activation declined; removing disabled/incomplete groups");
+        MH_Uninitialize();
+        g_capabilities = RuntimeCapabilities{};
+        write_runtime_status(bambu_dll);
         return;
     }
+    g_capabilities.language = ok_lang;
+    g_capabilities.hooks_enabled = true;
+    write_runtime_status(bambu_dll);
     log_msg("Hooks installed: lang=%d imgui=%d", ok_lang ? 1 : 0, ok_imgui ? 1 : 0);
 }
 

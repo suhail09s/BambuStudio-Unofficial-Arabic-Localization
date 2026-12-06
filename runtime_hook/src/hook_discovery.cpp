@@ -477,6 +477,36 @@ LanguageCodeTargets discover_language_code_hooks(const ModuleLayout& m) {
     return out;
 }
 
+uint32_t discover_text_configuration_offset(const ModuleLayout& m, uint32_t begin, uint32_t end) {
+    if (end <= begin || !is_text_rva_valid(m, begin, end - begin)) return 0;
+    uint32_t verified = 0;
+    for (uint32_t r = begin; r + 3 <= end; ++r) {
+        if (m.base[r] != 0xFF || m.base[r + 1] != 0x50 || m.base[r + 2] != 0x18) continue;
+        // There are several get_text_configuration calls. Earlier results need not
+        // access text at all; continue until a returned-string layout is established.
+        for (uint32_t k = r + 3; k < r + 16 && k + 7 <= end; ++k) {
+            if (m.base[k] != 0x48 || m.base[k + 1] != 0x8D || (m.base[k + 2] & 0xC7) != 0x80) continue;
+            unsigned dst = (m.base[k + 2] >> 3) & 7;
+            if (dst == 4) continue; // SIB forms need a separate decoder, never guess.
+            uint32_t offset = 0;
+            std::memcpy(&offset, m.base + k + 3, 4);
+            if (offset < 0x40 || offset > 0x400 || offset % alignof(void*) != 0) continue;
+            bool length_read = false, capacity_check = false;
+            for (uint32_t q = k + 7; q < k + 32 && q + 4 <= end; ++q) {
+                if ((m.base[q] == 0x48 || m.base[q] == 0x4C) && m.base[q + 1] == 0x8B &&
+                    (m.base[q + 2] & 0xC7) == (0x40 | dst) && m.base[q + 3] == 0x10) length_read = true;
+                if (q + 5 <= end && m.base[q] == 0x48 && m.base[q + 1] == 0x83 &&
+                    m.base[q + 2] == (0x78 | dst) && m.base[q + 3] == 0x18 && m.base[q + 4] == 0x10) capacity_check = true;
+            }
+            if (length_read && capacity_check) {
+                if (verified && verified != offset) return 0; // Ambiguous layouts decline.
+                verified = offset;
+            }
+        }
+    }
+    return verified;
+}
+
 TextToolTargets discover_text_tool_hooks(const ModuleLayout& m, uint32_t add_font_file_rva) {
     TextToolTargets out{};
     if (!is_text_rva_valid(m, m.text.va, m.text.vsize)) return out;
@@ -656,22 +686,7 @@ TextToolTargets discover_text_tool_hooks(const ModuleLayout& m, uint32_t add_fon
         const auto* mesh_fn = get_top_function(m, mm_xrefs[0]);
         if (is_valid_fn_entry(m, mesh_fn)) {
             out.create_all_char_mesh_rva = mesh_fn->BeginAddress;
-            // Verify text offset inside TextConfiguration right after `call [rax+0x18]` (ff 50 18)
-            for (uint32_t r = mesh_fn->BeginAddress; r + 14 <= mesh_fn->EndAddress; ++r) {
-                if (m.base[r] == 0xFF && m.base[r + 1] == 0x50 && m.base[r + 2] == 0x18) {
-                    for (uint32_t k = r + 3; k + 7 <= r + 16 && k + 7 <= mesh_fn->EndAddress; ++k) {
-                        if (m.base[k] == 0x48 && m.base[k + 1] == 0x8D && (m.base[k + 2] & 0xC7) == 0x80) {
-                            uint32_t disp = 0;
-                            std::memcpy(&disp, m.base + k + 3, 4);
-                            if (disp >= 0x40 && disp <= 0x400) {
-                                out.text_cfg_text_offset = disp;
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
+            out.text_cfg_text_offset = discover_text_configuration_offset(m, mesh_fn->BeginAddress, mesh_fn->EndAddress);
         }
     }
 

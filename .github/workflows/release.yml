@@ -21,6 +21,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Read pinned upstream revision
+        id: upstream
+        shell: pwsh
+        run: |
+          $pin = Get-Content .github/upstream-revision.json -Raw | ConvertFrom-Json
+          "repository=$($pin.repository)" >> $env:GITHUB_OUTPUT
+          "commit=$($pin.commit)" >> $env:GITHUB_OUTPUT
+
+      - name: Checkout pinned upstream for real patch verification
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.upstream.outputs.repository }}
+          ref: ${{ steps.upstream.outputs.commit }}
+          path: upstream_BambuStudio
+          persist-credentials: false
+
+      - name: Verify standalone recovery engine synchronization
+        run: |
+          python tools/sync_recovery_core.py --check
+          python tools/update_compatibility_docs.py --check
+
       - name: Setup MSVC x64
         uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -34,6 +55,7 @@ jobs:
           cl /nologo /O2 /MT /EHsc /std:c++20 /DWIN32_LEAN_AND_MEAN /DNOMINMAX /LD ^
             ..\..\runtime_hook\src\dbgeng_proxy.cpp ^
             ..\..\runtime_hook\src\bambu_hook.cpp ^
+            ..\..\runtime_hook\src\native_fonts.cpp ^
             ..\..\runtime_hook\src\hook_discovery.cpp ^
             ..\..\runtime_hook\src\arabic_shaper.cpp ^
             ..\..\runtime_hook\third_party\minhook\buffer.c ^
@@ -41,7 +63,7 @@ jobs:
             ..\..\runtime_hook\third_party\minhook\trampoline.c ^
             ..\..\runtime_hook\third_party\minhook\hde\hde64.c ^
             /Fe:dbgeng.dll ^
-            /link /DEF:..\..\runtime_hook\src\dbgeng.def || exit /b 1
+            /link gdi32.lib gdiplus.lib user32.lib /DEF:..\..\runtime_hook\src\dbgeng.def || exit /b 1
 
       - name: Run C++ BiDi & Hook-Safety Tests
         shell: cmd
@@ -54,6 +76,21 @@ jobs:
             /Fe:test_arabic_runtime.exe || exit /b 1
           test_arabic_runtime.exe || exit /b 1
 
+      - name: Test native Full Mode GDI and GDI+ font rendering
+        shell: cmd
+        run: |
+          cd runtime_hook\build
+          cl /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /DWIN32_LEAN_AND_MEAN /DNOMINMAX /LD ..\tests\native_font_outside_caller.cpp /Fe:native_font_outside_caller.dll /link gdi32.lib || exit /b 1
+          cl /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /DWIN32_LEAN_AND_MEAN /DNOMINMAX ^
+            ..\tests\test_native_fonts.cpp ..\src\native_fonts.cpp ^
+            ..\third_party\minhook\buffer.c ..\third_party\minhook\hook.c ^
+            ..\third_party\minhook\trampoline.c ..\third_party\minhook\hde\hde64.c ^
+            /Fe:test_native_fonts.exe /link gdi32.lib gdiplus.lib user32.lib || exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File ..\..\tests\run_native_fonts.ps1 || exit /b 1
+
+      - name: Verify Safe Mode renderer fallback coverage against pinned sources
+        run: python tools/update_safe_mode_fallbacks.py --check
+
       - name: Compile BambuStudio.mo from PO
         run: python tools/mo_compiler.py compile translations/BambuStudio_ar.po translations/BambuStudio.mo
 
@@ -63,11 +100,50 @@ jobs:
       - name: Verify PO/MO Quality, Plurals, Patch & Release Licenses
         run: python tests/verify_po_and_packaging.py
 
+      - name: Verify compact Full Mode native captions
+        run: python tests/test_full_mode_catalog.py
+
+      - name: Verify Safe Mode English fallbacks and separate Full Mode captions
+        run: python tests/test_safe_mode_catalog.py
+
+      - name: Run Safe Mode customized installer catalog checks
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_safe_mode_installer.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Run Installer, Recovery & Preferences Fixture Tests
         shell: powershell
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_installer_fixtures.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run interrupted-install, damaged-backup and diagnostics tests
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_recovery_failures.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify hidden installer worker progress and errors
+        shell: powershell
+        run: |
+          powershell -STA -NoProfile -ExecutionPolicy Bypass -File tests/test_installer_progress.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Render installer UI and exercise preview font transitions
+        shell: powershell
+        run: |
+          powershell -STA -NoProfile -ExecutionPolicy Bypass -File tests/render_installer_preview.ps1 -OutputDir runtime_hook/build/installer-ui-check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Smoke test extracted installer ZIP
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_packaged_installer.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify Arabic 3D text acceptance project
+        run: python tests/verify_acceptance_project.py
 
       - name: Generate SHA-256 Checksums
         shell: pwsh
@@ -95,6 +171,7 @@ jobs:
             dist/BambuStudio-Arabic-CopyToFolder.zip
             dist/BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip
             dist/SHA256SUMS.txt
+            runtime_hook/build/installer-ui-check/*.png
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')

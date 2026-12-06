@@ -9,6 +9,7 @@ CI verification gate for BambuStudio-Arabic:
 from __future__ import annotations
 
 import gettext
+import json
 import os
 import subprocess
 import sys
@@ -101,13 +102,17 @@ def check_patch() -> None:
 
     upstream_dir = os.path.join(ROOT, "upstream_BambuStudio")
     if os.path.isdir(os.path.join(upstream_dir, ".git")):
+        pin = json.load(open(os.path.join(ROOT, ".github", "upstream-revision.json"), encoding="utf-8"))
+        head = subprocess.check_output(["git", "-C", upstream_dir, "rev-parse", "HEAD"], text=True).strip()
+        assert head == pin["commit"], f"Upstream checkout must match pinned revision {pin['commit']}, got {head}"
         subprocess.run(
             ["git", "-C", upstream_dir, "apply", "--check", patch_path],
             check=True,
         )
         print(f"PASS [patch] structural ({file_diffs} files) + git apply --check on upstream_BambuStudio")
     else:
-        print(f"PASS [patch] structural ({file_diffs} files; upstream_BambuStudio checkout not present)")
+        assert not os.environ.get("CI"), "CI must check out the pinned upstream revision and apply the patch"
+        print(f"SKIP [patch apply] upstream checkout absent; structural validation passed ({file_diffs} files)")
 
 
 def check_release_zips() -> None:
@@ -126,6 +131,9 @@ def check_release_zips() -> None:
             for req in reqs:
                 assert any(n == req or n.endswith("/" + req) for n in names), f"{rel} missing license file {req}"
             if rel == "dist/BambuStudio-Arabic-Windows.zip":
+                assert "BambuStudio-Arabic/Recovery-Core.ps1" in names
+                assert any(n.endswith("Arabic-3D-Text-Acceptance.3mf") for n in names)
+                assert any(n.endswith("ACCEPTANCE.md") for n in names)
                 bat_bytes = zf.read("BambuStudio-Arabic/Install-Arabic.bat")
                 assert not bat_bytes.startswith(b"\xef\xbb\xbf"), "Install-Arabic.bat must not have UTF-8 BOM"
                 assert b"\r\n" in bat_bytes and (bat_bytes.count(b"\n") == bat_bytes.count(b"\r\n")), "Install-Arabic.bat must use CRLF line endings"

@@ -16,6 +16,9 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mo_compiler import read_mo
+from safe_mode_catalog import build_safe_catalog
+from full_mode_catalog import build_full_catalog, read_compact_labels
+from pathlib import Path
 
 
 def write_mo_bytes_map(entries_map: dict[str, str], mo_path: str) -> None:
@@ -60,6 +63,8 @@ def zip_dir(src_dir: str, zip_path: str, base_for_arc: str) -> None:
 
 def main() -> None:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    full_mo = os.path.join(root, "translations", "BambuStudio_full.mo")
+    write_mo_bytes_map(build_full_catalog(read_mo(os.path.join(root, "translations", "BambuStudio.mo")), read_compact_labels(Path(root))), full_mo)
     stage = os.path.join(root, "dist", "BambuStudio-Arabic")
     if os.path.exists(stage):
         shutil.rmtree(stage)
@@ -67,9 +72,24 @@ def main() -> None:
 
     copies = [
         ("Install-Arabic.bat", "Install-Arabic.bat"),
+        ("Install-Arabic.vbs", "Install-Arabic.vbs"),
         ("Install-Arabic.ps1", "Install-Arabic.ps1"),
+        ("translations/BambuStudio_full.mo", "BambuStudio_full.mo"),
+        ("Recovery-Core.ps1", "Recovery-Core.ps1"),
+        ("Compatibility.ps1", "Compatibility.ps1"),
+        ("compatibility.json", "compatibility.json"),
+        ("Diagnostics.ps1", "Diagnostics.ps1"),
+        ("docs/acceptance/Arabic-3D-Text-Acceptance.3mf", "docs/acceptance/Arabic-3D-Text-Acceptance.3mf"),
+        ("docs/acceptance/ACCEPTANCE.md", "docs/acceptance/ACCEPTANCE.md"),
+        ("docs/acceptance/cases.json", "docs/acceptance/cases.json"),
         ("Uninstall-Arabic.ps1", "Uninstall-Arabic.ps1"),
         ("README.md", "README.md"),
+        ("docs/TESTING.md", "docs/TESTING.md"),
+        ("docs/screenshots/installer-fonts.png", "docs/screenshots/installer-fonts.png"),
+        ("docs/screenshots/installer-keywords.png", "docs/screenshots/installer-keywords.png"),
+        ("docs/screenshots/installer-text-helper.png", "docs/screenshots/installer-text-helper.png"),
+        ("docs/screenshots/bambu-arabic-ui.png", "docs/screenshots/bambu-arabic-ui.png"),
+        ("docs/screenshots/arabic-3d-text-label.png", "docs/screenshots/arabic-3d-text-label.png"),
         ("LICENSE", "LICENSE"),
         ("THIRD_PARTY_LICENSES.md", "THIRD_PARTY_LICENSES.md"),
         ("SECURITY.md", "SECURITY.md"),
@@ -90,6 +110,7 @@ def main() -> None:
         dst = os.path.join(stage, dst_rel)
         if not os.path.exists(src):
             raise FileNotFoundError(f"Missing required artifact: {src}")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
 
     # Always enforce CRLF without BOM on .bat files so cmd.exe never mis-parses goto/labels
@@ -110,7 +131,7 @@ def main() -> None:
     os.makedirs(os.path.join(copy_stage, "resources", "web", "device_page_html", "locales"), exist_ok=True)
 
     shutil.copy2(os.path.join(root, "runtime_hook", "build", "dbgeng.dll"), os.path.join(copy_stage, "dbgeng.dll"))
-    shutil.copy2(os.path.join(root, "translations", "BambuStudio.mo"), os.path.join(copy_stage, "resources", "i18n", "ar", "BambuStudio.mo"))
+    shutil.copy2(full_mo, os.path.join(copy_stage, "resources", "i18n", "ar", "BambuStudio.mo"))
     for src_rel, dst_name in (
         ("LICENSE", "LICENSE"),
         ("THIRD_PARTY_LICENSES.md", "THIRD_PARTY_LICENSES.md"),
@@ -177,7 +198,7 @@ def main() -> None:
 
     imgui_keys = set(json.loads(open(os.path.join(root, "translations", "imgui_ascii_keys.json"), "r", encoding="utf-8").read()))
     base_entries = read_mo(os.path.join(root, "translations", "BambuStudio.mo"))
-    safe_entries = {k: (k if (k and k in imgui_keys) else v) for k, v in base_entries.items()}
+    safe_entries = build_safe_catalog(base_entries, imgui_keys)
     write_mo_bytes_map(safe_entries, os.path.join(safe_stage, "resources", "i18n", "tr", "BambuStudio.mo"))
 
     with open(os.path.join(safe_stage, "resources", "web", "device_page_html", "locales", "tr_TR.js"), "w", encoding="utf-8") as f:
@@ -186,7 +207,8 @@ def main() -> None:
     with open(os.path.join(safe_stage, "README-SAFE-COPY.txt"), "w", encoding="utf-8") as f:
         f.write(
             "=== BambuStudio-Arabic (الوضع الآمن بدون DLL — حل خطأ 0xc0e90002) ===\n\n"
-            "هذه النسخة لا تحتوي على أي ملف DLL ولا تتأثر بحماية Smart App Control في ويندوز 11.\n\n"
+            "هذه النسخة لا تحتوي على أي ملف DLL ولا تتأثر بحماية Smart App Control في ويندوز 11.\n"
+            "تظل تلميحات شريط الأدوات وتقدم التقطيع والنصائح ونصوص ImGui بالإنجليزية لتجنب ???؛ القوائم والويب المدعومة تبقى بالعربية.\n\n"
             "تنبيه مهم قبل النسخ:\n"
             "- إذا كنت قد ثبّت النسخة الكاملة سابقاً وظهر خطأ 0xc0e90002: لن يؤدي لصق هذا المجلد إلى حذف dbgeng.dll تلقائياً!\n"
             "  احذف ملف dbgeng.dll يدوياً من C:\\Program Files\\Bambu Studio\\ (أو استخدم المثبّت Install-Arabic.bat بالوضع الآمن ليزيله وينشئ نسخاً احتياطية تلقائياً).\n"
@@ -197,6 +219,7 @@ def main() -> None:
             "3. انسخ مجلد resources إلى C:\\Program Files\\Bambu Studio\\ ووافق على الاستبدال.\n"
             "4. افتح Bambu Studio -> التفضيلات (Preferences) -> اللغة (Language) -> اختر 'Türkçe' ثم أعد التشغيل.\n\n"
             "Safe Mode (No DLL — works with Windows 11 Smart App Control ON):\n"
+            "Viewport toolbar tooltips, slicing progress, Daily Tips and other unsupported ImGui text stay English. Native menus and web pages retain Arabic.\n"
             "IMPORTANT Migration / Recovery Note:\n"
             "- If upgrading from Full Mode or fixing 0xc0e90002, manually DELETE any existing dbgeng.dll\n"
             "  from C:\\Program Files\\Bambu Studio\\ first (copying 'resources' alone will NOT remove an existing DLL).\n"

@@ -118,7 +118,8 @@ try {
         $finalTrMo = Get-Content -Raw -Encoding UTF8 (Join-Path $dir3 "resources\i18n\tr\BambuStudio.mo")
         if ($finalText -ne "var V2_NEW=1;") { throw "FAIL [case3]: direct uninstall overwrote V2 text.js -> '$finalText'" }
         if ($finalTrMo -ne "NEW_UPSTREAM_TR_MO") { throw "FAIL [case3]: direct uninstall overwrote V2 tr.mo -> '$finalTrMo'" }
-        if (Test-Path (Join-Path $dir3 "resources\web\data\text.js.bak")) { throw "FAIL [case3]: stale .bak left behind" }
+        if (-not (Test-Path (Join-Path $dir3 "resources\web\data\text.js.bak"))) { throw "FAIL [case3]: uncertain backup was discarded" }
+        if (-not (Test-Path (Join-Path $dir3 "arabic_manifest.json"))) { throw "FAIL [case3]: preserved backup lost its recovery record" }
     }
     Write-Host "PASS [fixture] direct_uninstall_preserves_updated_files" -ForegroundColor Green
 
@@ -207,6 +208,47 @@ print('SCOPED_MO_OK')
         }
     }
     Write-Host "PASS [fixture] scoped_keyword_customization_preserves_collisions" -ForegroundColor Green
+
+    # --- TEST 7: -UpdateIfChanged detects BambuStudio.dll updates and re-applies saved preferences ---
+    $dir7 = Join-Path $tmpRoot "case7_bambu"
+    $app7 = Join-Path $tmpRoot "case7_appdata"
+    New-MockBambuInstall -Dir $dir7 -TextJsBody "var SYNC_V1=1;" -I18nBody "var SV1=1;"
+    [System.IO.File]::WriteAllText((Join-Path $dir7 "BambuStudio.dll"), "MOCK_BAMBU_DLL_V1", [System.Text.UTF8Encoding]::new($false))
+
+    Run-WithSandboxAppData -AppDataRoot $app7 -Action {
+        $kwPath = Join-Path $app7 "BambuStudio\arabic_keywords.json"
+        [System.IO.File]::WriteAllText($kwPath, '{"boldness":{"option":"thikhanah","custom":""}}', [System.Text.UTF8Encoding]::new($false))
+
+        & $installer -BambuDir $dir7 -Silent -FontPreset Tahoma -FontScale 1.30 -SafeModeNoDll 0 -SetLanguageConfig 0 | Out-Null
+        $manifestBefore = Get-Content -Raw -Encoding UTF8 (Join-Path $dir7 "arabic_manifest.json") | ConvertFrom-Json
+        if (-not $manifestBefore.bambu_dll_sha256) { throw "FAIL [case7]: bambu_dll_sha256 not recorded" }
+
+        $iniBefore = Get-Content -Raw -Encoding UTF8 (Join-Path $dir7 "bambu_arabic.ini")
+        if ($iniBefore -notmatch "font_regular=tahoma\.ttf" -or $iniBefore -notmatch "font_scale=1\.30") {
+            throw "FAIL [case7]: initial saved preferences missing -> $iniBefore"
+        }
+
+        # Overwrite BambuStudio.dll + text.js to simulate an app update (different DLL SHA-256)
+        [System.IO.File]::WriteAllText((Join-Path $dir7 "BambuStudio.dll"), "MOCK_BAMBU_DLL_V2_UPDATED", [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText((Join-Path $dir7 "resources\web\data\text.js"), "var SYNC_V2_UPDATED=1;", [System.Text.UTF8Encoding]::new($false))
+
+        # Run -UpdateIfChanged; should detect DLL change and re-apply Tahoma/1.30 + custom keywords + re-patch V2 text.js
+        & $installer -BambuDir $dir7 -UpdateIfChanged -SetLanguageConfig 0 | Out-Null
+        $manifestAfter = Get-Content -Raw -Encoding UTF8 (Join-Path $dir7 "arabic_manifest.json") | ConvertFrom-Json
+        if ($manifestAfter.bambu_dll_sha256 -eq $manifestBefore.bambu_dll_sha256) {
+            throw "FAIL [case7]: -UpdateIfChanged did not refresh bambu_dll_sha256"
+        }
+        $updatedTextJs = Get-Content -Raw -Encoding UTF8 (Join-Path $dir7 "resources\web\data\text.js")
+        if ($updatedTextJs -notmatch "SYNC_V2_UPDATED" -or $updatedTextJs -notmatch "BEGIN_BAMBU_ARABIC") {
+            throw "FAIL [case7]: updated text.js was not cleanly preserved and re-localized"
+        }
+        # Re-running -UpdateIfChanged with no DLL change is a clean no-op
+        $noopOut = (& $installer -BambuDir $dir7 -UpdateIfChanged *>&1 | ForEach-Object { "$_" }) -join "`n"
+        if ($noopOut -notmatch "up to date") {
+            throw "FAIL [case7]: second -UpdateIfChanged did not report up-to-date -> $noopOut"
+        }
+    }
+    Write-Host "PASS [fixture] update_if_changed_syncs_after_app_update" -ForegroundColor Green
 
     Write-Host "All installer & recovery fixture tests passed!" -ForegroundColor Green
 } finally {

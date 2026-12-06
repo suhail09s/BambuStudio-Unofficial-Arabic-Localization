@@ -1,5 +1,6 @@
 #include "../src/arabic_shaper.hpp"
 #include "../src/hook_discovery.hpp"
+#include "../src/hook_group.hpp"
 
 #include <cassert>
 #include <cstdio>
@@ -150,6 +151,55 @@ void test_bidi_cases() {
     std::printf("PASS [bidi] emboss_3d_text_shaping\n");
 }
 
+void test_text_configuration_offset() {
+    std::vector<uint8_t> bytes(0x400, 0x90);
+    bambu_ar::ModuleLayout m; m.base = bytes.data(); m.image_size = static_cast<uint32_t>(bytes.size()); m.text = {0x100, 0x200};
+    const uint8_t call[] = {0xFF,0x50,0x18};
+    const uint8_t verified[] = {0xFF,0x50,0x18,0x90,0x48,0x8D,0x90,0x20,0x01,0x00,0x00,
+        0x4C,0x8B,0x42,0x10,0x48,0x83,0x7A,0x18,0x10};
+    std::memcpy(bytes.data()+0x100, call, sizeof(call));
+    std::memcpy(bytes.data()+0x120, call, sizeof(call));
+    assert(bambu_ar::discover_text_configuration_offset(m, 0x100, 0x200) == 0);
+    std::memcpy(bytes.data()+0x140, verified, sizeof(verified));
+    assert(bambu_ar::discover_text_configuration_offset(m, 0x100, 0x200) == 0x120);
+    bytes[0x140+19] = 0x20; // No MSVC SSO capacity check: do not accept a bare LEA.
+    assert(bambu_ar::discover_text_configuration_offset(m, 0x100, 0x200) == 0);
+    bytes[0x140+19] = 0x10;
+    std::memcpy(bytes.data()+0x180, verified, sizeof(verified)); bytes[0x180+7] = 0x40;
+    assert(bambu_ar::discover_text_configuration_offset(m, 0x100, 0x200) == 0); // Conflicting 0x120 and 0x140.
+    assert(bambu_ar::discover_text_configuration_offset(m, 0x100, 0x401) == 0);
+    std::printf("PASS [pe] verified_offset_after_multiple_calls_and_ambiguous_decline\n");
+}
+
+void test_hook_groups() {
+    using namespace bambu_ar;
+    TextToolTargets targets{};
+    assert(!targets.ready() && targets.text_cfg_text_offset == 0);
+    targets.add_font_mem_rva = targets.text2vshapes_rva = targets.create_all_char_mesh_rva = 1;
+    targets.text_get_cfg_rva = targets.std_string_assign_rva = 1;
+    assert(!targets.ready()); // All addresses alone do not verify a host layout.
+    targets.text_cfg_text_offset = 0x123; assert(!targets.ready());
+    targets.text_cfg_text_offset = 0x120; assert(targets.ready());
+    for (size_t fail = 0; fail < 4; ++fail) {
+        void* originals[4]{};
+        HookRequest requests[4];
+        for (size_t i = 0; i < 4; ++i) requests[i] = {reinterpret_cast<void*>(i + 1), reinterpret_cast<void*>(8), &originals[i]};
+        size_t called = 0, removed = 0;
+        auto result = create_hook_group(requests, 4, [&](const HookRequest& r) {
+            if (called++ == fail) return false;
+            *r.original = r.target; return true;
+        }, [&](void*) { ++removed; return true; });
+        assert(result == HookGroupResult::declined && removed == fail);
+        for (auto* original : originals) assert(original == nullptr);
+    }
+    void* original = nullptr;
+    HookRequest r[] = {{reinterpret_cast<void*>(1), reinterpret_cast<void*>(2), &original}, {reinterpret_cast<void*>(3), reinterpret_cast<void*>(2), &original}};
+    int count = 0;
+    assert(create_hook_group(r, 2, [&](const HookRequest&) { return count++ == 0; }, [](void*) { return false; }) == HookGroupResult::rollback_failed);
+    assert(create_hook_group(r, 2, [](const HookRequest&) { return true; }, [](void*) { return true; }) == HookGroupResult::installed);
+    std::printf("PASS [hooks] verified_layout_and_atomic_groups\n");
+}
+
 void test_hook_discovery_safety() {
     bambu_ar::ModuleLayout m;
 
@@ -190,6 +240,8 @@ void test_hook_discovery_safety() {
 } // namespace
 
 int main() {
+    test_text_configuration_offset();
+    test_hook_groups();
     test_bidi_cases();
     test_hook_discovery_safety();
     std::printf("All C++ runtime tests passed.\n");

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "latest_tested_version": "02.09.02.63",
+  "tested_versions": ["02.09.01.70", "02.09.02.62", "02.09.02.63"],
+  "platform": "Windows x64",
+  "recorded_on": "2026-12-04",
+  "scope": "Previously recorded Bambu Studio compatibility. This local add-on revision still requires manual acceptance testing."
+}

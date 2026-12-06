@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "reference": "HarfBuzz + Unicode BiDi; independent of the add-on",
+  "upstream_commit": "0fb12db2029d38b100d9498c2af309c347a40946",
+  "font": "Segoe UI",
+  "font_sha256": "704eada12961a27fd271f7d3b09e2066520e758390c1776744eff430fee30f6e",
+  "cases": [
+    {
+      "id": "joining",
+      "text": "سهيل — الطباعة ثلاثية الأبعاد",
+      "check": "Joined letters stay joined after editing and reopening."
+    },
+    {
+      "id": "lam-alef",
+      "text": "لا لأ لإ لآ — بلا أخطاء",
+      "check": "All four lam-alef forms survive insert, delete, undo and redo."
+    },
+    {
+      "id": "diacritics",
+      "text": "العَرَبِيَّةُ — سُهَيْل",
+      "check": "Marks remain in editable text. Inspect mark placement; report any missing marks in regenerated geometry."
+    },
+    {
+      "id": "mixed-label",
+      "text": "PLA 1: الطباعة 0.20 mm (-5)",
+      "check": "PLA 1, decimal, units, parentheses and sign keep their order."
+    },
+    {
+      "id": "multiline",
+      "text": "السطر الأول\nالسطر الثاني\nPLA 2 / PETG",
+      "check": "Line order, spacing, alignment and text height remain stable."
+    },
+    {
+      "id": "filename",
+      "text": "ملف model_v1.2.3mf جاهز",
+      "check": "The filename stays contiguous and unchanged."
+    },
+    {
+      "id": "numbers",
+      "text": "123.45 / ١٢٣٫٤٥ / 100%",
+      "check": "Both digit systems, separators and percent signs remain readable."
+    },
+    {
+      "id": "brackets",
+      "text": "المادة (PETG 2) [0.4 mm]",
+      "check": "Brackets pair correctly and enclose their intended labels."
+    }
+  ]
+}
