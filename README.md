@@ -1,4 +1,4 @@
-# التعريب غير الرسمي لبرنامج Bambu Studio — Unofficial Arabic Localization
+# التعريب غير الرسمي لبرنامج Bambu Studio
 
 واجهة عربية شاملة (غير رسمية ومجتمعية) لبرنامج **Bambu Studio** على نظام ويندوز، مصممة لتكون **آمنة، قابلة للتخصيص، وسهلة التثبيت أو النسخ المباشر** دون أي تعديل على الملفات التنفيذية الأصلية للبرنامج.
 
@@ -7,6 +7,31 @@
 [![بناء حزمة ويندوز](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6)](#دليل-التثبيت-المحدث)
 [![بدون تعديل الملفات الأصلية](https://img.shields.io/badge/Signed%20Binaries-Preserved-00AE42)](#الأمان-والشفافية-مهم-جداً-قبل-التثبيت)
 [![الترخيص](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
+
+<details>
+<summary>English Overview & Repository Structure (Click to expand)</summary>
+
+Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio** (`برنامج بامبو لاب`) on Windows (tested on **Bambu Studio `02.09.02.63` and `02.09.01.70` x64**):
+- **Arabic 3D Text Tool & Dear ImGui Shaping**: Full Arabic letter joining and BiDi/RTL layout inside 3D Text Tool embossing input & 3D text meshes, tooltips, and menus while keeping Windows/Unix paths, `.3mf` filenames, mixed labels (`PLA 1`), decimals, and brackets intact.
+- **Native Dialog Sizing & Fonts (`UI+3D` vs. `3D`)**: Full Mode applies **Segoe UI**, **Tahoma**, or **Arial** across both ImGui and native HarmonyOS-based labels (including AMS Settings and Send Print Job) via GDI/GDI+ with a DPI-aware **12pt minimum** and concise fixed-row Send captions (`BambuStudio_full.mo`), while **Noto Sans Arabic**, extra Windows Arabic fonts, and custom `.ttf` files (`3D` scope) warn the user and fall back cleanly to `Segoe UI` on native dialogs.
+- **Non-destructive & Ownership-aware**: Preserves signed `bambu-studio.exe` and `BambuStudio.dll`; tracks created files and versioned backups via `arabic_manifest.json` + WAL recovery (`Recovery-Core.ps1`); discovers runtime hooks dynamically via `.pdata` and string XREFs and declines gracefully when targets are absent.
+- **Zero Dependencies & 3-Tab GUI Installer**: `BambuStudio-Arabic-Windows.zip` includes a console-free launcher (`Install-Arabic.vbs` with UAC progress bar), live visual font-by-font previews, Smart App Control preflight, 48-keyword customizer (`when_en` context scoping), the **3D Text Helper** tab, Safe No-DLL fallback, `-UpdateIfChanged` update sync, and the **Save diagnostic log** button (`dbgeng.dll` imports only standard Windows system DLLs: `KERNEL32.dll`, `USER32.dll`, `GDI32.dll`, `gdiplus.dll`).
+
+| Path | Purpose |
+| --- | --- |
+| `Install-Arabic.vbs` / `Install-Arabic.bat` / `Install-Arabic.ps1` | Console-free launcher + UAC progress bar, zero-dependency 3-tab GUI Installer, `-UpdateIfChanged` update sync, live font preview, 48-Keyword customizer, and 3D Text Helper |
+| `Recovery-Core.ps1` / `Compatibility.ps1` / `Diagnostics.ps1` | Shared WAL recovery engine + ACL snapshots, `compatibility.json` Smart App Control & version checks, and diagnostic bundle builder |
+| `Uninstall-Arabic.ps1` | Ownership-aware clean uninstaller sharing `Recovery-Core.ps1` and version-checked backup/language restorer |
+| `translations/BambuStudio_ar.po`, `.mo` & `BambuStudio_full.mo` | Arabic catalog (`6,516` strings: `6,467` translated, `49` intentionally English tokens/units, `0` untranslated prose; 6 Arabic plural forms) + compact Full Mode catalog |
+| `translations/keywords_glossary.json`, `full_mode_compact_labels.json`, `safe_mode_fallback_sources.json` & `imgui_ascii_keys.json` | 48 curated 3D printing terms + Phonetic Arabic, `when_en` scoping, Full Mode compact labels, Safe Mode fallback policy, and ImGui key data |
+| `translations/web_text_ar.json` & `device_page_html_ar.json` | Arabic strings for Home, Wizard & Device pages |
+| `assets/fonts/` | Google `NotoSansArabic-Regular.ttf` & `NotoSansArabic-Bold.ttf` (`OFL.txt`) |
+| `runtime_hook/` | C++20 source (`native_fonts`, ImGui shaping, RTL/BiDi, HMS backup) + MinHook (`LICENSE.txt`) + `build.bat` + `test_arabic_runtime.cpp` |
+| `tools/` | `mo_compiler.py`, `patch_web_resources.py`, `build_full_mode_catalog.py`, `sync_recovery_core.py`, `update_compatibility_docs.py`, `update_for_new_version.py`, `package_release.py` |
+| `tests/` & `docs/` | Automated C++, PO/MO/patch/license, PowerShell install/update/recovery/progress fixture suites, `docs/TESTING.md`, and `docs/acceptance/` 3MF fixtures |
+| `upstream_patch/` | Verified C++ patch proposal (`git apply --check` clean) for `bambulab/BambuStudio` |
+
+</details>
 
 ---
 
@@ -68,10 +93,8 @@
 
 ---
 
-### حفظ سجل التشخيص / Save diagnostic log
-تبويب «معاينة وتشخيص» مخفي حالياً. يتيح زر **حفظ سجل التشخيص** تصدير نسخة من `%APPDATA%\BambuStudio\arabic_hook.log` إلى المكان الذي تختاره، دون تغيير السجل الأصلي. يتطلب إنشاء هذا السجل تفعيل التسجيل في الوضع الكامل وإعادة تشغيل Bambu Studio؛ الوضع الآمن لا ينشئه.
-
-**Save diagnostic log** exports an existing `arabic_hook.log` to a location you choose. Enable logging in Full Mode, save preferences and restart Bambu Studio before reproducing the issue. Safe Mode does not generate this runtime log. The Preview & Diagnostics tab is temporarily hidden.
+### زر حفظ سجل التشخيص
+يتيح زر **حفظ سجل التشخيص** داخل المثبّت تصدير نسخة من ملف `%APPDATA%\BambuStudio\arabic_hook.log` إلى المسار الذي تختاره دون تعديل السجل الأصلي. يتطلب إنشاء هذا السجل تفعيل خيار **تفعيل ملف سجل التشخيص** في الوضع الكامل، ثم حفظ التفضيلات وإعادة تشغيل **Bambu Studio** وتكرار الخطوة المراد فحصها *(لا ينشئ الوضع الآمن ملف `arabic_hook.log`)*.
 
 ---
 
@@ -86,33 +109,33 @@
 
 ### الطريقة الأولى: المثبّت الرسومي بنقرة واحدة (مُوصى به)
 1. استخرج ملف **`BambuStudio-Arabic-Windows.zip`** بالكامل داخل مجلد مستقل.
-2. شغّل **`Install-Arabic.vbs`** بالنقر المزدوج لفتح المثبّت دون نافذة PowerShell. يمكن أيضاً استخدام `Install-Arabic.bat`.
-   - تظهر حالة العملية وشريط التقدم داخل المثبّت، بما في ذلك أثناء تشغيل العامل بصلاحيات المسؤول. تبقى نافذة موافقة Windows ‏(UAC) ظاهرة عند الحاجة.
-   - Double-click **`Install-Arabic.vbs`** for a console-free installer. Installation stages and errors appear in the installer; Windows still requests UAC approval when required.
-   - For command-line automation, use `Install-Arabic.bat -Silent ...` or `powershell -File Install-Arabic.ps1 -Silent ...` (or `-UpdateIfChanged` after upgrading Bambu Studio to re-apply saved preferences only if `BambuStudio.dll` changed). If Windows Script Host is unavailable, run `powershell -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File .\Install-Arabic.ps1`.
+2. شغّل **`Install-Arabic.vbs`** بالنقر المزدوج لفتح المثبّت دون نافذة PowerShell، أو استخدم `Install-Arabic.bat`.
+   - تظهر حالة العملية وشريط التقدم داخل المثبّت، بما في ذلك أثناء تشغيل المثبّت بصلاحيات المسؤول، مع ظهور نافذة موافقة ويندوز (UAC) عند الحاجة.
+   - للتثبيت الصامت أو الأتمتة عبر سطر الأوامر: استخدم `Install-Arabic.bat -Silent ...` أو `powershell -File Install-Arabic.ps1 -Silent ...` (أو الخيار `-UpdateIfChanged` بعد ترقية Bambu Studio لإعادة تطبيق تفضيلاتك المحفوظة تلقائيًا عند تغيّر `BambuStudio.dll`). وإذا كان مشغّل Windows Script Host معطلًا لديك، نفّذ: `powershell -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File .\Install-Arabic.ps1`.
    - *(إن ظهرت نافذة Windows SmartScreen: اضغط **More info / مزيد من المعلومات** ← **Run anyway / تشغيل على أي حال**).*
 3. من تبويب **التثبيت والخطوط**:
    - تأكد من مسار تثبيت **Bambu Studio** (يُكتشف تلقائيًا في `C:\Program Files\Bambu Studio`).
-   - اختر الخط العربي وحجمه (`75%`–`160%`، والافتراضي `Segoe UI 110%`).
+   - اختر الخط العربي وحجمه (`75%`–`160%`، والافتراضي `Segoe UI 110%`) مع المعاينة الفورية للخط.
    - فعّل أو عطّل خيار **تفعيل ربط الحروف العربية واتجاه النص في واجهة العرض ثلاثي الأبعاد** واتجاه **RTL** في الصفحة الرئيسية وصفحة الجهاز.
    - إذا كان جهازك يفعّل **Smart App Control** وظهرت سابقًا رسالة خطأ `0xc0e90002`، فعّل خيار **«الوضع الآمن بدون مكتبة `dbgeng.dll`»**.
 4. من تبويب **مصطلحات الطباعة (48)** *(اختياري)*:
    - ابحث عن أي مصطلح وعدّله بين الافتراضي أو **النطق العربي الصوتي** أو مرادف عربي أو الإنجليزية أو نص مخصص (`مفرد / جمع`)، أو استخدم أزرار التبديل الجماعي.
-5. اضغط **تثبيت / تحديث التعريب** ووافق على نافذة صلاحيات المسؤول (UAC)، ثم شغّل **Bambu Studio**.
+5. من تبويب **محضّر النص ثلاثي الأبعاد** *(اختياري)*:
+   - اكتب النص العربي للحصول على نسخة مشكّلة ومتصلة الحروف وجاهزة للنسخ مباشرةً إلى أداة `3D Text` (مفيد خصوصًا عند استخدام الوضع الآمن بدون DLL).
+6. اضغط **تثبيت / تحديث التعريب** ووافق على نافذة صلاحيات المسؤول (UAC)، ثم شغّل **Bambu Studio**.
 
 ---
 
-### خط وحجم الوضع الكامل / Full Mode font sizing
+### خط وحجم الوضع الكامل
 
-يشمل إعداد الخط والحجم الآن نصوص ImGui وخطوط نوافذ ويندوز الأصلية في **الوضع الكامل**، بما فيها خطوط AMS والإرسال. تُستخدم عائلة خطوط تدعم العربية وحد أدنى افتراضي قدره **12 نقطة** مع مراعاة كثافة الشاشة. أعد تشغيل Bambu Studio بعد حفظ التفضيلات أو تحديث DLL.
+يشمل إعداد الخط والحجم في **الوضع الكامل** نصوص واجهة العرض ثلاثي الأبعاد (ImGui) ونصوص نوافذ ويندوز الأصلية (بما فيها نوافذ **إعدادات AMS** و**نافذة إرسال الطباعة**) عبر واجهتَي GDI وGDI+، مع حدٍّ أدنى افتراضي قدره **12 نقطة** مراعٍ لكثافة الشاشة (DPI) مع الحفاظ على أنماط الخط (عريض/مائل/تسطير) وقياس النص ورسمه بنفس الخط دون تعديل ملفات الخطوط الأصلية للبرنامج أو هندسة مجسمات النص ثلاثية الأبعاد.
 
-The Full Mode font/size controls now cover ImGui and Bambu's native HarmonyOS-based labels through Windows GDI and GDI+. Native labels use a DPI-aware **12-point minimum**, preserve bold/italic/underline styles, and measure and draw with the same replacement font. This targets the tiny Arabic text in AMS Settings and Send Print Job without changing stock font files or 3D text geometry.
+- تستخدم النوافذ الأصلية الخطوط المثبّتة المعتمدة (**`Segoe UI`** أو **`Tahoma`** أو **`Arial`**) لكامل البرنامج والنوافذ و3D (`UI+3D`).
+- أما خط **`Noto Sans Arabic`** وخطوط العربية الإضافية في ويندوز وملفات `.ttf` المخصصة (`[3D]`) فتُطبَّق على واجهة العرض ثلاثي الأبعاد، بينما تستخدم النوافذ الأصلية خط **`Segoe UI`** لتفادي اقتصاص الأسطر ذات الارتفاع الثابت أو مشكلات تحرير الخطوط المؤقتة؛ ويعرض لك المثبّت تنبيهًا يتيح المتابعة أو الرجوع إلى `Segoe UI`. *(تبقى خطوط الأيقونات وجلسات اللغات غير العربية والوضع الآمن كما هي دون تغيير).*
+- في الصفَّين ذوَي المساحة المحدودة داخل نافذة الإرسال، يعتمد الوضع الكامل عنوانَين موجزَين هما **تسوية السطح** و**ألوان خارجية** مع الإبقاء على نص التلميح التفصيلي بالكامل لتجنب تصغير بقية النصوص العربية.
+- **خيارات متقدمة عبر `%APPDATA%\BambuStudio\arabic_addon.ini`:** يمكن إضافة `native_fonts=0` لتعطيل تعديل خطوط النوافذ الأصلية فقط، أو ضبط `native_min_points` بين `9` و`18` (الافتراضي `12`). تبقى هذه القيم محفوظة عند حفظ التفضيلات وتُفعَّل بعد إعادة تشغيل Bambu Studio.
 
-Native dialogs use the installed **Tahoma**, **Segoe UI**, or **Arial** family for those presets (`UI+3D`). **Noto Sans Arabic**, additional Windows Arabic fonts, and custom `.ttf` files (`3D` scope) apply to Dear ImGui/3D overlays while native dialogs fall back to **Segoe UI** to fit fixed-height rows and avoid private GDI+ font cleanup failures — the installer warns the user and lets them choose whether to proceed or switch back to **Segoe UI**. Other font families, icons, and non-Arabic language sessions are excluded. Safe Mode is unchanged and does not load these hooks.
-
-Fixed one-line Send dialog captions are kept concise in Full Mode: **تسوية السطح** (Auto Bed Leveling) and **ألوان خارجية** (external-spool multicolor). Detailed help text is retained. This avoids shrinking all Arabic text to fit two constrained rows. Safe Mode and the base translation catalog remain unchanged.
-
-Advanced fallback: `native_fonts=0` in `%APPDATA%\BambuStudio\arabic_addon.ini` disables only the native override. `native_min_points` accepts 9–18 (default 12). These values survive saving preferences; restart Bambu Studio after changes. This is a local testing build, and final dialog layout/readability still needs your acceptance testing.
+---
 
 ### الطريقة الثانية: النسخ المباشر بدون مثبّت (نسخ ولصق في المجلد)
 لمن يفضّل النسخ اليدوي دون تشغيل سكربتات `.bat` / PowerShell:
@@ -138,20 +161,9 @@ Advanced fallback: `native_fonts=0` in `%APPDATA%\BambuStudio\arabic_addon.ini` 
 
 ---
 
-### لغة النصوص في الوضع الآمن فقط / Safe Mode text policy
+### لغة النصوص في الوضع الآمن
 
-بدون مكتبة DLL، لا يستطيع خط ImGui الأصلي عرض العربية وربط حروفها في بعض
-الأجزاء. لذلك تبقى **تلميحات شريط الأدوات أعلى المشهد، رسائل تقدم التقطيع،
-ونصائح Daily Tips ونصوص المشهد غير المدعومة بالإنجليزية** بدلًا من `???`.
-تظل القوائم الأصلية وصفحات الويب التي تدعم العربية معرّبة. وقد يظهر مصطلح مشترك
-بالإنجليزية في قائمة أيضًا إذا استخدمه نفس مفتاح الترجمة داخل ImGui.
-
-In **Safe Mode (Türkçe slot) only**, viewport toolbar tooltips, slicing-progress
-messages, all bundled Daily Tips, and unsupported ImGui text stay English. Native
-menus and web pages retain Arabic where supported. Shared gettext keys may also
-appear in English in native controls. **Full Mode's Arabic catalog and DLL are unchanged.**
-This fallback cannot translate user-entered model names or remote text that is not
-part of the translation catalog.
+في **الوضع الآمن (عبر خانة `Türkçe`) فقط** وبدون مكتبة DLL، لا يستطيع خط ImGui الأصلي عرض العربية وربط حروفها في بعض الأجزاء؛ لذلك تبقى **تلميحات شريط الأدوات أعلى المشهد، ورسائل تقدم التقطيع، ونصائح Daily Tips، ونصوص المشهد غير المدعومة بالإنجليزية** بدلًا من `???`. تظل القوائم الأصلية وصفحات الويب الداعمة للعربية معرّبة، وقد يظهر مصطلح إنجليزي في قائمة إذا شاركت نفس مفتاح الترجمة مع ImGui، كما تبقى أسماء النماذج التي يدخلها المستخدم أو النصوص الواردة عبر الشبكة غير مترجمة. *(أما الوضع الكامل وملف الترجمة الكامل ومكتبة `dbgeng.dll` فلا تتأثر بهذه السياسة).*
 
 ---
 
@@ -163,7 +175,7 @@ part of the translation catalog.
 | **مصطلحات الطباعة (48)** | افتراضي / نطق عربي صوتي / مرادف عربي / إنجليزي / مخصص (`مفرد / جمع` أو `مفرد\جمع`) | `%APPDATA%\BambuStudio\arabic_keywords.json` |
 | **محضّر النص ثلاثي الأبعاد** | تبويب مستقل لتشكيل النص العربي وعكس اتجاهه بصريًا ونسخه مباشرةً إلى أداة `3D Text` (مفيد في الوضع الآمن بدون DLL) | يُنسخ إلى الحافظة |
 | **RTL & التشكيل** | تفعيل/تعطيل ربط الحروف العربية في ImGui واتجاه RTL في الصفحات الداخلية | `arabic_addon.ini` |
-| **سجل التشخيص** | معطّل افتراضياً؛ يُفعَّل من الواجهة فقط عند الحاجة لتتبع الأعطال | `%APPDATA%\BambuStudio\arabic_hook.log` |
+| **سجل التشخيص** | معطّل افتراضياً؛ يُفعَّل من الواجهة فقط عند الحاجة لتتبع الأعطال، ويُصدَّر عبر زر **حفظ سجل التشخيص** | `%APPDATA%\BambuStudio\arabic_hook.log` |
 
 ---
 
@@ -177,23 +189,12 @@ part of the translation catalog.
 
 ---
 
-## التغييرات المحلية والاختبار قبل النشر / Local testing
+## الاسترداد الآمن، التشخيص، واختبار القبول
 
-- **تعافٍ من الانقطاع:** تسجل العملية نيتها قبل تغيير الملفات وتستعيدها عند الفشل أو التشغيل التالي. لا تحذف ملف `.arabic-transaction.json` أو مجلدات `.arabic-recovery-*` يدويًا أثناء وجود مشكلة.
-- **نسخ موثوقة:** لا تُستعاد نسخة احتياطية تغيّرت بصمتها. تبقى الملفات المعدّلة والنسخ غير المؤكدة مع سجلها للمراجعة؛ لا يُحذف مجلد العربية كاملًا أو ملف استبدله برنامج آخر.
-- **حفظ سجل التشخيص:** زر لحفظ نسخة من `arabic_hook.log` في ملف محلي؛ تبويب المعاينة والتشخيص مخفي حالياً.
-- **مشروع قبول:** [`Arabic-3D-Text-Acceptance.3mf`](docs/acceptance/Arabic-3D-Text-Acceptance.3mf) يحتوي ثماني حالات نص قابل للتحرير مع مجسمات مرجعية مستقلة. اتبع [`ACCEPTANCE.md`](docs/acceptance/ACCEPTANCE.md) لاختبار الكتابة والمؤشر والتراجع والحفظ وإعادة الفتح والتصدير.
-
-The installer now journals operations, validates original backups, preserves changed
-files, and reports independently verified runtime capabilities. **Save diagnostic log**
-exports an existing `arabic_hook.log` to a chosen local file. The Preview & Diagnostics
-tab is temporarily hidden. A minimal capability status file is saved
-locally even when detailed logging is off; it contains feature flags and binary/process
-identity only, never project text or account data.
-
-All changes remain a **local testing revision** until your own acceptance checks pass.
-See [developer checks and recovery guidance](docs/TESTING.md). Manual-copy packages
-still cannot provide the installer's transaction/backup guarantees.
+- **تعافٍ تلقائي من الانقطاع:** يسجّل المثبّت خطواته مسبقًا قبل تعديل الملفات ويستعيد الحالة السابقة تلقائيًا عند الفشل أو التشغيل التالي؛ لا تحذف ملف `.arabic-transaction.json` أو مجلدات `.arabic-recovery-*` يدويًا أثناء معالجة أي عطل.
+- **نسخ احتياطية موثوقة ومراقبة السلامة:** لا تُستعاد نسخة احتياطية تغيّرت بصمتها، وتبقى الملفات المعدّلة للمراجعة دون حذف عشوائي، كما يحفظ المثبّت ملف حالة محلي مختصر يحتوي على قدرات التشغيل وهوية الملفات فقط دون أي نصوص مشاريع أو بيانات حساب.
+- **زر حفظ سجل التشخيص:** يتيح تصدير نسخة من ملف `arabic_hook.log` (إن وُجد) إلى الموقع الذي تختاره عند الحاجة للدعم أو المراجعة.
+- **مشروع اختبار القبول:** يحتوي ملف [`Arabic-3D-Text-Acceptance.3mf`](docs/acceptance/Arabic-3D-Text-Acceptance.3mf) على ثماني حالات نصية قابلة للتحرير مع مجسمات مرجعية مستقلة؛ اتبع دليل [`ACCEPTANCE.md`](docs/acceptance/ACCEPTANCE.md) لاختبار الكتابة والمؤشر والتراجع والحفظ وإعادة الفتح والتصدير، وراجع [دليل اختبارات المطورين](docs/TESTING.md) للفحوص التلقائية. *(لا توفّر حزم النسخ اليدوي المباشر ضمانات السجل التفاعلي والنسخ الاحتياطي الخاصة بالمثبّت).*
 
 ---
 
@@ -203,29 +204,3 @@ still cannot provide the installer's transaction/backup guarantees.
 python tools\update_for_new_version.py
 python tools\package_release.py
 ```
-
----
-
-<details>
-<summary>English Overview & Repository Structure</summary>
-
-Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio** (`برنامج بامبو لاب`) on Windows (tested on **Bambu Studio `02.09.02.63` and `02.09.01.70` x64**):
-- **Arabic 3D Text Tool & Dear ImGui Shaping**: Full Arabic letter joining and BiDi/RTL layout inside 3D Text Tool embossing input & 3D text meshes, tooltips, and menus while keeping Windows/Unix paths, `.3mf` filenames, mixed labels (`PLA 1`), decimals, and brackets intact.
-- **Non-destructive & ownership-aware**: Preserves signed `bambu-studio.exe` and `BambuStudio.dll`; tracks created files and versioned backups via `arabic_manifest.json`; discovers runtime hooks dynamically via `.pdata` and string XREFs and declines gracefully when targets are absent.
-- **Zero dependencies & version-aware recovery**: `BambuStudio-Arabic-Windows.zip` (console-free 3-tab GUI installer with live visual font previews, `[3D]`-font compatibility warnings, Smart App Control preflight, 48-keyword customizer with `when_en` context scoping, and 3D Text Helper + Safe No-DLL fallback), `BambuStudio-Arabic-CopyToFolder.zip`, and `BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip` require no Python, gettext, or VC++ Redistributable (`dbgeng.dll` imports only standard Windows system DLLs: `KERNEL32.dll`, `USER32.dll`, `GDI32.dll`, `gdiplus.dll`).
-
-| Path | Purpose |
-| --- | --- |
-| `Install-Arabic.vbs` / `Install-Arabic.bat` / `Install-Arabic.ps1` | Console-free launcher + UAC progress bar, zero-dependency 3-tab GUI Installer, `-UpdateIfChanged` update sync, live font preview, 48-Keyword customizer, and 3D Text Helper |
-| `Recovery-Core.ps1` / `Compatibility.ps1` / `Diagnostics.ps1` | Shared WAL recovery engine + ACL snapshots, `compatibility.json` Smart App Control & version checks, and diagnostic bundle builder |
-| `Uninstall-Arabic.ps1` | Ownership-aware clean uninstaller sharing `Recovery-Core.ps1` and version-checked backup/language restorer |
-| `translations/BambuStudio_ar.po`, `.mo` & `BambuStudio_full.mo` | Arabic catalog (`6,516` strings: `6,467` translated, `49` intentionally English tokens/units, `0` untranslated prose; 6 Arabic plural forms) + compact Full Mode catalog |
-| `translations/keywords_glossary.json`, `full_mode_compact_labels.json`, `safe_mode_fallback_sources.json` & `imgui_ascii_keys.json` | 48 curated 3D printing terms + Phonetic Arabic, `when_en` scoping, Full Mode compact labels, Safe Mode fallback policy, and ImGui key data |
-| `translations/web_text_ar.json` & `device_page_html_ar.json` | Arabic strings for Home, Wizard & Device pages |
-| `assets/fonts/` | Google `NotoSansArabic-Regular.ttf` & `NotoSansArabic-Bold.ttf` (`OFL.txt`) |
-| `runtime_hook/` | C++20 source (`native_fonts`, ImGui shaping, RTL/BiDi, HMS backup) + MinHook (`LICENSE.txt`) + `build.bat` + `test_arabic_runtime.cpp` |
-| `tools/` | `mo_compiler.py`, `patch_web_resources.py`, `build_full_mode_catalog.py`, `sync_recovery_core.py`, `update_compatibility_docs.py`, `update_for_new_version.py`, `package_release.py` |
-| `tests/` & `docs/` | Automated C++, PO/MO/patch/license, PowerShell install/update/recovery/progress fixture suites, `docs/TESTING.md`, and `docs/acceptance/` 3MF fixtures |
-| `upstream_patch/` | Verified C++ patch proposal (`git apply --check` clean) for `bambulab/BambuStudio` |
-
-</details>
