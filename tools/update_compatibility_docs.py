@@ -9,14 +9,13 @@ def main():
     info=json.loads((ROOT/'compatibility.json').read_text(encoding='utf-8'))
     latest=info['latest_tested_version'];versions=', '.join(f'`{v}`' for v in info['tested_versions'])
     block=f'''{START}
-## توافق إصدارات Bambu Studio / Bambu Studio compatibility
+## توافق إصدارات Bambu Studio
 
-- **آخر إصدار Bambu Studio مختبر / Latest recorded tested version: `{latest}` — {info['platform']}**.
-- الإصدارات المسجلة / Recorded tested builds: {versions}.
-- يكشف المثبّت إصدار البرنامج من مجلد التثبيت المحدد ويقارنه بهذه القائمة؛ إصدار أحدث أو غير مسجل لا يُعد مختبرًا تلقائيًا.
-- The installer displays the installed version beside the latest tested version. Newer or unlisted builds are marked **untested**, not automatically supported.
-- حالة التحقق / Verification status (`{info['recorded_on']}`): تم اعتماد التوافق لإصدار `{latest}` على `{info['platform']}` — {info['scope']}
-- مصدر المعلومات / Source of truth: [`compatibility.json`](compatibility.json). Detecting an installed version never updates the tested list.
+- **آخر إصدار مختبَر من Bambu Studio:** `{latest}` ({info['platform']}).
+- **الإصدارات المختبَرة المسجّلة:** {versions}.
+- يعرض المثبّت الإصدار المثبّت على جهازك بجانب آخر إصدار مختبَر، وتُوسَم الإصدارات الأحدث أو غير المدرجة بأنها **غير مختبَرة** (ولا يعني ذلك عدم عملها؛ إذ تستمر الترجمة بالعمل وتبقى النصوص الجديدة بالإنجليزية لحين تحديث الترجمة).
+- **حالة التحقق (`{info['recorded_on']}`):** تم اعتماد التوافق لإصدار `{latest}` على `{info['platform']}`.
+- **مصدر بيانات التوافق:** [`compatibility.json`](compatibility.json) (اكتشاف الإصدار المثبّت لا يعدّل قائمة الإصدارات المختبَرة تلقائيًا).
 {END}'''
     path=ROOT/'README.md';original=path.read_text(encoding='utf-8')
     if START in original:

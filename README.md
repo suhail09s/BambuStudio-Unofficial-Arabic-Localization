@@ -207,12 +207,11 @@ python tools\package_release.py
 ---
 
 <!-- BEGIN_COMPATIBILITY -->
-## توافق إصدارات Bambu Studio / Bambu Studio compatibility
+## توافق إصدارات Bambu Studio
 
-- **آخر إصدار Bambu Studio مختبر / Latest recorded tested version: `02.09.02.63` — Windows x64**.
-- الإصدارات المسجلة / Recorded tested builds: `02.09.01.70`, `02.09.02.62`, `02.09.02.63`.
-- يكشف المثبّت إصدار البرنامج من مجلد التثبيت المحدد ويقارنه بهذه القائمة؛ إصدار أحدث أو غير مسجل لا يُعد مختبرًا تلقائيًا.
-- The installer displays the installed version beside the latest tested version. Newer or unlisted builds are marked **untested**, not automatically supported.
-- حالة التحقق / Verification status (`2026-12-06`): تم اعتماد التوافق لإصدار `02.09.02.63` على `Windows x64` — Verified release compatibility for Bambu Studio 02.09.02.63 on Windows x64.
-- مصدر المعلومات / Source of truth: [`compatibility.json`](compatibility.json). Detecting an installed version never updates the tested list.
+- **آخر إصدار مختبَر من Bambu Studio:** `02.09.02.63` (Windows x64).
+- **الإصدارات المختبَرة المسجّلة:** `02.09.01.70`, `02.09.02.62`, `02.09.02.63`.
+- يعرض المثبّت الإصدار المثبّت على جهازك بجانب آخر إصدار مختبَر، وتُوسَم الإصدارات الأحدث أو غير المدرجة بأنها **غير مختبَرة** (ولا يعني ذلك عدم عملها؛ إذ تستمر الترجمة بالعمل وتبقى النصوص الجديدة بالإنجليزية لحين تحديث الترجمة).
+- **حالة التحقق (`2026-12-06`):** تم اعتماد التوافق لإصدار `02.09.02.63` على `Windows x64`.
+- **مصدر بيانات التوافق:** [`compatibility.json`](compatibility.json) (اكتشاف الإصدار المثبّت لا يعدّل قائمة الإصدارات المختبَرة تلقائيًا).
 <!-- END_COMPATIBILITY -->
