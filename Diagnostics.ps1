@@ -26,7 +26,7 @@ function Get-AddonDiagnostics {
     param([string]$TargetDir)
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add('BambuStudio-Arabic local diagnostics (schema 1)')
-    $lines.Add('Add-on: 1.4.0')
+    $lines.Add('Add-on: 1.5.0')
     $lines.Add('No account details, document text, custom terms, logs, or absolute paths are included.')
     $lines.Add('Latest recorded tested version: ' + (Get-CompatibilityInfo).latest_tested_version)
     if (-not $TargetDir -or -not (Test-Path -LiteralPath (Join-Path $TargetDir 'bambu-studio.exe'))) {
