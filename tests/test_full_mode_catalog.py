@@ -23,8 +23,8 @@ def main():
     with zipfile.ZipFile(ROOT/'dist/BambuStudio-Arabic-CopyToFolder.zip') as z:
         assert z.read('resources/i18n/ar/BambuStudio.mo') == (ROOT/'translations/BambuStudio_full.mo').read_bytes()
     with zipfile.ZipFile(ROOT/'dist/BambuStudio-Arabic-Windows.zip') as z:
-        assert z.read('BambuStudio-Arabic/BambuStudio_full.mo') == (ROOT/'translations/BambuStudio_full.mo').read_bytes()
-        assert z.read('BambuStudio-Arabic/BambuStudio.mo') == (ROOT/'translations/BambuStudio.mo').read_bytes()
+        assert z.read('BambuStudio-Arabic/data/BambuStudio_full.mo') == (ROOT/'translations/BambuStudio_full.mo').read_bytes()
+        assert z.read('BambuStudio-Arabic/data/BambuStudio.mo') == (ROOT/'translations/BambuStudio.mo').read_bytes()
     print('PASS [full captions] exactly two fixed-row captions changed; all descriptions, plurals and base translations preserved')
 
 if __name__ == '__main__': main()

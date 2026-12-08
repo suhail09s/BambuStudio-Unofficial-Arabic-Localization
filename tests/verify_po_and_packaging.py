@@ -131,12 +131,15 @@ def check_release_zips() -> None:
             for req in reqs:
                 assert any(n == req or n.endswith("/" + req) for n in names), f"{rel} missing license file {req}"
             if rel == "dist/BambuStudio-Arabic-Windows.zip":
-                assert "BambuStudio-Arabic/Recovery-Core.ps1" in names
+                top_items = {n.split("/")[1] for n in names if n.startswith("BambuStudio-Arabic/") and len(n.split("/")) > 1 and n.split("/")[1]}
+                assert top_items == {"Install-Arabic.bat", "Uninstall-Arabic.bat", "data"}, f"Unexpected root items in installer zip: {sorted(top_items)}"
+                assert "BambuStudio-Arabic/data/Recovery-Core.ps1" in names
                 assert any(n.endswith("Arabic-3D-Text-Acceptance.3mf") for n in names)
                 assert any(n.endswith("ACCEPTANCE.md") for n in names)
-                bat_bytes = zf.read("BambuStudio-Arabic/Install-Arabic.bat")
-                assert not bat_bytes.startswith(b"\xef\xbb\xbf"), "Install-Arabic.bat must not have UTF-8 BOM"
-                assert b"\r\n" in bat_bytes and (bat_bytes.count(b"\n") == bat_bytes.count(b"\r\n")), "Install-Arabic.bat must use CRLF line endings"
+                for bat_name in ("BambuStudio-Arabic/Install-Arabic.bat", "BambuStudio-Arabic/Uninstall-Arabic.bat"):
+                    bat_bytes = zf.read(bat_name)
+                    assert not bat_bytes.startswith(b"\xef\xbb\xbf"), f"{bat_name} must not have UTF-8 BOM"
+                    assert b"\r\n" in bat_bytes and (bat_bytes.count(b"\n") == bat_bytes.count(b"\r\n")), f"{bat_name} must use CRLF line endings"
     print("PASS [zips] integrity + full license files verified across all 3 ZIPs")
 
 

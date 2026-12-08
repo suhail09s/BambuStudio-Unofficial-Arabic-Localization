@@ -16,6 +16,11 @@ try {
     } finally { $archive.Dispose() }
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $temp)
     $package = Join-Path $temp 'BambuStudio-Arabic'
+    $rootEntries = @(Get-ChildItem -LiteralPath $package -Force | Select-Object -ExpandProperty Name | Sort-Object)
+    if (($rootEntries -join ',') -ne 'data,Install-Arabic.bat,Uninstall-Arabic.bat') {
+        throw "Unexpected package root items: $($rootEntries -join ', ')"
+    }
+    $dataDir = Join-Path $package 'data'
     $mock = Join-Path $temp 'mock-bambu'
     foreach ($dir in @($mock, (Join-Path $mock 'resources\i18n\tr'), (Join-Path $env:APPDATA 'BambuStudio'))) {
         [IO.Directory]::CreateDirectory($dir) | Out-Null
@@ -23,17 +28,17 @@ try {
     [IO.File]::WriteAllText((Join-Path $mock 'bambu-studio.exe'), 'MOCK')
     [IO.File]::WriteAllText((Join-Path $mock 'resources\i18n\tr\BambuStudio.mo'), 'ORIGINAL_TR')
     [IO.File]::WriteAllText((Join-Path $env:APPDATA 'BambuStudio\BambuStudio.conf'), '{"language":"fr_FR"}')
-    foreach ($required in @('Install-Arabic.vbs','Recovery-Core.ps1','Compatibility.ps1','compatibility.json','Diagnostics.ps1',
+    foreach ($required in @('Install-Arabic.ps1','Uninstall-Arabic.ps1','Recovery-Core.ps1','Compatibility.ps1','compatibility.json','Diagnostics.ps1',
         'docs\TESTING.md','docs\acceptance\Arabic-3D-Text-Acceptance.3mf','docs\acceptance\ACCEPTANCE.md')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $package $required))) { throw "Package missing $required" }
+        if (-not (Test-Path -LiteralPath (Join-Path $dataDir $required))) { throw "Package data missing $required" }
     }
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $package 'Install-Arabic.ps1') -BambuDir $mock -Silent -SafeModeNoDll 0
+    & cmd.exe /c "`"$(Join-Path $package 'Install-Arabic.bat')`" -BambuDir `"$mock`" -Silent -SafeModeNoDll 0"
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $mock 'dbgeng.dll'))) { throw 'Packaged Full Mode install failed' }
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $package 'Install-Arabic.ps1') -BambuDir $mock -Silent -SafeModeNoDll 1
+    & cmd.exe /c "`"$(Join-Path $package 'Install-Arabic.bat')`" -BambuDir `"$mock`" -Silent -SafeModeNoDll 1"
     if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath (Join-Path $mock 'dbgeng.dll'))) { throw 'Packaged Safe Mode transition failed' }
-    $report = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $package 'Install-Arabic.ps1') -BambuDir $mock -DiagnosticsOnly
+    $report = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dataDir 'Install-Arabic.ps1') -BambuDir $mock -DiagnosticsOnly
     if ($LASTEXITCODE -ne 0 -or ($report -join "`n") -notmatch 'Latest recorded tested version:') { throw 'Packaged diagnostics failed' }
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $package 'Uninstall-Arabic.ps1') -BambuDir $mock -Silent
+    & cmd.exe /c "`"$(Join-Path $package 'Uninstall-Arabic.bat')`" -BambuDir `"$mock`" -Silent"
     if ($LASTEXITCODE -ne 0 -or [IO.File]::ReadAllText((Join-Path $mock 'resources\i18n\tr\BambuStudio.mo')) -ne 'ORIGINAL_TR') { throw 'Packaged uninstall did not restore Turkish' }
     if ((Get-Content -LiteralPath (Join-Path $env:APPDATA 'BambuStudio\BambuStudio.conf') -Raw) -notmatch 'fr_FR') { throw 'Packaged uninstall did not restore original language' }
     Write-Host 'PASS [package] extracted Full/Safe transition, diagnostics, dependencies, acceptance project and uninstall'

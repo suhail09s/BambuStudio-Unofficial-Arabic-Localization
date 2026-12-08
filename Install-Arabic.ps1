@@ -18,7 +18,8 @@
     [string]$HmsFallback = "1",
     [string]$EnableLogging = "0",
     [string]$AddonEnabled = "1",
-    [string]$SafeModeNoDll = ""
+    [string]$SafeModeNoDll = "",
+    [switch]$Force
 )
 
 $ErrorActionPreference = "Stop"
@@ -712,6 +713,12 @@ function Publish-CustomizedCatalog {
     } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force } }
 }
 
+function Test-IsBackupOrVerificationFailure {
+    param([string]$Message)
+    if (-not $Message) { return $false }
+    return ($Message -match '(?i)Invalid recovery manifest|Missing or changed backup|Untracked backup|Damaged transaction snapshot|Invalid recovery journal|File changed outside the interrupted operation|recovery journal|Private snapshot permissions|unrelated dbgeng\.dll|Unsupported manifest schema|Invalid backup record|Invalid created-file hash|Invalid installation mode')
+}
+
 function Invoke-InstallCore {
     param(
         [string]$TargetDir,
@@ -726,7 +733,8 @@ function Invoke-InstallCore {
         [bool]$UseLog,
         [bool]$UseEnabled,
         [string]$KwJsonPath = "",
-        [bool]$UseSafeNoDll = $false
+        [bool]$UseSafeNoDll = $false,
+        [bool]$UseForce = $false
     )
 
     if (-not $TargetDir -or -not (Test-Path (Join-Path $TargetDir "bambu-studio.exe"))) {
@@ -737,7 +745,7 @@ function Invoke-InstallCore {
     }
 
     Report-InstallProgress 5 'Checking files and preparing recovery...' 'جارٍ فحص الملفات وتجهيز الاسترجاع...'
-    Start-AddonTransaction $TargetDir
+    Start-AddonTransaction $TargetDir -Force:$UseForce
     try {
     $dllSrc = Resolve-PayloadPath @("runtime_hook\build\dbgeng.dll", "dbgeng.dll")
     $moSrc  = Resolve-PayloadPath @("translations\BambuStudio.mo", "BambuStudio.mo")
@@ -754,7 +762,17 @@ function Invoke-InstallCore {
     }
 
     $bambuVersion = Get-BambuAppVersion -TargetDir $TargetDir
-    $manifest = Read-InstallManifest -TargetDir $TargetDir
+    try {
+        $manifest = Read-InstallManifest -TargetDir $TargetDir
+    } catch {
+        if (-not $UseForce) { throw }
+        $mPath = Get-ManifestPath $TargetDir
+        if (Test-Path -LiteralPath $mPath) { Remove-ManagedFile $mPath }
+        $manifest = @{ schema_version = 2; addon_version = '1.4.0'; bambu_version = ''; bambu_dll_sha256 = ''; mode = ''; created_files = @{}; modified_files = @{} }
+    }
+    if ($UseForce) {
+        Reset-ConflictingStateForForceInstall -TargetDir $TargetDir -Manifest $manifest -UseSafeNoDll $UseSafeNoDll
+    }
     $manifest.bambu_version = $bambuVersion
     $manifest.bambu_dll_sha256 = Get-FileSha256 (Join-Path $TargetDir "BambuStudio.dll")
     $manifest.mode = if ($UseSafeNoDll) { "safe_nodll" } else { "full" }
@@ -1165,6 +1183,7 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
 
         }
         $fwd = @("-BambuDir", "`"$detectedDir`"", "-Silent")
+        if ($Force) { $fwd += "-Force" }
         if ($Uninstall) {
             $fwd += "-Uninstall"
         } else {
@@ -1194,13 +1213,13 @@ if ($Silent -or $Uninstall -or $ConfigOnly) {
     Write-Host "Installed Bambu Studio: $($versionSummary.installed); latest tested: $($versionSummary.latest_tested); compatibility: $($versionSummary.state)"
     if ($Uninstall) {
         Report-InstallProgress 10 'Restoring verified backups and removing owned files...' 'جارٍ استعادة النسخ الموثوقة وإزالة ملفات الإضافة...'
-        Invoke-UninstallCore -TargetDir $detectedDir
+        Invoke-UninstallCore -TargetDir $detectedDir -Force:$Force
         Report-InstallProgress 100 'Uninstall completed.' 'اكتملت الإزالة.'
         Write-Host "Uninstall finished. Any unresolved files/backups remain recorded in arabic_manifest.json at $detectedDir" -ForegroundColor Green
     } else {
         Invoke-InstallCore -TargetDir $detectedDir -Preset $FontPreset -CustReg $CustomFontRegular -CustBold $CustomFontBold `
             -Scale $FontScale -UseArConf $bSetLanguageConfig -UseWebRtl $bWebRtl -UseBidi $bBidiShaping `
-            -UseHms $bHmsFallback -UseLog $bEnableLogging -UseEnabled $bAddonEnabled -KwJsonPath $KeywordsFile -UseSafeNoDll $bSafeModeNoDll
+            -UseHms $bHmsFallback -UseLog $bEnableLogging -UseEnabled $bAddonEnabled -KwJsonPath $KeywordsFile -UseSafeNoDll $bSafeModeNoDll -UseForce ([bool]$Force)
         Write-Host "BambuStudio-Arabic installed successfully into $detectedDir" -ForegroundColor Green
     }
     exit 0
@@ -2640,8 +2659,11 @@ function Refresh-Status {
     $hookOk = ($d -and (Test-IsOurHookDll (Join-Path $d "dbgeng.dll")))
     $moOk = ($d -and (Test-Path (Join-Path $d "resources\i18n\ar\BambuStudio.mo")))
     $recordedMode = ''
-    try { if ($d -and (Test-Path -LiteralPath (Get-ManifestPath $d))) { $recordedMode = (Read-InstallManifest $d).mode } } catch { $recordedMode = 'invalid' }
+    $manifestPresent = ($d -and (Test-Path -LiteralPath (Get-ManifestPath $d)))
+    try { if ($manifestPresent) { $recordedMode = (Read-InstallManifest $d).mode } } catch { $recordedMode = 'invalid' }
     $safeOk = ($d -and $recordedMode -eq 'safe_nodll')
+    $legacyFiles = if ($exeOk -and -not $manifestPresent) { @(Get-DetectedLegacyLocalizationFiles $d) } else { @() }
+    $hasLegacy = ($legacyFiles.Count -gt 0)
     $running = [bool](Test-BambuRunningInDir $d)
     $btnKillApp.Visible = $running
     $sac = Get-SmartAppControlState
@@ -2656,12 +2678,16 @@ function Refresh-Status {
     if ($uiLang -eq "ar") {
         if (-not $exeOk) {
             $lblStatus.Text = "الحالة: لم يتم العثور على bambu-studio.exe في هذا المسار."
+        } elseif ($recordedMode -eq 'invalid') {
+            $lblStatus.Text = "الحالة: سجل الاسترجاع (arabic_manifest.json) غير صالح$verTag — يمكنك التحديث أو فرض الإزالة للتنظيف."
         } elseif ($syncState.needs_update) {
             $lblStatus.Text = "الحالة: تم تحديث Bambu Studio منذ آخر تثبيت للتعريب — اضغط «تثبيت / تحديث التعريب» لإعادة تطبيق تفضيلاتك."
         } elseif ($hookOk -and $moOk) {
             $lblStatus.Text = "الحالة: ملفات التعريب الكامل مثبتة؛ تحقق من قدرات التشغيل في التشخيص$verTag."
         } elseif ($safeOk) {
             $lblStatus.Text = "الحالة: التعريب مُثبّت بالوضع الآمن بدون DLL$verTag (عبر خانة Türkçe)."
+        } elseif ($hasLegacy) {
+            $lblStatus.Text = "الحالة: تم رصد ملفات تعريب قديمة أو يدوية ($($legacyFiles.Count))$verTag — اضغط تثبيت للترقية أو إزالة للتنظيف."
         } else {
             $lblStatus.Text = "الحالة: تم العثور على Bambu Studio$verTag — التعريب غير مُثبّت بعد."
         }
@@ -2672,12 +2698,16 @@ function Refresh-Status {
     } else {
         if (-not $exeOk) {
             $lblStatus.Text = "Status: bambu-studio.exe not found in selected folder."
+        } elseif ($recordedMode -eq 'invalid') {
+            $lblStatus.Text = "Status: Recovery manifest is invalid or corrupted$verTag — click Install to override or Uninstall to clean."
         } elseif ($syncState.needs_update) {
             $lblStatus.Text = "Status: Bambu Studio updated since last localization install — click 'Install / Update' to re-apply settings."
         } elseif ($hookOk -and $moOk) {
             $lblStatus.Text = "Status: Full Arabic files installed; runtime unverified$verTag."
         } elseif ($safeOk) {
             $lblStatus.Text = "Status: Arabic UI installed in Safe Mode (No DLL)$verTag (via Türkçe slot)."
+        } elseif ($hasLegacy) {
+            $lblStatus.Text = "Status: Legacy or manual localization files detected ($($legacyFiles.Count))$verTag — Install to upgrade or Uninstall to clean."
         } else {
             $lblStatus.Text = "Status: Bambu Studio found$verTag — Arabic UI not installed yet."
         }
@@ -2972,14 +3002,8 @@ $btnInstall.Add_Click({
         return
     }
 
-    Start-InstallerOperation
-    try {
-        $pair = Get-FontPairForPreset -Preset $preset -CustReg $customFontPath -CustBold ""
-        Write-AddonIni -Enabled $chkEnabled.Checked -Logging $chkLog.Checked -Bidi $chkBidi.Checked `
-            -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked -SafeNoDll $chkSafeNoDll.Checked
-        $savedKwPath = Save-UserKeywords -Choices (Get-GuiKeywordChoices)
-        $confLang = if ($chkSafeNoDll.Checked) { "tr_TR" } else { "ar" }
-
+    function Invoke-GuiInstallAttempt {
+        param([bool]$ForceInstall = $false)
         $needsAdmin = Test-DirNeedsAdmin $d
         if ($needsAdmin -and -not (Test-IsAdmin)) {
             $fwd = @(
@@ -2995,6 +3019,7 @@ $btnInstall.Add_Click({
                 "-AddonEnabled", $(if ($chkEnabled.Checked) { "1" } else { "0" }),
                 "-SafeModeNoDll", $(if ($chkSafeNoDll.Checked) { "1" } else { "0" })
             )
+            if ($ForceInstall) { $fwd += "-Force" }
             if ($preset -eq "Custom" -and $customFontPath) {
                 $fwd += @("-CustomFontRegular", "`"$customFontPath`"")
             }
@@ -3004,8 +3029,39 @@ $btnInstall.Add_Click({
         } else {
             Invoke-InstallCore -TargetDir $d -Preset $preset -CustReg $customFontPath -CustBold "" `
                 -Scale $scale -UseArConf $chkSetAr.Checked -UseWebRtl $chkWebRtl.Checked -UseBidi $chkBidi.Checked `
-                -UseHms $chkHms.Checked -UseLog $chkLog.Checked -UseEnabled $chkEnabled.Checked -KwJsonPath $savedKwPath -UseSafeNoDll $chkSafeNoDll.Checked
+                -UseHms $chkHms.Checked -UseLog $chkLog.Checked -UseEnabled $chkEnabled.Checked -KwJsonPath $savedKwPath -UseSafeNoDll $chkSafeNoDll.Checked -UseForce $ForceInstall
         }
+    }
+
+    Start-InstallerOperation
+    try {
+        $pair = Get-FontPairForPreset -Preset $preset -CustReg $customFontPath -CustBold ""
+        Write-AddonIni -Enabled $chkEnabled.Checked -Logging $chkLog.Checked -Bidi $chkBidi.Checked `
+            -Scale $scale -FontReg $pair[0] -FontBold $pair[1] -RtlWeb $chkWebRtl.Checked -SafeNoDll $chkSafeNoDll.Checked
+        $savedKwPath = Save-UserKeywords -Choices (Get-GuiKeywordChoices)
+        $confLang = if ($chkSafeNoDll.Checked) { "tr_TR" } else { "ar" }
+
+        $completed = $false
+        try {
+            Invoke-GuiInstallAttempt -ForceInstall $false
+            $completed = $true
+        } catch {
+            $errText = $_.Exception.Message
+            if (-not (Test-IsBackupOrVerificationFailure $errText)) { throw }
+            Report-InstallProgress 0 'Backup or verification check failed.' 'فشل التحقق من النسخ الاحتياطي أو سجل التثبيت.'
+            $forceMsg = if ($uiLang -eq "ar") {
+                "فشل التحقق من النسخ الاحتياطي أو ملفات التثبيت السابقة:`n`n$errText`n`nقد يحدث هذا بسبب بقايا تعريب قديم أو تغيّر النسخ الاحتياطية.`nهل تريد فرض تثبيت التعريب الآن (تصفير السجلات/النسخ الاحتياطية المتعارضة وإعادة تثبيت التعريب)؟"
+            } else {
+                "Backup or installation verification failed:`n`n$errText`n`nThis usually happens due to legacy localization leftovers or mismatched backup files.`nDo you want to force installation (reset conflicting backup/recovery records and install localization)?"
+            }
+            if ([System.Windows.Forms.MessageBox]::Show($form, $forceMsg, "BambuStudio-Arabic", "YesNo", "Warning") -ne "Yes") {
+                Refresh-Status
+                return
+            }
+            Invoke-GuiInstallAttempt -ForceInstall $true
+            $completed = $true
+        }
+        if (-not $completed) { return }
         Report-InstallProgress 100 'Operation completed.' 'اكتملت العملية.'
         Refresh-Status
         $okMsg = if ($uiLang -eq "ar") {
@@ -3038,28 +3094,67 @@ $btnUninstall.Add_Click({
         return
     }
     $qUninst = if ($uiLang -eq "ar") {
-        "هل تريد بالتأكيد إزالة تعريب Bambu Studio؟`n• ستُحذف فقط ملفات الإضافة المسجّلة وتُستعاد ملفاتك ولغتك السابقة تلقائياً.`n• ستبقى اختياراتك للمصطلحات والخطوط محفوظة في %APPDATA% للاستخدام مستقبلاً."
+        "هل تريد بالتأكيد إزالة تعريب Bambu Studio؟`n• ستُحذف ملفات الإضافة المسجّلة وأي بقايا تعريب قديمة تم التحقق منها، وتُستعاد ملفاتك ولغتك السابقة تلقائياً.`n• ستبقى اختياراتك للمصطلحات والخطوط محفوظة في %APPDATA% للاستخدام مستقبلاً."
     } else {
-        "Uninstall BambuStudio-Arabic from '$d'?`n• Only files owned by this add-on will be removed, and verified backups plus your original language will be restored.`n• Saved preferences in %APPDATA% remain intact for future installs."
+        "Uninstall BambuStudio-Arabic from '$d'?`n• Tracked add-on files and verified legacy localization leftovers will be removed, and verified backups plus your original language will be restored.`n• Saved preferences in %APPDATA% remain intact for future installs."
     }
     if ([System.Windows.Forms.MessageBox]::Show($qUninst, "BambuStudio-Arabic", "YesNo", "Question") -ne "Yes") { return }
-    Start-InstallerOperation
-    try {
-        Report-InstallProgress 10 'Restoring verified backups and removing owned files...' 'جارٍ استعادة النسخ الموثوقة وإزالة ملفات الإضافة...'
+
+    function Invoke-GuiUninstallAttempt {
+        param([bool]$ForceClean = $false)
         $needsAdmin = Test-DirNeedsAdmin $d
         if ($needsAdmin -and -not (Test-IsAdmin)) {
-            $rc = Run-ElevatedAction -ExtraArgs @("-BambuDir", "`"$d`"", "-Silent", "-Uninstall")
+            $argsU = @("-BambuDir", "`"$d`"", "-Silent", "-Uninstall")
+            if ($ForceClean) { $argsU += "-Force" }
+            $rc = Run-ElevatedAction -ExtraArgs $argsU
             if ($rc -ne 0) { throw "Uninstaller exited with code $rc" }
             Restore-BambuLanguageConf
         } else {
-            Invoke-UninstallCore -TargetDir $d
+            Invoke-UninstallCore -TargetDir $d -Force:$ForceClean
+        }
+    }
+
+    Start-InstallerOperation
+    try {
+        Report-InstallProgress 10 'Restoring verified backups and removing localization files...' 'جارٍ استعادة النسخ الموثوقة وإزالة ملفات التعريب...'
+        $forcedClean = $false
+        try {
+            Invoke-GuiUninstallAttempt -ForceClean $false
+        } catch {
+            $errText = $_.Exception.Message
+            if (-not (Test-IsBackupOrVerificationFailure $errText)) { throw }
+            $qForceUninst = if ($uiLang -eq "ar") {
+                "تعذّرت الإزالة القياسية بسبب تلف سجل الاسترجاع أو عدم تطابق النسخ الاحتياطية:`n`n$errText`n`nهل تريد فرض التنظيف لإزالة جميع ملفات التعريب المكتشفة؟"
+            } else {
+                "Standard uninstall stopped because the recovery manifest or backups are corrupted:`n`n$errText`n`nForce cleanup and remove all detected localization files?"
+            }
+            if ([System.Windows.Forms.MessageBox]::Show($form, $qForceUninst, "BambuStudio-Arabic", "YesNo", "Warning") -ne "Yes") {
+                Refresh-Status
+                return
+            }
+            Invoke-GuiUninstallAttempt -ForceClean $true
+            $forcedClean = $true
+        }
+        $remaining = Test-Path -LiteralPath (Get-ManifestPath $d)
+        if (-not $forcedClean -and $remaining) {
+            $qRem = if ($uiLang -eq "ar") {
+                "انتهت الإزالة القياسية مع بقاء ملفات أو نسخ احتياطية متعارضة مسجّلة في arabic_manifest.json.`nهل تريد فرض تنظيف الملفات المتبقية وتصفير السجل؟"
+            } else {
+                "Standard uninstall left conflicting backups or changed files recorded in arabic_manifest.json.`nForce clean remaining localization records and backups?"
+            }
+            if ([System.Windows.Forms.MessageBox]::Show($form, $qRem, "BambuStudio-Arabic", "YesNo", "Warning") -eq "Yes") {
+                Invoke-GuiUninstallAttempt -ForceClean $true
+                $forcedClean = $true
+            }
         }
         Report-InstallProgress 100 'Operation completed.' 'اكتملت العملية.'
         Refresh-Status
         $remaining = Test-Path -LiteralPath (Get-ManifestPath $d)
         $okMsg = if ($remaining) {
             if ($uiLang -eq "ar") { "انتهت الإزالة مع الاحتفاظ بملفات تغيّرت أو نسخ تحتاج مراجعة. راجع التشخيص و arabic_manifest.json." } else { "Uninstall finished with changed files or backups preserved for review. See diagnostics and arabic_manifest.json." }
-        } elseif ($uiLang -eq "ar") { "تمت إزالة ملفات الإضافة المسجّلة واستعادة النسخ الموثوقة واللغة السابقة." } else { "Tracked add-on files removed; verified backups and previous language restored." }
+        } elseif ($forcedClean) {
+            if ($uiLang -eq "ar") { "تم فرض التنظيف وإزالة جميع ملفات التعريب وبقاياها واستعادة اللغة السابقة." } else { "Forced cleanup removed all detected localization files and restored previous language." }
+        } elseif ($uiLang -eq "ar") { "تمت إزالة ملفات الإضافة وإزالة البقايا القديمة واستعادة النسخ الموثوقة واللغة السابقة." } else { "Tracked and outdated localization files removed; verified backups and previous language restored." }
         [System.Windows.Forms.MessageBox]::Show($okMsg, "BambuStudio-Arabic", "OK", "Information") | Out-Null
     } catch {
         Report-InstallProgress 0 'Operation failed or was cancelled; see details.' 'فشلت العملية أو أُلغيت؛ راجع التفاصيل.'

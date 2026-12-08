@@ -14,14 +14,14 @@
 Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio** (`برنامج بامبو لاب`) on Windows (tested on **Bambu Studio `02.09.02.63` and `02.09.01.70` x64**):
 - **Arabic 3D Text Tool & Dear ImGui Shaping**: Full Arabic letter joining and BiDi/RTL layout inside 3D Text Tool embossing input & 3D text meshes, tooltips, and menus while keeping Windows/Unix paths, `.3mf` filenames, mixed labels (`PLA 1`), decimals, and brackets intact.
 - **Native Dialog Sizing & Fonts (`UI+3D` vs. `3D`)**: Full Mode applies **Segoe UI**, **Tahoma**, or **Arial** across both ImGui and native HarmonyOS-based labels (including AMS Settings and Send Print Job) via GDI/GDI+ with a DPI-aware **12pt minimum** and concise fixed-row Send captions (`BambuStudio_full.mo`), while **Noto Sans Arabic**, extra Windows Arabic fonts, and custom `.ttf` files (`3D` scope) warn the user and fall back cleanly to `Segoe UI` on native dialogs.
-- **Non-destructive & Ownership-aware**: Preserves signed `bambu-studio.exe` and `BambuStudio.dll`; tracks created files and versioned backups via `arabic_manifest.json` + WAL recovery (`Recovery-Core.ps1`); discovers runtime hooks dynamically via `.pdata` and string XREFs and declines gracefully when targets are absent.
-- **Zero Dependencies & 3-Tab GUI Installer**: `BambuStudio-Arabic-Windows.zip` includes a console-free launcher (`Install-Arabic.vbs` with UAC progress bar), live visual font-by-font previews, Smart App Control preflight, 48-keyword customizer (`when_en` context scoping), the **3D Text Helper** tab, Safe No-DLL fallback, `-UpdateIfChanged` update sync, and the **Save diagnostic log** button (`dbgeng.dll` imports only standard Windows system DLLs: `KERNEL32.dll`, `USER32.dll`, `GDI32.dll`, `gdiplus.dll`).
+- **Non-destructive & Ownership-aware**: Preserves signed `bambu-studio.exe` and `BambuStudio.dll`; tracks created files and versioned backups via `arabic_manifest.json` + WAL recovery (`Recovery-Core.ps1`), detects and cleans up verified legacy/manual localization leftovers on uninstall, offers a **Force Install** confirmation prompt if verification or backup checks fail (`-Force`), and discovers runtime hooks dynamically via `.pdata` and string XREFs across app updates.
+- **Zero Dependencies & 3-Tab GUI Installer**: `BambuStudio-Arabic-Windows.zip` extracts cleanly to 3 root items (`Install-Arabic.bat`, `Uninstall-Arabic.bat`, and `data/` enclosing all internal scripts/assets) with a UAC progress bar, live visual font-by-font previews, Smart App Control preflight, 48-keyword customizer (`when_en` context scoping), **3D Text Helper** tab, Safe No-DLL fallback, `-UpdateIfChanged` update sync, and **Save diagnostic log** button (`dbgeng.dll` imports only standard Windows system DLLs: `KERNEL32.dll`, `USER32.dll`, `GDI32.dll`, `gdiplus.dll`).
 
 | Path | Purpose |
 | --- | --- |
-| `Install-Arabic.vbs` / `Install-Arabic.bat` / `Install-Arabic.ps1` | Console-free launcher + UAC progress bar, zero-dependency 3-tab GUI Installer, `-UpdateIfChanged` update sync, live font preview, 48-Keyword customizer, and 3D Text Helper |
+| `Install-Arabic.bat` / `Install-Arabic.ps1` | Direct `.bat` launcher (zero VBScript dependency) + UAC progress bar, zero-dependency 3-tab GUI Installer, `-UpdateIfChanged` update sync, live font preview, 48-Keyword customizer, and 3D Text Helper |
 | `Recovery-Core.ps1` / `Compatibility.ps1` / `Diagnostics.ps1` | Shared WAL recovery engine + ACL snapshots, `compatibility.json` Smart App Control & version checks, and diagnostic bundle builder |
-| `Uninstall-Arabic.ps1` | Ownership-aware clean uninstaller sharing `Recovery-Core.ps1` and version-checked backup/language restorer |
+| `Uninstall-Arabic.bat` / `Uninstall-Arabic.ps1` | One-click `.bat` launcher and ownership-aware clean uninstaller sharing `Recovery-Core.ps1` and version-checked backup/language restorer |
 | `translations/BambuStudio_ar.po`, `.mo` & `BambuStudio_full.mo` | Arabic catalog (`6,516` strings: `6,467` translated, `49` intentionally English tokens/units, `0` untranslated prose; 6 Arabic plural forms) + compact Full Mode catalog |
 | `translations/keywords_glossary.json`, `full_mode_compact_labels.json`, `safe_mode_fallback_sources.json` & `imgui_ascii_keys.json` | 48 curated 3D printing terms + Phonetic Arabic, `when_en` scoping, Full Mode compact labels, Safe Mode fallback policy, and ImGui key data |
 | `translations/web_text_ar.json` & `device_page_html_ar.json` | Arabic strings for Home, Wizard & Device pages |
@@ -50,8 +50,8 @@ Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio**
   - ضبط **`Segoe UI` بحجم `110%`** كخيار افتراضي، مع مقاسات مرنة من **`75%` إلى `160%`** وحدٍّ أدنى مريح (`12pt`) للنوافذ الأصلية وتكييف مساحة أزرار الإرسال، مع دعم **`Tahoma`** و**`Arial`** (كخطوط معتمدة لكامل البرنامج ونوافذ النظام و3D)، إضافةً إلى **`Noto Sans Arabic`** واكتشاف خطوط ويندوز العربية واختيار ملف `.ttf` مخصص مع معاينة بصرية لكل خط وتنبيه تلقائي بأن الخطوط غير المعتمدة قد لا تعمل بشكل كامل في جميع النوافذ.
 - **أداة «محضّر النص ثلاثي الأبعاد» المدمجة (تبويب مستقل)**:
   - تبويب مخصص لتحويل وربط النص العربي (مع عكس الاتجاه البصري اختياريًا والاحتفاظ بالتشكيل أو إزالته) لنسخه مباشرةً إلى أداة النص ثلاثي الأبعاد في **الوضع الآمن (بدون DLL)** أو في أي تطبيق لا يدعم تشكيل العربية.
-- **تشغيل سلس بدون نافذة أوامر واسترداد آمن**:
-  - مُشغِّل **`Install-Arabic.vbs`** الخفي مع شريط تقدّم لعملية التثبيت تحت صلاحيات المسؤول (UAC)، وسجل استعادة تعاملي (WAL) مع حفظ صلاحيات المجلد (ACL) وتنفيذٍ متطابق في كلٍّ من المثبّت وأداة الإزالة المستقلة `Uninstall-Arabic.ps1`.
+- **واجهة تثبيت منظّمة وتشغيل متوافق مع كل إصدارات ويندوز**:
+  - عند فك ضغط الحزمة الرئيسية تجد 3 عناصر واضحة فقط: **`Install-Arabic.bat`** للتثبيت، و**`Uninstall-Arabic.bat`** للإزالة، ومجلد **`data\`** الذي يجمع بقية الملفات الداخلية دون إرباك، مع شريط تقدّم لعملية التثبيت تحت صلاحيات المسؤول (UAC)، وسجل استعادة تعاملي (WAL) مع حفظ صلاحيات المجلد (ACL).
 - **متوافق مع Smart App Control وفحص استباقي ذكي (الوضع الآمن بدون DLL)**:
   - فحص استباقي لحالة Smart App Control في ويندوز 11 قبل التثبيت للتنبيه المسبق وتجنّب خطأ `0xc0e90002`، مع إتاحة الوضع الآمن `SafeNoDLL` لتعريب القوائم والويب وأكواد الأخطاء دون تعطيل حماية النظام ودون ظهور رموز `????`.
 - **نسخة البرنامج المختبرة وتوافق آمن**:
@@ -87,16 +87,21 @@ Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio**
 
 ## دليل التثبيت المحدث
 
+> [!TIP]
+> **التحميل السريع — المثبّت الرئيسي (مُوصى به لمعظم المستخدمين):**
+> 📥 **[تحميل `BambuStudio-Arabic-Windows.zip` مباشرةً (أحدث إصدار)](https://github.com/suhail09s/BambuStudio-Unofficial-Arabic-Localization/releases/latest/download/BambuStudio-Arabic-Windows.zip)**
+> يحتوي عند فك الضغط على **`Install-Arabic.bat`** و**`Uninstall-Arabic.bat`** ومجلد **`data\`** المنظّم، ويشمل المثبّت الرسومي الكامل ومعاينة الخطوط الحية وتخصيص المصطلحات والوضع الآمن بدون DLL ومحضّر النص ثلاثي الأبعاد. *(للمزيد من الحزم راجع [صفحة الإصدارات (Releases)](https://github.com/suhail09s/BambuStudio-Unofficial-Arabic-Localization/releases/latest)).*
+
 ### أولًا: تحضير سريع قبل البدء
 1. تأكد من إغلاق **برنامج بامبو لاب (`Bambu Studio`)** تماماً (تحقق أيضًا من أيقونة شريط المهام بجانب الساعة).
-2. حمّل الحزمة المناسبة من صفحة [الإصدارات (Releases)](../../releases).
+2. حمّل حزمة المثبّت الرئيسية **[`BambuStudio-Arabic-Windows.zip`](https://github.com/suhail09s/BambuStudio-Unofficial-Arabic-Localization/releases/latest/download/BambuStudio-Arabic-Windows.zip)** *(أو اختر حزمة النسخ اليدوي من [صفحة الإصدارات](https://github.com/suhail09s/BambuStudio-Unofficial-Arabic-Localization/releases/latest))*.
 3. **مهم جداً — فك الضغط أولًا:** انقر بزر الفأرة الأيمن على ملف `.zip` ← اختر **Extract All / استخراج الكل** إلى مجلد عادي قبل تشغيل أي ملف. *(إذا ظهرت علامة حظر من الإنترنت، افتح خصائص ملف الـ ZIP وضع علامة على **Unblock / إلغاء الحظر** قبل الاستخراج).*
 
 ---
 
-### الطريقة الأولى: المثبّت الرسومي بنقرة واحدة (مُوصى به)
-1. استخرج ملف **`BambuStudio-Arabic-Windows.zip`** بالكامل إلى مجلد عادي.
-2. انقر نقرًا مزدوجًا على **`Install-Arabic.vbs`** لتشغيل المثبّت مباشرةً دون نافذة أوامر *(أو استخدم `Install-Arabic.bat`)*.
+### الطريقة الأولى: المثبّت الرسومي بنقرة واحدة — الحزمة الرئيسية (مُوصى به)
+1. فك ضغط **[`BambuStudio-Arabic-Windows.zip`](https://github.com/suhail09s/BambuStudio-Unofficial-Arabic-Localization/releases/latest/download/BambuStudio-Arabic-Windows.zip)** بالكامل إلى مجلد عادي (ستجد بداخله `Install-Arabic.bat` و`Uninstall-Arabic.bat` ومجلد `data`).
+2. انقر نقرًا مزدوجًا على **`Install-Arabic.bat`** لتشغيل المثبّت مباشرةً.
    - *(إن ظهرت نافذة حماية Windows SmartScreen: اضغط **مزيد من المعلومات ← تشغيل على أي حال**).*
 3. تأكد من مجلد **Bambu Studio** المكتشف تلقائيًا (`C:\Program Files\Bambu Studio`)، واختر الخط والحجم المناسبين (`Segoe UI 110%` افتراضيًا).
    - *(إذا كان جهازك يفعّل Smart App Control وظهرت سابقًا رسالة خطأ `0xc0e90002`، فعّل خيار **«الوضع الآمن بدون مكتبة `dbgeng.dll`»**).*
@@ -133,21 +138,22 @@ Full Arabic UI localization and Arabic 3D Text Tool support for **Bambu Studio**
 
 ### التحديث، الإزالة، وحل المشكلات الشائعة
 
-- **بعد تحديث Bambu Studio لإصدار أحدث:** أعد تشغيل **`Install-Arabic.vbs`** (أو `Install-Arabic.bat`) واضغط **تثبيت / تحديث التعريب**؛ أو شغّل `Install-Arabic.bat -Silent -UpdateIfChanged` لإعادة تطبيق تفضيلاتك المحفوظة تلقائيًا وتحديث النسخ الاحتياطية الخاصة بالإصدار الجديد عند تغيّر `BambuStudio.dll`.
-- **الإزالة الكاملة واسترجاع اللغة الأصلية:** اضغط **إلغاء التثبيت** داخل المثبّت أو شغّل **`Uninstall-Arabic.ps1`** (سيزيل فقط الملفات المملوكة للإضافة ويستعيد النسخ الاحتياطية وإعداد اللغة السابق).
+- **بعد تحديث Bambu Studio لإصدار أحدث:** أعد تشغيل **`Install-Arabic.bat`** واضغط **تثبيت / تحديث التعريب**؛ أو شغّل `Install-Arabic.bat -Silent -UpdateIfChanged` لإعادة تطبيق تفضيلاتك المحفوظة تلقائيًا وتحديث النسخ الاحتياطية الخاصة بالإصدار الجديد عند تغيّر `BambuStudio.dll`.
+- **الإزالة الكاملة واسترجاع اللغة الأصلية:** اضغط **إلغاء التثبيت** داخل المثبّت أو شغّل **`Uninstall-Arabic.bat`** (سيزيل ملفات الإضافة وبقايا التعريب القديمة أو اليدوية المكتشفة ويستعيد النسخ الاحتياطية وإعداد اللغة السابق).
+- **تعارض النسخ الاحتياطي أو بقايا تعريب قديم عند التثبيت:** إذا فشل التحقق من النسخ الاحتياطية أو وُجد سجل تالف من تثبيت أقدم، سيعرض لك المثبّت نافذة تأكيد تتيح **فرض تثبيت التعريب** وتجاوز السجلات المتعارضة تلقائيًا.
 - **خطأ `'exist' is not recognized` عند تشغيل `Install-Arabic.bat`:** يعني أن الملف شُغّل مباشرةً من داخل عارض الـ ZIP دون استخراج؛ فك الضغط عن جميع الملفات إلى مجلد عادي أولًا ثم أعد التشغيل.
-- **خطأ `dbgeng.dll ... Error status 0xc0e90002`:** حماية **Smart App Control** في ويندوز 11 تمنع مكتبة غير موقّعة تجاريًا؛ شغّل **`Install-Arabic.vbs`** (أو `Install-Arabic.bat`) وفعّل **«الوضع الآمن بدون مكتبة `dbgeng.dll`»** دون تعطيل أمان النظام.
+- **خطأ `dbgeng.dll ... Error status 0xc0e90002`:** حماية **Smart App Control** في ويندوز 11 تمنع مكتبة غير موقّعة تجاريًا؛ شغّل **`Install-Arabic.bat`** وفعّل **«الوضع الآمن بدون مكتبة `dbgeng.dll`»** دون تعطيل أمان النظام.
 
 ---
 
 ### التثبيت الصامت والأتمتة عبر سطر الأوامر
 
 للمستخدمين المتقدمين أو للأتمتة بعد تحديث البرنامج:
-- **تثبيت صامت:** `Install-Arabic.bat -Silent ...` أو `powershell -File Install-Arabic.ps1 -Silent ...`
+- **تثبيت صامت:** `Install-Arabic.bat -Silent ...` أو `powershell -File data\Install-Arabic.ps1 -Silent ...`
 - **مزامنة تلقائية بعد تحديث Bambu Studio:** أضف الخيار `-UpdateIfChanged` لإعادة تطبيق تفضيلاتك المحفوظة تلقائيًا عند تغيّر `BambuStudio.dll` فقط.
-- **في حال تعذّر تشغيل `.vbs` (Windows Script Host معطّل):** شغّل المثبّت الرسومي مباشرةً عبر PowerShell:
+- **تشغيل المثبّت الرسومي مباشرةً عبر PowerShell:**
   ```powershell
-  powershell -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File .\Install-Arabic.ps1
+  powershell -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File .\data\Install-Arabic.ps1
   ```
 
 ---

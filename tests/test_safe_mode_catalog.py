@@ -84,7 +84,7 @@ def main():
     with zipfile.ZipFile(ROOT/'dist/BambuStudio-Arabic-CopyToFolder.zip') as z:
         assert z.read('resources/i18n/ar/BambuStudio.mo')==(ROOT/'translations/BambuStudio_full.mo').read_bytes()
     with zipfile.ZipFile(ROOT/'dist/BambuStudio-Arabic-Windows.zip') as z:
-        assert z.read('BambuStudio-Arabic/BambuStudio.mo')==(ROOT/'translations/BambuStudio.mo').read_bytes()
+        assert z.read('BambuStudio-Arabic/data/BambuStudio.mo')==(ROOT/'translations/BambuStudio.mo').read_bytes()
     print('PASS [safe isolation] Safe Mode base and Full Mode compact catalogs are separately packaged')
 
 if __name__=='__main__':main()

@@ -63,7 +63,20 @@ $data = @{ visible = $visible; apartment = [Threading.Thread]::CurrentThread.Get
     if (-not (Test-Path -LiteralPath $probe)) { throw 'Launcher did not run the PowerShell probe' }
     $observed = Get-Content -LiteralPath $probe -Raw | ConvertFrom-Json
     if ($observed.visible -or $observed.apartment -ne 'STA') { throw 'Launcher showed a console or lost STA mode' }
-    Write-Host 'PASS [progress] console-free launcher, hidden real worker, stage updates, spaced paths, detailed errors, recovery and cancellation'
+    $batLauncher = Join-Path $temp 'bat launcher with spaces'
+    $batData = Join-Path $batLauncher 'data'
+    [IO.Directory]::CreateDirectory($batData) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repo 'Install-Arabic.bat') -Destination $batLauncher
+    [IO.File]::WriteAllText((Join-Path $batData 'BambuStudio.mo'), 'MO')
+    [IO.File]::WriteAllText((Join-Path $batData 'Install-Arabic.ps1'), $probeScript)
+    cmd.exe /c "`"$(Join-Path $batLauncher 'Install-Arabic.bat')`""
+    $batProbe = Join-Path $batData 'probe.json'
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    while (-not (Test-Path -LiteralPath $batProbe) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
+    if (-not (Test-Path -LiteralPath $batProbe)) { throw 'Batch launcher did not run data\Install-Arabic.ps1' }
+    $batObserved = Get-Content -LiteralPath $batProbe -Raw | ConvertFrom-Json
+    if ($batObserved.visible -or $batObserved.apartment -ne 'STA') { throw 'Batch launcher showed a console or lost STA mode' }
+    Write-Host 'PASS [progress] console-free launchers (.bat/.vbs), hidden real worker, stage updates, spaced paths, detailed errors, recovery and cancellation'
 
 } finally {
     $env:APPDATA = $originalAppData

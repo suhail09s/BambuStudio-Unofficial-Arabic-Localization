@@ -45,8 +45,8 @@ or changes the original. For a new log, enable logging in Full Mode, save prefer
 restart Bambu Studio and reproduce the issue. Verify Cancel saves nothing and that
 an absent log produces a useful message. Safe Mode does not generate the DLL log.
 
-- Close Bambu Studio, extract the complete ZIP, and double-click `Install-Arabic.vbs`.
-  Confirm no PowerShell window appears. Install in Safe Mode: observe the in-form
+- Close Bambu Studio, extract the complete ZIP, and double-click `Install-Arabic.bat`.
+  Confirm the GUI opens without a lingering PowerShell console. Install in Safe Mode: observe the in-form
   stage/status changes, then restart Bambu Studio in the Turkish language slot.
 - Hover Add plate, Move, Rotate, Scale, Cut and Text. Slice a model and inspect
   progress and Daily Tips. These unsupported ImGui surfaces should use English;

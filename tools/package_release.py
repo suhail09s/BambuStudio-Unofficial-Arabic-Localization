@@ -68,11 +68,25 @@ def main() -> None:
     stage = os.path.join(root, "dist", "BambuStudio-Arabic")
     if os.path.exists(stage):
         shutil.rmtree(stage)
-    os.makedirs(os.path.join(stage, "fonts"), exist_ok=True)
+    data_stage = os.path.join(stage, "data")
+    os.makedirs(os.path.join(data_stage, "fonts"), exist_ok=True)
+
+    root_launchers = [
+        ("Install-Arabic.bat", "Install-Arabic.bat"),
+        ("Uninstall-Arabic.bat", "Uninstall-Arabic.bat"),
+    ]
+    for src_rel, dst_rel in root_launchers:
+        src = os.path.join(root, src_rel)
+        dst = os.path.join(stage, dst_rel)
+        if not os.path.exists(src):
+            raise FileNotFoundError(f"Missing required launcher: {src}")
+        shutil.copy2(src, dst)
+        # Always enforce CRLF without BOM on .bat files so cmd.exe never mis-parses goto/labels
+        bat_raw = open(dst, "rb").read().lstrip(b"\xef\xbb\xbf").replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        with open(dst, "wb") as f:
+            f.write(bat_raw)
 
     copies = [
-        ("Install-Arabic.bat", "Install-Arabic.bat"),
-        ("Install-Arabic.vbs", "Install-Arabic.vbs"),
         ("Install-Arabic.ps1", "Install-Arabic.ps1"),
         ("translations/BambuStudio_full.mo", "BambuStudio_full.mo"),
         ("Recovery-Core.ps1", "Recovery-Core.ps1"),
@@ -107,17 +121,11 @@ def main() -> None:
     ]
     for src_rel, dst_rel in copies:
         src = os.path.join(root, src_rel)
-        dst = os.path.join(stage, dst_rel)
+        dst = os.path.join(data_stage, dst_rel)
         if not os.path.exists(src):
             raise FileNotFoundError(f"Missing required artifact: {src}")
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
-
-    # Always enforce CRLF without BOM on .bat files so cmd.exe never mis-parses goto/labels
-    bat_dst = os.path.join(stage, "Install-Arabic.bat")
-    bat_raw = open(bat_dst, "rb").read().lstrip(b"\xef\xbb\xbf").replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-    with open(bat_dst, "wb") as f:
-        f.write(bat_raw)
 
     zip_installer = os.path.join(root, "dist", "BambuStudio-Arabic-Windows.zip")
     zip_dir(stage, zip_installer, os.path.join(root, "dist"))
