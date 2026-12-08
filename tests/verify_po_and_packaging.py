@@ -134,8 +134,7 @@ def check_release_zips() -> None:
                 top_items = {n.split("/")[1] for n in names if n.startswith("BambuStudio-Arabic/") and len(n.split("/")) > 1 and n.split("/")[1]}
                 assert top_items == {"Install-Arabic.bat", "Uninstall-Arabic.bat", "data"}, f"Unexpected root items in installer zip: {sorted(top_items)}"
                 assert "BambuStudio-Arabic/data/Recovery-Core.ps1" in names
-                assert any(n.endswith("Arabic-3D-Text-Acceptance.3mf") for n in names)
-                assert any(n.endswith("ACCEPTANCE.md") for n in names)
+                assert not any("/data/docs/" in n for n in names), "Installer zip should not bundle docs/, screenshots, or acceptance 3MF"
                 for bat_name in ("BambuStudio-Arabic/Install-Arabic.bat", "BambuStudio-Arabic/Uninstall-Arabic.bat"):
                     bat_bytes = zf.read(bat_name)
                     assert not bat_bytes.startswith(b"\xef\xbb\xbf"), f"{bat_name} must not have UTF-8 BOM"

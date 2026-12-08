@@ -28,8 +28,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $mock 'bambu-studio.exe'), 'MOCK')
     [IO.File]::WriteAllText((Join-Path $mock 'resources\i18n\tr\BambuStudio.mo'), 'ORIGINAL_TR')
     [IO.File]::WriteAllText((Join-Path $env:APPDATA 'BambuStudio\BambuStudio.conf'), '{"language":"fr_FR"}')
-    foreach ($required in @('Install-Arabic.ps1','Uninstall-Arabic.ps1','Recovery-Core.ps1','Compatibility.ps1','compatibility.json','Diagnostics.ps1',
-        'docs\TESTING.md','docs\acceptance\Arabic-3D-Text-Acceptance.3mf','docs\acceptance\ACCEPTANCE.md')) {
+    foreach ($required in @('Install-Arabic.ps1','Uninstall-Arabic.ps1','Recovery-Core.ps1','Compatibility.ps1','compatibility.json','Diagnostics.ps1')) {
         if (-not (Test-Path -LiteralPath (Join-Path $dataDir $required))) { throw "Package data missing $required" }
     }
     & cmd.exe /c "`"$(Join-Path $package 'Install-Arabic.bat')`" -BambuDir `"$mock`" -Silent -SafeModeNoDll 0"
