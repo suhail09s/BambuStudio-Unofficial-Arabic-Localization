@@ -291,7 +291,7 @@ function Convert-PsObjToHashtable {
 
 function Read-InstallManifest {
     param([string]$TargetDir)
-    $m = @{ schema_version = 2; addon_version = '1.5.0'; bambu_version = ''; bambu_dll_sha256 = ''; mode = ''; created_files = @{}; modified_files = @{} }
+    $m = @{ schema_version = 2; addon_version = '1.5.1'; bambu_version = ''; bambu_dll_sha256 = ''; mode = ''; created_files = @{}; modified_files = @{} }
     $path = Get-ManifestPath $TargetDir
     if (-not (Test-Path -LiteralPath $path)) { return $m }
     try {
@@ -799,7 +799,7 @@ function Invoke-UninstallCore {
         } catch {
             if (-not $Force) { throw }
             if (Test-Path -LiteralPath $mPath) { Remove-ManagedFile $mPath }
-            $m = @{ schema_version = 2; addon_version = '1.5.0'; bambu_version = ''; bambu_dll_sha256 = ''; mode = ''; created_files = @{}; modified_files = @{} }
+            $m = @{ schema_version = 2; addon_version = '1.5.1'; bambu_version = ''; bambu_dll_sha256 = ''; mode = ''; created_files = @{}; modified_files = @{} }
             $manifestExisted = $false
         }
         $version = Get-BambuAppVersion $TargetDir
