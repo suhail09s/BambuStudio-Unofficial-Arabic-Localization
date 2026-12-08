@@ -152,8 +152,8 @@ jobs:
             "dist\BambuStudio-Arabic-Windows.zip",
             "dist\BambuStudio-Arabic-CopyToFolder.zip",
             "dist\BambuStudio-Arabic-CopyToFolder-SafeNoDLL.zip",
-            "dist\BambuStudio-Arabic\dbgeng.dll",
-            "dist\BambuStudio-Arabic\BambuStudio.mo"
+            "dist\BambuStudio-Arabic\data\dbgeng.dll",
+            "dist\BambuStudio-Arabic\data\BambuStudio.mo"
           )
           $lines = foreach ($f in $files) {
             $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
